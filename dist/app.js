@@ -27,15 +27,16 @@
   const icon=(name,cls='')=>`<svg class="icon ${cls}" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths[name]??''}</svg>`;
   const get = id => document.getElementById(id);
   const main = get('main'), dialog = get('dialog'), toastNode=get('toast');
-  const key='green85-personal-v1';
-  const empty=()=>({schema:1,active:null,selected:null,rounds:[],prefs:{unit:'m',hand:'right',bag:{}}});
+  const key='green79-personal-v1';
+  const legacyKey='green85-personal-v1';
+  const empty=()=>({schema:1,active:null,selected:null,rounds:[],courses:[],differentials:[],prefs:{unit:'m',hand:'right',bag:{}}});
   let storageProblem=false;
   function readState(){
     try{
-      const raw=localStorage.getItem(key);
+      const raw=localStorage.getItem(key)??localStorage.getItem(legacyKey);
       if(raw) {
         const parsed=JSON.parse(raw);
-        if(parsed.schema===1 && Array.isArray(parsed.rounds) && parsed.prefs) return parsed;
+        if(parsed.schema===1 && Array.isArray(parsed.rounds) && parsed.prefs) return {...empty(),...parsed,courses:Array.isArray(parsed.courses)?parsed.courses:[],differentials:Array.isArray(parsed.differentials)?parsed.differentials:[]};
         storageProblem=true;
       }
     }catch{storageProblem=true;}
@@ -43,9 +44,9 @@
   }
   let state=readState();
   let view='card', sceneId='fairway', guideClub='', phase=0, playing=false, guideDistance=null, shotExpanded=false, recognition=null, voiceReview=null, toastTimer, toastUndo, phaseTimer;
-  const nav=[['card','grid','Tarjeta'],['guide','target','Asistente de golpe'],['bag','bag','Mi bolsa'],['progress','chart','Progreso']];
-  const headings={card:'Tarjeta de juego',guide:'Asistente de golpe',bag:'Mi bolsa',progress:'Mi progreso'};
-  const subtitles={card:'Registra tu ronda y sigue tu juego hoyo a hoyo.',guide:'Elige el escenario para ver qué jugar y cómo colocarte.',bag:'Consulta tus palos y calibra tus distancias de vuelo.',progress:'Consulta tus rondas y los patrones de tus golpes.'};
+  const nav=[['card','grid','Tarjeta'],['guide','target','Asistente de golpe'],['bag','bag','Mi bolsa'],['progress','chart','Progreso'],['handicap','flag','Campos y hándicap']];
+  const headings={card:'Tarjeta de juego',guide:'Asistente de golpe',bag:'Mi bolsa',progress:'Mi progreso',handicap:'Campos y hándicap'};
+  const subtitles={card:'Registra tu ronda y sigue tu juego hoyo a hoyo.',guide:'Elige el escenario para ver qué jugar y cómo colocarte.',bag:'Consulta tus palos y calibra tus distancias de vuelo.',progress:'Consulta tus rondas y los patrones de tus golpes.',handicap:'Estima tu índice y guarda las tarjetas de los campos que juegas.'};
   const selected=()=>state.rounds.find(r=>r.id===state.selected) ?? state.rounds.find(r=>r.id===state.active) ?? null;
   const isEditable=r=>!r || !r.complete;
   const activeHole=()=>{const r=selected();return r?.holes[r.current-1] ?? Golf.blankHole(1);};
@@ -107,16 +108,18 @@
     return `<input type="number" name="${name}" inputmode="${step==='1'?'numeric':'decimal'}" min="${min}" max="${max}" step="${step}" value="${esc(value??'')}" placeholder="${placeholder}"${required?' required':''}>`;
   }
   function renderNav(){
-    get('sidebar').innerHTML=`<a href="#card" data-view="card" class="brand"><span class="brand-mark">${icon('flag')}</span><span>Green<span class="brand-n">85</span><i></i></span></a>
+    get('sidebar').innerHTML=`<a href="#card" data-view="card" class="brand"><img src="./assets/green79-logo.svg" class="brand-mark" alt=""><span>Green<span class="brand-n">79</span><i></i></span></a>
       <div class="nav-label">MI JUEGO</div><nav aria-label="Navegación principal">${nav.map(([id,g,label])=>`<a href="#${id}" data-view="${id}" class="nav-item ${view===id?'active':''}"${view===id?' aria-current="page"':''}>${icon(g)}<span>${label}</span></a>`).join('')}</nav>
-      <div class="sidebar-bottom"><button type="button" data-action="prefs" class="nav-item">${icon('settings')} <span>Preferencias</span></button><div class="sidebar-foot"><span></span>${storageProblem?'Guardado no disponible':'Datos en este dispositivo'}</div></div>`;
-    get('mobile-nav').innerHTML=nav.map(([id,g,label])=>`<a href="#${id}" data-view="${id}" class="${view===id?'active':''}"${view===id?' aria-current="page"':''}>${icon(g)}<span>${id==='guide'?'Asistente':label}</span></a>`).join('');
+      <div class="sidebar-bottom"><button type="button" data-action="prefs" class="nav-item">${icon('settings')} <span>Preferencias</span></button><button type="button" data-action="backup-open" class="nav-item">${icon('download')} <span>Copias de seguridad</span></button><div class="sidebar-foot"><span></span>${storageProblem?'Guardado no disponible':'Datos en este dispositivo'}</div></div>`;
+    get('mobile-nav').innerHTML=nav.map(([id,g,label])=>`<a href="#${id}" data-view="${id}" class="${view===id?'active':''}"${view===id?' aria-current="page"':''}>${icon(g)}<span>${id==='guide'?'Asistente':id==='handicap'?'Campos':label}</span></a>`).join('');
   }
   function render(){
+    swingStudio.beforeRender();
     renderNav();
-    const top=`<header class="top"><div class="title-block"><div class="mobile-brand">${icon('flag')} Green<strong>85</strong></div><h1>${headings[view]}</h1><p>${subtitles[view]}</p></div>
+    const top=`<header class="top"><div class="title-block"><div class="mobile-brand"><img src="./assets/green79-logo.svg" alt=""> Green<strong>79</strong></div><h1>${headings[view]}</h1><p>${subtitles[view]}</p></div>
       <div class="top-controls">${view==='card'?`<button class="button outline new-round" data-action="new-round">${icon('plus')} Nueva ronda</button>`:''}<button class="button icon-button profile" data-action="prefs" aria-label="Preferencias" title="Preferencias">${icon('settings')}</button></div></header>`;
-    main.innerHTML=`<div class="content">${top}${({card:cardPage,guide:guidePage,bag:bagPage,progress:progressPage}[view])()}</div>`;
+    main.innerHTML=`<div class="content">${top}${({card:cardPage,guide:guidePage,bag:bagPage,progress:progressPage,handicap:handicapPage}[view])()}</div>`;
+    if(view==='guide')swingStudio.mount(get('swing-studio'));
   }
   function stat(value,label,hint=''){
     return `<div class="stat"><span class="stat-value">${value}</span><span class="stat-label">${label}</span>${hint?`<small>${hint}</small>`:''}</div>`;
@@ -200,7 +203,8 @@
     const data=scene.options.map(id=>({club:clubById(id),...calibrated(clubById(id),shots)})).filter(c=>c.distance!==null);
     return data.sort((a,b)=>Math.abs(a.distance-guideDistance)-Math.abs(b.distance-guideDistance))[0]??null;
   }
-  const phases=['Preparación','Backswing','Impacto','Final'];
+  const {swingPhases:phases,phaseTerms}=SwingLessons;
+  const swingStudio=SwingStudio.create({phase:()=>phase,selectPhase,reference:index=>SwingPhotos.choose(guideSelection(),index)});
   const stanceViews={feet:'Pies y bola',front:'Frontal',profile:'Perfil'};
   let stanceView='feet';
 
@@ -222,7 +226,7 @@
       ${field('Distancia de vuelo ('+localUnit()+')',numberField('distance',inputDistance(guideDistance),1,650,'.1',false,'Opcional'))}
       ${field('Palo para la guía',`<select name="club" id="guide-club">${optionList(Object.fromEntries(clubs.map(x=>[x.id,x.name])),guideClub,'Selección automática')}</select>`)}
       <button class="button primary" type="submit">Consultar golpe</button>
-      </form></div>
+      </form><button type="button" class="button primary studio-jump" data-action="studio-jump">Comparar con mi video</button></div>
       <div class="guide-scenario card">
         <span class="club-token">${club.short}</span>
         <div><h2>${club.name} <span>· ${lesson.type}</span></h2><p>${scene.tip}</p>
@@ -237,12 +241,13 @@
           <div id="stance-view">${stanceMarkup(selection)}</div>
         </section>
         <section class="card technique-section" aria-labelledby="technique-title">
-          <div class="section-top"><span class="vignette lime">${icon('activity')}</span><div><h2 id="technique-title">Análisis del swing</h2><p>Cuatro fases · ${club.name}</p></div></div>
+          <div class="section-top"><span class="vignette lime">${icon('activity')}</span><div><h2 id="technique-title">Análisis del swing</h2><p>Cinco fases · ${club.name}</p></div></div>
           <div class="phase-track" role="group" aria-label="Fases del swing">${phases.map((p,i)=>`<button data-action="phase" data-value="${i}" class="${phase===i?'picked':''}" aria-pressed="${phase===i}">${p}</button>`).join('')}</div>
           <div id="phase-content">${phaseMarkup(selection)}</div>
-          <button data-action="play" class="button outline play-button">${icon(playing?'close':'play')} ${playing?'Detener secuencia':'Reproducir secuencia ilustrada'}</button>
+          <button data-action="play" class="button outline play-button">${icon(playing?'close':'play')} ${playing?'Detener secuencia':'Reproducir secuencia fotográfica'}</button>
         </section>
       </div>
+      ${SwingStudio.markup()}
       ${lesson.extra?`<div class="card extra-lesson"><div><h2>Otra clase para este golpe</h2><p>${esc(lesson.extra.title)} · ${esc(lesson.extra.teacher)}</p></div>${videoLink(lesson.extra)}</div>`:''}
       <details class="card sources"><summary>Fuentes de técnica y postura</summary><ul>
       <li><a href="https://www.titleist.com/videos/instruction/long-game-core-concepts" target="_blank" rel="noopener">Cameron McCormick · Juego largo y posición de la bola</a></li>
@@ -278,11 +283,13 @@
     const link='https://www.youtube.com/watch?v='+video.id+(video.start?'&t='+video.start+'s':'');
     return `<a class="video-external" target="_blank" rel="noopener noreferrer" href="${esc(link)}">Abrir en YouTube</a>`;
   }
-  function phaseMarkup({stance,left,club,scene,lesson,compatible}){
+  function phaseMarkup(selection){
+    const {stance,lesson}=selection;
     const [title,cue,verify,video]=lesson.phases[phase];
     const chapter=video.start===undefined?'':`<span class="video-time">${timecode(video.start)}${video.end?'–'+timecode(video.end):''}</span>`;
-    return `<div class="phase-art">${SwingGraphics.swing(stance,left,club,compatible?scene:{id:'fairway'},phase,lesson.type)}</div>
-      <div class="phase-analysis" aria-live="polite"><h3>${title}</h3><p>${cue}</p>
+    return `${SwingPhotos.choose(selection,phase).picture}
+      <div class="phase-analysis" aria-live="polite"><small>${phaseTerms[phase]}</small><h3>${title}</h3><p>${cue}</p>
+      ${phase===0?`<dl class="setup-checks"><div><dt>Pies</dt><dd>Base ${stance.width} · ${stance.position.toLowerCase()}</dd></div><div><dt>Agarre</dt><dd>${lesson.setup.grip}</dd></div><div><dt>Postura</dt><dd>${selection.club.stance}</dd></div><div><dt>Alineación</dt><dd>${lesson.setup.alignment}</dd></div></dl>`:''}
       <p class="phase-check">${icon('check')} <span><strong>Qué observar</strong> ${verify}</span></p></div>
       <div id="lesson-media" class="lesson-media">
         <span class="lesson-playmark" aria-hidden="true">${icon('play')}</span>
@@ -303,7 +310,7 @@
     }
     stopPlaying();
     const toggle=main.querySelector('.play-button');
-    toggle.innerHTML=`${icon('play')} Reproducir secuencia ilustrada`;
+    toggle.innerHTML=`${icon('play')} Reproducir secuencia fotográfica`;
     const url=new URL('https://www.youtube-nocookie.com/embed/'+video.id);
     url.searchParams.set('playsinline','1');
     url.searchParams.set('rel','0');
@@ -327,7 +334,7 @@
     if(playing){stopPlaying();updatePhase();return;}
     phase=0;playing=true;updatePhase();
     phaseTimer=setInterval(()=>{
-      if(phase===3){stopPlaying();updatePhase();return;}
+      if(phase===phases.length-1){stopPlaying();updatePhase();return;}
       phase++;updatePhase();
     },2200);
   }
@@ -338,8 +345,13 @@
     }
     const toggle=main.querySelector('.play-button');
     if(!toggle)return;
-    toggle.innerHTML=`${icon(playing?'close':'play')} ${playing?'Detener secuencia':'Reproducir secuencia ilustrada'}`;
+    toggle.innerHTML=`${icon(playing?'close':'play')} ${playing?'Detener secuencia':'Reproducir secuencia fotográfica'}`;
     get('phase-content').innerHTML=phaseMarkup(guideSelection());
+    swingStudio.syncPhase();
+  }
+  function selectPhase(index){
+    if(!Number.isInteger(index)||index<0||index>=phases.length)return;
+    stopPlaying();phase=index;updatePhase();
   }
   function bagPage(){
     const shots=allShots();
@@ -377,6 +389,206 @@
   }
   function hasDraft(h){return h.saved||h.strokes!==null||h.putts!==null||h.penalties>0||h.shots.length||h.notes;}
 
+
+  const courseById=id=>state.courses.find(course=>course.id===id)??Handicap.courseCatalog.find(course=>course.id===id);
+  const courseLabel=course=>course.name+' · '+course.tee;
+  const courseChoice=(name,value,placeholder,onlySize)=>`<select name="${name}">${optionList(Object.fromEntries(state.courses.filter(p=>!onlySize||p.holes.length===onlySize).map(p=>[p.id,courseLabel(p)])),value,placeholder)}</select>`;
+  function handicapPage(){
+    const entries=state.rounds.map((r,order)=>({r,date:r.date,order,...Handicap.fromRound(r)}));
+    const external=state.differentials.map((d,i)=>({...d,order:state.rounds.length+i,method:'Diferencial oficial ingresado'}));
+    const output=Handicap.estimate([...entries,...external]);
+    const index=output.index===null?'—':Handicap.signedIndex(output.index,num);
+    const remains=Math.max(0,3-output.sample);
+    const ratings=state.courses.filter(c=>Handicap.hasRating(c)&&c.holes.length===18);
+    return `<div class="handicap-overview">
+      <section class="card handicap-index"><div><span>ÍNDICE ESTIMADO</span><strong>${index}</strong><p>${output.index===null?'Faltan '+remains+' diferenciales válidos':output.selected.length+' de '+output.sample+' diferenciales computados'}</p></div><span class="vignette lime">${icon('chart')}</span></section>
+      <section class="card handicap-info"><h2>Cómo se calcula</h2><p>Usa hasta los 20 diferenciales más recientes. Green79 calcula los de rondas completas de 18 hoyos con valoración y también acepta diferenciales oficiales, incluidos los de 9 hoyos.</p>
+      <p class="soft">Estimación personal con la tabla WHS. Los topes de evolución, los ajustes por resultados excepcionales y las decisiones de comité corresponden al índice oficial.</p>
+      <div class="course-buttons"><a href="https://www.randa.org/roh/the-rules-of-handicapping/rule-5" rel="noopener noreferrer" target="_blank">Consultar regla 5 del WHS</a><button class="button outline" data-action="backup-open">Copias de seguridad</button></div></section></div>
+    <section class="card course-panel"><div class="section-top"><span class="vignette">${icon('flag')}</span><div><h2>Mis campos</h2><p>Guarda el par, la longitud y el índice de golpes de cada hoyo por salida.</p></div></div>
+      <div class="course-buttons"><button type="button" class="button primary" data-action="course-new">${icon('plus')} Añadir campo</button><button type="button" class="button outline" data-action="course-import">Importar campo</button><a href="https://ncrdb.usga.org/NCRListing" target="_blank" rel="noopener noreferrer">Consultar Course Rating y Slope</a></div>
+      <input id="course-file" type="file" accept=".json,application/json" hidden>
+      ${state.courses.length?`<div class="course-grid">${state.courses.map(c=>{
+        const par=c.holes.reduce((sum,h)=>sum+h.par,0);
+        const total=c.holes.every(h=>h.distance!==null)?displayDistance(c.holes.reduce((sum,h)=>sum+h.distance,0)):null;
+        const fieldHandicap=output.index===null?null:Handicap.courseHandicap(output.index,c);
+        return `<article class="course-tile"><div><strong>${esc(c.name)}</strong><span>${esc(c.tee)} · ${c.holes.length} hoyos · Par ${par}${total?' · '+total:''}</span></div>
+          <p>${Handicap.hasRating(c)?'Rating '+num(c.rating)+' · Slope '+c.slope:'Valoración pendiente'}${fieldHandicap!==null?' · Hándicap de campo '+Handicap.signedIndex(fieldHandicap,num):''}</p>
+          <div class="course-buttons"><button class="button outline" data-action="course-play" data-value="${esc(c.id)}">Jugar</button><button class="button outline" data-action="course-download" data-value="${esc(c.id)}">${icon('download')} Descargar</button><button class="icon-button" aria-label="Editar ${esc(courseLabel(c))}" data-action="course-edit" data-value="${esc(c.id)}">${icon('edit')}</button></div></article>`;
+      }).join('')}</div>`:'<p class="soft course-empty">Añade una salida de tu campo y descarga su tarjeta para reutilizarla sin conexión.</p>'}
+      ${ratings.length?'<p class="soft course-empty">El hándicap de campo usa tu índice estimado y corresponde a la salida guardada.</p>':''}
+    </section>
+    <section class="card course-panel"><div class="section-top"><span class="vignette">${icon('download')}</span><div><h2>Campos disponibles para descargar</h2><p>Tarjetas de la Federación Colombiana de Golf. Comprueba la salida y la modalidad antes de empezar.</p></div></div>
+    <div class="catalog-grid">${Handicap.courseCatalog.map(c=>`<article class="catalog-item"><div><strong>${esc(c.name)}</strong><span>${esc(c.tee)} · Rating ${num(c.rating)} · Slope ${c.slope}</span></div>
+      <div class="course-buttons"><button class="button outline" data-action="course-catalog-add" data-value="${c.id}"${disabled(state.courses.some(x=>x.id===c.id))}>${state.courses.some(x=>x.id===c.id)?'Guardado':'Guardar en mis campos'}</button><button class="button outline" data-action="course-download" data-value="${c.id}">Descargar</button><a href="${esc(c.source)}" target="_blank" rel="noopener noreferrer">Tarjeta Fedegolf</a></div></article>`).join('')}</div></section>
+    <section class="card course-panel"><div class="section-top"><span class="vignette">${icon('clock')}</span><div><h2>Diferenciales de juego</h2><p>Revisa las rondas computadas y los datos pendientes.</p></div></div>
+    <div class="course-buttons"><button class="button outline" data-action="external-diff">${icon('plus')} Agregar diferencial oficial</button></div>
+    ${entries.length||external.length?`<div class="table-wrap"><table><thead><tr><th>Fecha</th><th>Campo o ronda</th><th>Diferencial</th><th>Detalle</th><th></th></tr></thead><tbody>
+      ${[...entries,...external].sort((a,b)=>b.date.localeCompare(a.date)||b.order-a.order).map(entry=>`<tr><td>${esc(prettyDate(entry.date))}</td><td>${esc(entry.r?.course??entry.name)}</td>
+        <td>${entry.value===undefined?'—':num(entry.value)}${output.selected.includes(entry)?'<span class="count-used">Incluido</span>':''}</td>
+        <td>${esc(entry.reason??entry.method)}${entry.adjusted===undefined?'':' · Bruto ajustado '+entry.adjusted}</td>
+        <td><button class="button outline" data-action="${entry.r?'round-rating':'external-diff'}" data-value="${esc(entry.r?.id??entry.id)}">${entry.r?'Valorar ronda':'Editar'}</button></td></tr>`).join('')}
+      </tbody></table></div>`:'<p class="soft course-empty">Tus rondas aparecerán aquí cuando registres tu juego.</p>'}</section>`;
+  }
+  function courseRows(holes=[],size=18){
+    return Array.from({length:size},(_,i)=>{
+      const h=holes[i];
+      return `<tr><th scope="row">${i+1}</th><td><input type="number" name="par-${i}" aria-label="Par hoyo ${i+1}" min="3" max="6" value="${h?.par??4}" required inputmode="numeric"></td>
+        <td><input type="number" name="length-${i}" aria-label="Longitud hoyo ${i+1}" min="1" max="1000" step=".1" value="${inputDistance(h?.distance)}" inputmode="decimal"></td>
+        <td><input type="number" name="si-${i}" aria-label="Índice de golpes hoyo ${i+1}" min="1" max="${size}" value="${h?.si??''}" inputmode="numeric"></td></tr>`;
+    }).join('');
+  }
+  function courseEditor(id){
+    const c=courseById(id);
+    const holes=c?.holes??[];
+    modal(c?'Editar campo':'Añadir campo',`<form id="course-form" data-id="${esc(c?.id??'')}"><div class="modal-body">
+      <p class="soft">Copia los datos de la tarjeta del club. Guarda un perfil por salida o juego de tees.</p>
+      <div class="form-grid">
+      ${field('Nombre del campo',`<input name="name" required maxlength="90" value="${esc(c?.name??'')}" autofocus>`)}
+      ${field('Salida o tees',`<input name="tee" required maxlength="60" value="${esc(c?.tee??'')}" placeholder="Ej. Blancas">`)}
+      ${field('Course Rating',numberField('rating',c?.rating,20,100,'.1'))}
+      ${field('Slope Rating',numberField('slope',c?.slope,55,155))}
+      ${field('Hoyos',`<select name="size" id="course-size"><option value="18"${selectedAttr(holes.length!==9)}>18</option><option value="9"${selectedAttr(holes.length===9)}>9</option></select>`)}
+      </div>
+      <div class="table-wrap"><table class="course-edit-table"><thead><tr><th>Hoyo</th><th>Par</th><th>Longitud (${localUnit()})</th><th>Índice de golpes</th></tr></thead><tbody id="course-rows">${courseRows(holes,holes.length||18)}</tbody></table></div>
+      <p id="course-form-error" class="form-alert" role="alert" hidden></p>
+      </div>${formFooter('Guardar campo')}</form>`,true);
+  }
+  function courseHoles(data,size){
+    return Array.from({length:size},(_,i)=>({num:i+1,par:readNum(data,'par-'+i)??4,distance:toMeters(readNum(data,'length-'+i)),si:readNum(data,'si-'+i)}));
+  }
+  function roundRating(id){
+    const r=state.rounds.find(x=>x.id===id);
+    if(!r)return;
+    const profile=r.courseProfile;
+    modal('Valorar ronda',`<form id="rating-form" data-id="${esc(r.id)}"><div class="modal-body">
+      <p class="soft">${esc(r.course)} · ${esc(prettyDate(r.date))} · ${r.size} hoyos</p>
+      ${state.courses.some(p=>p.holes.length===r.size)?field('Campo guardado',courseChoice('profile',profile?.id,'Mantener datos de esta ronda',r.size)):''}
+      ${r.size===18?`<div class="form-grid">
+        ${field('Course Rating',numberField('rating',profile?.rating,20,100,'.1'))}
+        ${field('Slope Rating',numberField('slope',profile?.slope,55,155))}
+        ${field('Índice oficial al jugar',numberField('index',r.indexAtPlay,-20,54,'.1'))}
+        ${field('PCC oficial','<select name="pcc">'+[-1,0,1,2,3].map(p=>`<option value="${p}"${selectedAttr((r.pcc??0)===p)}>${p}</option>`).join('')+'</select>')}
+        </div><p class="soft">Con un índice establecido se necesita el índice de golpes de cada hoyo. Deja el campo de índice personal vacío si todavía no tenías uno; el máximo inicial por hoyo será par + 5.</p>`:''}
+      ${field('Diferencial oficial, si ya lo tienes',numberField('differential',r.manualDifferential,-60,150,'.1'))}
+      <p class="soft">El diferencial oficial sustituye el cálculo de esta ronda. Si vinculas un campo, se conservan tus golpes y se aplica el par y la longitud de esa tarjeta.</p>
+      </div>${formFooter('Guardar valoración')}</form>`);
+  }
+  function externalDifferential(id){
+    const d=state.differentials.find(x=>x.id===id);
+    modal(d?'Editar diferencial':'Diferencial oficial',`<form id="external-form" data-id="${esc(d?.id??'')}"><div class="modal-body">
+      <p class="soft">Úsalo para una ronda que todavía no está en Green79. Para una ronda existente, abre Valorar ronda.</p>
+      ${field('Campo o nombre de la ronda',`<input name="name" required maxlength="100" value="${esc(d?.name??'')}" autofocus>`)}
+      <div class="form-grid">${field('Fecha',`<input type="date" name="date" value="${esc(d?.date??dateKey())}" required>`)}
+      ${field('Diferencial oficial',numberField('value',d?.value,-60,150,'.1',true))}</div>
+      </div>${formFooter('Guardar diferencial')}</form>`);
+  }
+  function courseDownload(id){
+    const c=courseById(id);
+    if(!c)return;
+    const name=(c.name+'-'+c.tee).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+    const url=URL.createObjectURL(new Blob([Handicap.courseFile(c)],{type:'application/json'}));
+    const a=document.createElement('a');
+    a.href=url;a.download='green79-campo-'+(name||'golf')+'.json';a.click();
+    setTimeout(()=>URL.revokeObjectURL(url),1000);
+  }
+  async function courseImport(file){
+    if(!file)return;
+    if(file.size>300000){message('El archivo de campo supera el tamaño esperado.');return;}
+    try{
+      const course=Handicap.readCourseFile(await file.text());
+      if(!course){message('El archivo no contiene una tarjeta válida de Green79.');return;}
+      course.id=uid();
+      state.courses.push(course);
+      if(persist())message('Campo importado.');
+      render();
+    }catch{message('No se pudo leer el archivo.');}
+  }
+  function updateRoundProfile(form,course){
+    if(!form)return;
+    const name=form.elements.course;
+    const length=form.elements.size;
+    if(course){name.value=course.name;length.value=course.holes.length;}
+    name.readOnly=Boolean(course);
+    length.disabled=Boolean(course);
+  }
+  function assignProfile(r,profile){
+    r.courseProfile=structuredClone(profile);
+    r.holes.forEach((h,i)=>{
+      const config=profile.holes[i];
+      h.par=config.par;h.distance=config.distance;
+      if(h.par===3)h.fir='na';
+      else if(h.fir==='na')h.fir='';
+    });
+  }
+
+  const folderHref='https://drive.google.com/drive/folders/1Qt8xsWtf2vJJEWt03zHSIX35Zf5V3c9Q';
+  let pendingCopy=null, backupBusy=false;
+  function backupDialog(){
+    pendingCopy=null;
+    modal('Copias de seguridad',`<div class="modal-body backup-panel">
+      <p class="soft">Guarda tus rondas, campos, diferenciales y preferencias en la carpeta privada Green79. La copia contiene los datos del juego y se activa cuando tocas el botón.</p>
+      <div class="backup-actions"><button class="button primary" data-action="backup-save">${icon('download')} Guardar copia en Drive</button><button class="button outline" data-action="backup-read">Recuperar de Drive</button><a class="button outline" href="${folderHref}" target="_blank" rel="noopener noreferrer">Abrir carpeta Green79</a></div>
+      <div class="backup-actions"><button class="button outline" data-action="backup-download">Descargar copia local</button><button class="button outline" data-action="backup-file">Abrir una copia local</button></div>
+      <input type="file" id="backup-file" accept=".json,application/json" hidden>
+      <div id="backup-status" aria-live="polite"></div></div><div class="modal-actions"><button class="button outline" data-action="close">Cerrar</button></div>`);
+  }
+  function backupNotice(title,path){
+    const panel=get('backup-status');
+    if(!panel){message(title);return;}
+    panel.innerHTML=`<p class="context-note">${esc(title)}</p>${path?`<a class="button outline" href="${esc(path)}" target="_top">Conectar Google Drive</a>`:''}`;
+  }
+  function showRecovery(copy){
+    const panel=get('backup-status');
+    if(!panel)return;
+    pendingCopy=copy;
+    const {rounds,courses,differentials}=copy.data;
+    const date=copy.exportedAt?new Intl.DateTimeFormat('es-CO',{timeZone:'America/Bogota',dateStyle:'medium',timeStyle:'short'}).format(new Date(copy.exportedAt)):'Fecha sin indicar';
+    panel.innerHTML=`<div class="voice-preview"><strong>Copia · ${esc(date)}</strong><p>${rounds.length} rondas · ${courses.length} campos · ${differentials.length} diferenciales</p>
+      <p>Se añadirán registros pendientes a este dispositivo. Los registros que ya existen conservan sus datos.</p>
+      <button type="button" class="button primary" data-action="backup-restore">Recuperar registros</button></div>`;
+  }
+  async function requestBackup(action){
+    if(backupBusy)return;
+    if(location.protocol==='file:'||['localhost','127.0.0.1'].includes(location.hostname)){
+      backupNotice('Usa el sitio privado de Green79 para guardar o recuperar desde Drive. Aquí puedes descargar o abrir una copia local.');return;
+    }
+    pendingCopy=null;backupBusy=true;
+    const save=action==='save';
+    const buttons=[...dialog.querySelectorAll('[data-action="backup-save"],[data-action="backup-read"]')];
+    buttons.forEach(button=>{button.disabled=true;});
+    backupNotice(save?'Guardando copia en Google Drive…':'Buscando la última copia en Google Drive…');
+    try{
+      const response=await fetch('./api/drive/'+(save?'save':'latest'),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(save?Green79Database.snapshot(state):{})});
+      const result=await response.json();
+      if(result.status==='success'){
+        if(save){backupNotice(result.duplicate?'Esta versión ya está guardada en Drive.':'Copia guardada en la carpeta Green79.');}
+        else{
+          const copy=Green79Database.parse(result.copy);
+          if(copy)showRecovery(copy);else backupNotice('La copia devuelta por Drive no se pudo leer.');
+        }
+      }else{
+        const path=result.status==='reauthentication_required'&&result.connectPath==='/signin-with-chatgpt?return_to=%2F%23handicap'?result.connectPath:null;
+        backupNotice(result.message??'Drive no confirmó la operación.',path);
+      }
+    }catch{backupNotice('No se pudo confirmar la conexión con Drive. Revisa la carpeta o descarga una copia local.');}
+    finally{backupBusy=false;buttons.forEach(button=>{button.disabled=false;});}
+  }
+  function downloadBackup(){
+    const copy=Green79Database.snapshot(state);
+    const url=URL.createObjectURL(new Blob([JSON.stringify(copy,null,2)],{type:'application/json'}));
+    const a=document.createElement('a');
+    a.href=url;a.download='green79-base-de-datos-'+dateKey()+'.json';a.click();
+    setTimeout(()=>URL.revokeObjectURL(url),1000);
+  }
+  async function openBackup(file){
+    if(!file)return;
+    if(file.size>12_000_000){backupNotice('El archivo supera el tamaño admitido.');return;}
+    try{
+      const copy=Green79Database.parse(JSON.parse(await file.text()));
+      if(copy)showRecovery(copy);else backupNotice('El archivo no es una copia de Green79 válida.');
+    }catch{backupNotice('No se pudo leer el archivo de la copia.');}
+  }
   function modal(title,body,wide=false){
     dialog.classList.toggle('wide',wide);
     dialog.innerHTML=`<div class="modal-top"><h2 id="modal-title">${title}</h2><button class="icon-button" data-action="close" aria-label="Cerrar">${icon('close')}</button></div>${body}`;
@@ -385,12 +597,16 @@
     dialog.querySelector('[autofocus]')?.focus();
   }
   const formFooter=(label,extra='')=>`<div class="modal-actions">${extra}<button type="button" class="button outline" data-action="close">Cancelar</button><button type="submit" class="button primary">${label}</button></div>`;
-  function newRoundDialog(){
+  function newRoundDialog(courseId=''){
     const existing=[...new Set(state.rounds.map(r=>r.course))];
-    modal('Nueva ronda',`<form id="round-form"><div class="modal-body"><p class="soft">Los hoyos empiezan en par 4. Puedes ajustar el par y la longitud desde la tarjeta o reutilizar los datos de un campo anterior.</p>
+    modal('Nueva ronda',`<form id="round-form"><div class="modal-body">
+      ${state.courses.length?field('Campo guardado',courseChoice('profile',courseId,'Registrar otro campo')):''}
       ${field('Campo',`<input name="course" maxlength="90" list="courses" required placeholder="Nombre del campo" autofocus><datalist id="courses">${existing.map(c=>`<option value="${esc(c)}">`).join('')}</datalist>`)}
       <div class="form-grid">${field('Fecha',`<input name="date" type="date" value="${esc(dateKey())}" required>`)}${field('Hoyos','<select name="size"><option value="18">18 hoyos</option><option value="9">9 hoyos</option></select>')}</div>
+      ${field('Índice oficial al jugar, si ya tienes uno',numberField('indexAtPlay',null,-20,54,'.1'))}
+      <p class="soft">El campo guardado aporta los datos de la salida y los hoyos. Puedes ajustar par y longitud desde la tarjeta si juegas otro campo.</p>
       </div>${formFooter('Iniciar ronda')}</form>`);
+    updateRoundProfile(get('round-form'),courseById(courseId));
   }
   function detailsDialog(){
     const h=activeHole();
@@ -431,7 +647,7 @@
       ${field('Unidad de distancia',`<select name="unit"><option value="m"${selectedAttr(localUnit()==='m')}>Metros</option><option value="yd"${selectedAttr(localUnit()==='yd')}>Yardas</option></select>`)}
       ${field('Lateralidad',`<select name="hand"><option value="right"${selectedAttr(state.prefs.hand==='right')}>Diestro</option><option value="left"${selectedAttr(state.prefs.hand==='left')}>Zurdo</option></select>`)}
       </div><p class="soft">Las rondas se guardan en este navegador. Puedes descargar la tarjeta y el registro de golpes como archivo CSV.</p>
-      <button type="button" class="button outline" data-action="export">${icon('download')} Descargar mis datos</button>
+      <button type="button" class="button outline" data-action="export">${icon('download')} Descargar mis datos</button><button type="button" class="button outline" data-action="backup-open">Copias de seguridad en Drive</button>
       </div>${formFooter('Guardar preferencias')}</form>`);
   }
   function bagEditor(id){
@@ -552,12 +768,41 @@
     event.preventDefault();
     const d=new FormData(form);
     if(form.id==='round-form'){
-      const course=String(d.get('course')).trim();
+      const profile=courseById(d.get('profile'));
+      const course=profile?.name??String(d.get('course')).trim();
       if(!course){form.elements.course.focus();return;}
-      const size=Number(d.get('size'));
+      const size=profile?.holes.length??Number(d.get('size'));
       const prior=[...state.rounds].reverse().find(r=>r.course.toLocaleLowerCase()===course.toLocaleLowerCase()&&r.size===size);
-      const r=newRound(course,size,String(d.get('date')),prior?.holes??[]);
+      const r=newRound(course,size,String(d.get('date')),profile?.holes??prior?.holes??[]);
+      if(profile)assignProfile(r,profile);
+      r.indexAtPlay=readNum(d,'indexAtPlay');
       state.rounds.push(r);state.active=r.id;state.selected=r.id;shotExpanded=false;
+      persist();closeDialog();go('card');return;
+    }else if(form.id==='course-form'){
+      const profile=Handicap.normalizeCourse({id:form.dataset.id,name:d.get('name'),tee:d.get('tee'),rating:readNum(d,'rating'),slope:readNum(d,'slope'),holes:courseHoles(d,Number(d.get('size')))});
+      if(!profile){
+        const alert=get('course-form-error');alert.hidden=false;alert.textContent='Revisa el nombre, la salida y que los índices de golpes no se repitan.';return;
+      }
+      const index=state.courses.findIndex(c=>c.id===profile.id);
+      if(index<0)state.courses.push(profile);else state.courses[index]=profile;
+    }else if(form.id==='external-form'){
+      const name=String(d.get('name')).trim();
+      if(!name){form.elements.name.focus();return;}
+      const entry={id:form.dataset.id||uid(),name,date:String(d.get('date')),value:Number(d.get('value'))};
+      const index=state.differentials.findIndex(x=>x.id===entry.id);
+      if(index<0)state.differentials.push(entry);else state.differentials[index]=entry;
+    }else if(form.id==='rating-form'){
+      const r=state.rounds.find(x=>x.id===form.dataset.id);
+      if(!r)return;
+      const profile=courseById(d.get('profile'));
+      if(profile)assignProfile(r,profile);
+      if(r.size===18){
+        const valuation={rating:readNum(d,'rating'),slope:readNum(d,'slope')};
+        r.courseProfile={...(r.courseProfile??{name:r.course,tee:'Salida de la ronda',holes:r.holes.map(h=>({par:h.par,distance:h.distance,si:null}))}),...valuation};
+        r.indexAtPlay=readNum(d,'index');
+        r.pcc=readNum(d,'pcc')??0;
+      }
+      r.manualDifferential=readNum(d,'differential');
     }else if(form.id==='details-form'){
       const round=ensureRound(), h=round.holes[round.current-1], par=Number(d.get('par'));
       Object.assign(h,{par,distance:toMeters(readNum(d,'distance')),fir:par===3?'na':String(d.get('fir')),gir:String(d.get('gir')),sand:String(d.get('sand')),firstPutt:toMeters(readNum(d,'firstPutt')),notes:String(d.get('notes')).trim()});
@@ -603,7 +848,7 @@
     const blob=new Blob(['\ufeff'+rows.map(row=>row.map(csvCell).join(';')).join('\r\n')],{type:'text/csv;charset=utf-8'});
     const url=URL.createObjectURL(blob);
     const anchor=document.createElement('a');
-    anchor.href=url;anchor.download='green85-rondas-'+dateKey()+'.csv';anchor.click();
+    anchor.href=url;anchor.download='green79-rondas-'+dateKey()+'.csv';anchor.click();
     setTimeout(()=>URL.revokeObjectURL(url),1000);
   }
   document.addEventListener('input',e=>{
@@ -620,6 +865,22 @@
     }
   });
   document.addEventListener('change',e=>{
+    if(e.target.id==='backup-file'){const file=e.target.files[0];e.target.value='';void openBackup(file);return;}
+    if(e.target.id==='course-file'){const file=e.target.files[0];e.target.value='';void courseImport(file);return;}
+    if(e.target.id==='course-size'){
+      const data=new FormData(e.target.form);
+      const size=Number(e.target.value);
+      get('course-rows').innerHTML=courseRows(courseHoles(data,size).map(h=>({...h,si:h.si>size?null:h.si})),size);
+      return;
+    }
+    if(e.target.matches('#round-form select[name="profile"]')){updateRoundProfile(e.target.form,courseById(e.target.value));return;}
+    if(e.target.matches('#rating-form select[name="profile"]')){
+      const r=state.rounds.find(x=>x.id===e.target.form.dataset.id);
+      const p=courseById(e.target.value)??r?.courseProfile;
+      const f=e.target.form.elements;
+      if(f.rating){f.rating.value=p?.rating??'';f.slope.value=p?.slope??'';}
+      return;
+    }
     if(e.target.id==='guide-scene'||e.target.id==='guide-club')e.target.form.requestSubmit();
     if(e.target.matches('#shot-form select[name="club"]')&&e.target.value==='putter')e.target.form.elements.swing.value='putt';
   });
@@ -632,7 +893,32 @@
     const a=button.dataset.action;
     if(a==='close'){closeDialog();return;}
     if(a==='prefs'){preferences();return;}
+    if(a==='backup-open'){backupDialog();return;}
+    if(a==='backup-save'||a==='backup-read'){void requestBackup(a==='backup-save'?'save':'latest');return;}
+    if(a==='backup-download'){downloadBackup();return;}
+    if(a==='backup-file'){get('backup-file')?.click();return;}
+    if(a==='backup-restore'&&pendingCopy){
+      const total=Green79Database.merge(state,pendingCopy);pendingCopy=null;
+      if(persist())message(total?total+' registros recuperados.':'Tus registros ya estaban en este dispositivo.');
+      closeDialog();render();return;
+    }
     if(a==='new-round'){newRoundDialog();return;}
+    if(a==='course-play'){newRoundDialog(v);return;}
+    if(a==='course-new'||a==='course-edit'){courseEditor(v);return;}
+    if(a==='course-download'){courseDownload(v);return;}
+    if(a==='course-catalog-add'){
+      const course=Handicap.courseCatalog.find(c=>c.id===v);
+      if(course&&!state.courses.some(c=>c.id===v)){
+        state.courses.push(structuredClone(course));
+        if(persist())message('Campo guardado para usar sin conexión.');
+        render();
+      }
+      return;
+    }
+    if(a==='course-import'){get('course-file')?.click();return;}
+    if(a==='round-rating'){roundRating(v);return;}
+    if(a==='external-diff'){externalDifferential(v);return;}
+    if(a==='studio-jump'){get('swing-studio')?.scrollIntoView({behavior:'auto',block:'start'});get('swing-studio')?.querySelector('button')?.focus({preventScroll:true});return;}
     if(a==='hole-details'){detailsDialog();return;}
     if(a==='hole'||a==='table-hole'){closeDialog();switchHole(Number(v));return;}
     if(a==='prev-hole'||a==='next-hole'){switchHole(activeHole().num+(a==='prev-hole'?-1:1));return;}
@@ -686,7 +972,7 @@
     if(a==='bag-edit'){bagEditor(v);return;}
     if(a==='stance-view'){changeStance(v);return;}
     if(a==='lesson-video'){showLessonVideo();return;}
-    if(a==='phase'){stopPlaying();phase=Number(v);updatePhase();return;}
+    if(a==='phase'){selectPhase(Number(v));return;}
     if(a==='play'){play();return;}
     if(a==='export'){exportData();return;}
     if(a==='open-round'){
@@ -694,6 +980,8 @@
       get('hole-'+activeHole().num)?.scrollIntoView({block:'nearest',inline:'nearest',behavior:'instant'});return;
     }
   });
+  const startupView=(location.hash||'').slice(1);
+  if(Object.hasOwn(headings,startupView))view=startupView;
   render();
   if(storageProblem)message('Tu navegador no pudo leer los datos guardados.');
   if('serviceWorker' in navigator && location.protocol!=='file:'){

@@ -75,3 +75,101 @@ dialog{border:1px solid var(--line);border-radius:17px;background:white;color:va
   .lesson-playmark{display:none;}
   .stance-tabs .seg{font-size:.72rem;padding:0 6px;}
 }
+
+/* Real phase photography and personal video review */
+.technique-section .phase-track{grid-template-columns:repeat(5,minmax(0,1fr));}
+.technique-section .phase-track button{white-space:normal;line-height:1.1;min-height:40px;}
+.swing-reference{margin:0;min-width:0;}
+.swing-reference-image,.studio-viewer{aspect-ratio:16/10;position:relative;overflow:hidden;border-radius:12px;isolation:isolate;background:#e5ebe0;border:1px solid #d7e5d5;}
+.swing-reference-image img,.studio-viewer video{display:block;width:100%;height:100%;object-fit:contain;}
+.swing-reference-image img.mirrored{transform:scaleX(-1);}
+.swing-reference figcaption{display:flex;gap:3px 8px;align-items:baseline;flex-wrap:wrap;padding:7px 1px 0;color:var(--muted);font-size:.82rem;}
+.swing-reference figcaption strong{color:var(--green-dark);}
+.swing-reference figcaption small{width:100%;font-size:.75rem;}
+.phase-analysis>small{font-size:.78rem;color:#426b51;font-weight:720;display:block;margin-bottom:2px;}
+.setup-checks{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:9px 0;}
+.setup-checks div{padding:7px 8px;border-radius:8px;background:#f1f6ef;}
+.setup-checks dt{font-size:.78rem;font-weight:760;color:#234c34;}
+.setup-checks dd{margin:2px 0 0;font-size:.83rem;color:#3a5546;}
+.studio-jump{width:100%;margin-top:12px;}
+.swing-studio{padding:21px;margin-top:17px;scroll-margin-top:16px;}
+.studio-header,.studio-caption,.studio-timing{display:flex;justify-content:space-between;align-items:center;gap:12px;}
+.studio-header p{font-size:.91rem;color:var(--muted);margin-top:4px;}
+.studio-actions,.course-buttons{display:flex;flex-wrap:wrap;align-items:center;gap:7px;}
+.studio-columns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px;margin-top:13px;}
+.studio-caption{margin-bottom:5px;min-height:26px;color:var(--green-dark);}
+.studio-caption span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.81rem;color:var(--muted);}
+.studio-viewer{background:#132a21;border-color:#254638;}
+.studio-overlay{width:100%;height:100%;position:absolute;inset:0;pointer-events:none;}
+.studio-overlay[hidden],.studio-status[hidden],.studio-body[hidden],.studio-review[hidden],.studio-direction[hidden],.form-alert[hidden]{display:none;}
+.studio-overlay path{stroke:#d5f284;stroke-width:4;fill:none;stroke-linecap:round;filter:drop-shadow(0 1px 1px #182519);}
+.studio-overlay circle{fill:#f4ffdd;stroke:#2b4927;stroke-width:2;}
+.studio-timing{margin-top:10px;}
+.studio-scrub{display:flex;gap:6px;align-items:center;min-width:0;flex:1;}
+.studio-scrub .icon-button{min-height:35px;width:35px;min-width:35px;font-weight:750;}
+.studio-range{flex:1;min-width:0;accent-color:#316a47;}
+.studio-time{min-width:62px;font-variant-numeric:tabular-nums;color:#3b5847;font-size:.88rem;text-align:center;}
+.studio-status,.studio-feedback{border-radius:10px;background:#edf4e9;color:#315540;padding:10px 12px;margin-top:11px;font-size:.9rem;}
+.studio-marks{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-top:10px;}
+.swing-mark{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:47px;padding:5px 0;border:1px solid #d9e6d7;border-radius:8px;background:#f5f8f3;color:#355944;}
+.swing-mark strong{font-size:.81rem;overflow-wrap:anywhere;}
+.swing-mark small{font-size:.71rem;color:#566b5c;}
+.swing-mark[aria-pressed="true"]{background:#dff0d7;border-color:#a4c69d;color:#214b32;}
+.studio-help{font-size:.85rem;color:var(--muted);margin-top:7px;}
+.studio-options{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr) auto;align-items:end;gap:8px;margin-top:10px;}
+.studio-points{font-size:.86rem;display:flex;align-items:center;gap:6px;grid-column:1/-1;color:#385a45;}
+.studio-points input{accent-color:#2b6743;}
+.studio-feedback h3,.studio-feedback p{margin:0 0 4px;}
+.studio-feedback small{color:var(--muted);font-size:.78rem;}
+
+ /* Course cards and handicap */
+.handicap-overview{display:grid;grid-template-columns:.78fr 1.22fr;gap:13px;margin-bottom:13px;}
+.handicap-index,.handicap-info,.course-panel{padding:17px;}
+.handicap-index{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;background:#174335;color:#f0f8ed;}
+.handicap-index>div>span{font-size:.74rem;font-weight:780;letter-spacing:.07em;}
+.handicap-index strong{font-size:clamp(2.8rem,7vw,4.1rem);line-height:1.15;display:block;}
+.handicap-index p{font-size:.91rem;margin-top:3px;color:#dceada;}
+.handicap-info p{font-size:.89rem;margin:7px 0;color:#3c584a;}
+.handicap-info a,.course-buttons a,.course-tile>a,.catalog-item a{font-size:.8rem;text-underline-offset:2px;}
+.course-panel{margin-bottom:14px;}
+.course-panel>.course-buttons{margin-top:12px;}
+.course-grid,.catalog-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:11px;}
+.course-tile,.catalog-item{border:1px solid #dce8d9;background:#f5f8f3;border-radius:10px;min-width:0;padding:10px 11px;}
+.course-tile>div:first-child,.catalog-item>div:first-child{display:grid;gap:2px;}
+.course-tile strong,.catalog-item strong{color:#244d35;}
+.course-tile span,.catalog-item span,.course-tile p{font-size:.83rem;color:#426050;}
+.course-tile .course-buttons,.catalog-item .course-buttons{margin-top:8px;}
+.course-buttons .button,.course-buttons .icon-button{min-height:37px;}
+.course-panel .table-wrap .button{min-height:35px;font-size:.79rem;}
+.course-empty{margin-top:10px;}
+.course-edit-table input{width:100%;min-width:55px;padding:5px 6px;border:1px solid #d9e5d7;border-radius:6px;background:#fbfdfa;}
+.count-used{font-size:.68rem;background:#dfeddb;color:#2c593e;border-radius:4px;padding:2px 4px;margin-left:5px;}
+.form-alert{color:#863d34;font-weight:690;font-size:.88rem;}
+@media(max-width:850px){.mobile-nav{grid-template-columns:repeat(5,minmax(0,1fr));}}
+@media(max-width:800px){.studio-options{grid-template-columns:repeat(2,minmax(0,1fr));}}
+@media(max-width:600px){
+ .swing-studio,.handicap-index,.handicap-info,.course-panel{padding:11px;}
+ .studio-header{align-items:stretch;flex-direction:column;gap:8px;}
+ .studio-actions>.button{flex:1;}
+ .studio-columns{gap:6px;}
+ .studio-columns .swing-reference figcaption{font-size:.72rem;}
+ .studio-columns .swing-reference figcaption small{font-size:.67rem;}
+ .studio-caption{flex-wrap:wrap;gap:1px 4px;line-height:1.2;}
+ .studio-caption strong{font-size:.82rem;}
+ .studio-caption span{font-size:.7rem;}
+ .studio-timing{gap:4px;align-items:stretch;flex-direction:column;}
+ .studio-timing>.button{min-height:36px;}
+ .swing-mark strong{font-size:.64rem;}
+ .swing-mark small{font-size:.6rem;}
+ .technique-section .phase-track button{font-size:.65rem;overflow-wrap:anywhere;}
+ .handicap-overview,.course-grid,.catalog-grid{grid-template-columns:1fr;}
+}
+.studio-actions [hidden]{display:none;}
+.brand-mark{display:block;object-fit:contain;background:#103829;outline:1px solid #48745a;outline-offset:-1px;}
+.mobile-brand img{width:20px;height:20px;border-radius:5px;display:block;margin-right:2px;}
+.backup-actions{display:flex;flex-wrap:wrap;gap:7px;}
+.backup-panel p{margin:0;}
+#backup-status:empty{display:none;}
+#backup-status .context-note{margin-bottom:6px;}
+#backup-status .voice-preview p{margin:5px 0;}
+#backup-status .voice-preview .button{margin-top:7px;}

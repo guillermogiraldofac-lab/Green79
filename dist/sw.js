@@ -1,10 +1,11 @@
-const cacheName = 'green85-app-v5';
-const shell = ['./', './index.html', './styles.css?v=5', './golf.js', './lessons.js', './swing-graphics.js', './app.js?v=5', './app.webmanifest', './assets/hero.jpg', './assets/stance-front.jpg', './assets/stance-profile.jpg', './assets/icon.png', './assets/icon-192.png'];
+const cacheName = 'green79-app-v8';
+const shell = ['./', './index.html', './styles.css?v=8', './golf.js', './lessons.js?v=8', './handicap.js?v=8', './database.js', './swing-graphics.js?v=8', './swing-metrics.js', './swing-photos.js', './swing-studio.js?v=8', './app.js?v=8', './app.webmanifest', './assets/hero.jpg', './assets/stance-front.jpg', './assets/stance-profile.jpg', './assets/icon.png', './assets/green79-logo.svg', './assets/icon-192.png'];
+shell.push(...['driver','iron','putt','sand'].flatMap(p=>Array.from({length:5},(_,i)=>'./assets/swing-'+p+'-'+(i+1)+'.jpg')));
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(cacheName).then(cache=>cache.addAll(shell)).then(()=>self.skipWaiting()));
 });
 self.addEventListener('activate', event => {
-  event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>key.startsWith('green85-app-') && key!==cacheName).map(key=>caches.delete(key)))).then(()=>self.clients.claim()));
+  event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>/^(green79|green85)-app-/.test(key) && key!==cacheName).map(key=>caches.delete(key)))).then(()=>self.clients.claim()));
 });
 self.addEventListener('fetch', event => {
   const url = new URL(event.request.url);

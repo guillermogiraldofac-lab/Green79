@@ -144,7 +144,7 @@
     ['Final corto hacia el pasillo','Continúa con manos bajas y giro compacto. Apunta a volver a una zona desde donde puedas jugar el siguiente golpe.','El final en equilibrio permite repetir la altura.',balancedFinish]
   ];
 
-  function forShot(club, scene, compatible){
+  function baseShot(club, scene, compatible){
     if (compatible && scene==='bunker') return {type:'Salida de arena blanda',phases:bunker,extra:ref('bunkerEs')};
     if (compatible && scene==='fringe' && club.id!=='putter') return {type:'Chip rodado',phases:chip,extra:ref('chipClubs')};
     if (compatible && scene==='tree') return {type:'Recuperación baja',phases:punch};
@@ -167,5 +167,50 @@
     };
   }
 
-  globalThis.SwingLessons={forShot};
+
+  const swingPhases=['Preparación','Subida','Bajada','Impacto','Terminación'];
+  const phaseTerms=['Stance y setup','Backswing','Downswing','Contacto','Follow-through'];
+  const gripNotes={
+    driver:'Apoya el mango en los dedos con presión ligera; alinea la cara antes de completar el agarre.',
+    m3:'Toma el grip con presión suave. Si necesitas control, baja un poco las manos sobre el mango.',
+    m5:'Sujeta el palo con las manos relajadas y deja que los brazos cuelguen.',
+    i5:'Usa un agarre neutro y deja los brazos extendidos con naturalidad.',
+    i6:'Acomoda ambas manos como una unidad y mantén presión moderada.',
+    i7:'Presenta la cara al objetivo y cierra las manos alrededor del mango sin apretar.',
+    i8:'Agarra con los dedos y deja el mango a una distancia natural del cuerpo.',
+    i9:'Para control, puedes tomar el grip un poco más abajo sin encorvar los hombros.',
+    pw:'Para un pitch corto, baja un poco las manos y deja las muñecas disponibles para moverse.',
+    gw:'Prueba el mismo agarre para comparar tus dos amplitudes de swing.',
+    w56:'Si abres la cara, ajusta la cara primero y toma el grip después.',
+    sw:'Afirma la orientación de la cara antes de tomar el grip, sobre todo si lo abres en arena.',
+    putter:'Usa un agarre cómodo y repetible que mantenga ambas manos conectadas al mango.'
+  };
+  const transition=[
+    ['driver','Inicia desde el apoyo delantero','Deja que la presión empiece a volver al pie delantero mientras las manos bajan. Conserva la inclinación necesaria para un golpe con bola elevada.','Busca continuidad entre giro y brazos; evita lanzar las manos desde lo alto.'],
+    ['m3','Bajada progresiva para rozar el césped','Cambia el apoyo hacia el lado delantero y deja que los brazos bajen con el pecho en movimiento.','Mantén espacio para el palo y una entrada poco profunda.'],
+    ['m5','Deja caer los brazos con el giro','Vuelve al lado delantero con suavidad. Deja que brazos y torso aceleren juntos.','El ritmo debe permitir que el palo llegue cerca del suelo sin levantar el pecho de golpe.'],
+    ['i5','Coordina el apoyo y la bajada','Inicia el retorno con el apoyo delantero y deja que el palo baje frente al cuerpo al girar.','Evita forzar velocidad si desordena la secuencia.'],
+    ['i6','Gira mientras bajan las manos','Lleva la presión hacia el pie delantero e inicia el giro de caderas. Los brazos acompañan el movimiento.','En cámara lenta, observa que el pecho y las manos sigan moviéndose hasta el contacto.'],
+    ['i7','Apoyo delantero antes del contacto','Deja que las manos bajen al tiempo que el apoyo avanza. Conserva la altura aproximada del torso.','Compara la pantalla entre subida y bajada, y revisa si desaparece la flexión antes de tiempo.'],
+    ['i8','Mantén la amplitud elegida','Inicia con un cambio de apoyo moderado y gira hacia el objetivo. Deja que las manos mantengan su ritmo.','Con una subida corta, busca una bajada igual de controlada.'],
+    ['i9','Bajada compacta con pecho activo','Deja que el pecho siga girando mientras el palo vuelve a la bola.','Observa que las manos bajen delante del cuerpo sin un tirón.'],
+    ['pw','Baja con el tamaño del pitch','Con apoyo estable, gira hacia el objetivo a un ritmo proporcional a la amplitud que ensayaste.','Compara el movimiento de pecho y manos con el del ensayo.'],
+    ['gw','Conserva el ritmo del parcial','Vuelve a la bola con el mismo ritmo del ensayo y deja que los brazos acompañen el giro.','Usa la amplitud para variar el vuelo; mantén una bajada repetible.'],
+    ['w56','Prepara la suela para el contacto','Lleva el palo hacia la bola con un giro fluido y una inclinación de mango compatible con el lie.','Comprueba que el recorrido deja pasar la suela cerca del suelo.'],
+    ['sw','Baja con apoyo estable','En césped, deja que el giro lleve el wedge a la bola; en arena, conserva la intención de entrar detrás de ella.','Distingue el punto de entrada que corresponde al escenario.'],
+    ['putter','Regreso del putter hacia la bola','Mueve hombros y brazos juntos, con piernas estables y velocidad acorde a la distancia.','Observa que la longitud del recorrido sea coherente con el putt que quieres jugar.']
+  ];
+  const transitionByClub=Object.fromEntries(transition.map(([club,...phase])=>[club,phase]));
+  function forShot(club,scene,compatible){
+    const lesson=baseShot(club,scene,compatible);
+    let third=[...transitionByClub[club.id],club.id==='putter'?ref('puttSpeed',124,146):club.group==='Wedges'?ref('pitch'):strike];
+    if(compatible&&scene==='bunker')third=['Entrada hacia la arena','Mantén apoyo estable hacia el pie delantero y deja que el palo baje detrás de la bola sin frenar el giro.','Identifica el punto de entrada antes de ejecutar y compáralo a cámara lenta.',ref('bunker',59,92,'Ejercicio de arena')];
+    if(compatible&&scene==='fringe'&&club.id!=='putter')third=['Volver con un recorrido corto','Conserva un apoyo ligeramente delantero y acompaña el palo con pecho y brazos.','Mira si el recorrido se mantiene corto y continuo hasta la bola.',rhythm];
+    if(compatible&&scene==='tree')third=['Vuelve sin aumentar la amplitud','Mantén la base estable y usa un giro corto que conserve el vuelo bajo.','Comprueba que puedes hacer el mismo recorrido en una repetición de práctica.',strike];
+    const [first,second,impactPhase,last]=lesson.phases;
+    const aligned=compatible&&scene==='bunker'?'Alinea la cara a la salida prevista y deja una base ligeramente abierta si el lie lo permite.':'Apunta la cara a la línea de salida elegida; comprueba la relación entre pies y objetivo.';
+    return {...lesson,phases:[first,second,third,impactPhase,last],setup:{grip:gripNotes[club.id],alignment:aligned}};
+  }
+
+  globalThis.SwingLessons={forShot,swingPhases,phaseTerms};
 })();
