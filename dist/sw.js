@@ -1,5 +1,5 @@
-const cacheName = 'green85-app-v3';
-const shell = ['./', './index.html', './styles.css', './golf.js', './app.js', './app.webmanifest', './assets/hero.jpg', './assets/icon.png', './assets/icon-192.png'];
+const cacheName = 'green85-app-v5';
+const shell = ['./', './index.html', './styles.css?v=5', './golf.js', './lessons.js', './swing-graphics.js', './app.js?v=5', './app.webmanifest', './assets/hero.jpg', './assets/stance-front.jpg', './assets/stance-profile.jpg', './assets/icon.png', './assets/icon-192.png'];
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(cacheName).then(cache=>cache.addAll(shell)).then(()=>self.skipWaiting()));
 });

@@ -117,7 +117,6 @@
     const top=`<header class="top"><div class="title-block"><div class="mobile-brand">${icon('flag')} Green<strong>85</strong></div><h1>${headings[view]}</h1><p>${subtitles[view]}</p></div>
       <div class="top-controls">${view==='card'?`<button class="button outline new-round" data-action="new-round">${icon('plus')} Nueva ronda</button>`:''}<button class="button icon-button profile" data-action="prefs" aria-label="Preferencias" title="Preferencias">${icon('settings')}</button></div></header>`;
     main.innerHTML=`<div class="content">${top}${({card:cardPage,guide:guidePage,bag:bagPage,progress:progressPage}[view])()}</div>`;
-    if(view==='guide') drawGuide();
   }
   function stat(value,label,hint=''){
     return `<div class="stat"><span class="stat-value">${value}</span><span class="stat-label">${label}</span>${hint?`<small>${hint}</small>`:''}</div>`;
@@ -159,7 +158,7 @@
           <p class="example">“Hoyo ${h.num}, cinco golpes, dos putts”.</p>
         </section>
         <section class="card coach-card">
-          <div class="section-top"><span class="vignette">${icon('target')}</span><div><h2>Asistente de golpe</h2><p>Consulta la postura y el swing.</p></div></div>
+          <div class="section-top"><span class="vignette">${icon('target')}</span><div><h2>Asistente de golpe</h2><p>Postura ilustrada y clases en video.</p></div></div>
           ${miniStance()}
           <button class="button outline coach-button" data-view="guide">Abrir asistente ${icon('right')}</button>
         </section>
@@ -201,117 +200,136 @@
     const data=scene.options.map(id=>({club:clubById(id),...calibrated(clubById(id),shots)})).filter(c=>c.distance!==null);
     return data.sort((a,b)=>Math.abs(a.distance-guideDistance)-Math.abs(b.distance-guideDistance))[0]??null;
   }
-  const phases=['Preparación','Subida','Impacto','Final'];
-  function guidePage(){
-    const scene=sceneById(sceneId), recommended=suggestion(scene);
-    const c=clubById(guideClub || recommended?.club.id || scene.options[0]);
-    const compatible=scene.options.includes(c.id);
-    const ball=scene.id==='bunker'?.69:scene.id==='up'?.68:scene.id==='down'?.40:scene.id==='tree'?.39:scene.id==='fringe'&&c.id!=='putter'?.47:c.ball;
-    const hand=state.prefs.hand==='left'?'Zurdo':'Diestro';
-    const width=['below','bunker'].includes(scene.id)?'amplia':scene.id==='fringe'&&c.id!=='putter'?'estrecha':c.width;
+  const phases=['Preparación','Backswing','Impacto','Final'];
+  const stanceViews={feet:'Pies y bola',front:'Frontal',profile:'Perfil'};
+  let stanceView='feet';
 
+  function guideSelection(){
+    const scene=sceneById(sceneId), recommended=suggestion(scene);
+    const club=clubById(guideClub || recommended?.club.id || scene.options[0]);
+    const compatible=scene.options.includes(club.id);
+    const left=state.prefs.hand==='left';
+    return {scene,recommended,club,compatible,left,stance:SwingGraphics.stanceFor(club,scene,compatible),lesson:SwingLessons.forShot(club,scene.id,compatible)};
+  }
+
+  function guidePage(){
+    const selection=guideSelection();
+    const {scene,recommended,club,compatible,left,lesson}=selection;
     return `<div class="guide-setup card">
-      <div class="section-top"><span class="vignette">${icon('target')}</span><div><h2>Prepara tu golpe</h2><p>Decide primero dónde quieres que caiga la bola.</p></div></div>
+      <div class="section-top"><span class="vignette">${icon('target')}</span><div><h2>Prepara tu golpe</h2><p>Escoge el escenario y el palo que quieres practicar.</p></div></div>
       <form class="guide-form" id="guide-form">
       ${field('Escenario',`<select id="guide-scene" name="scene">${scenes.map(s=>`<option value="${s.id}"${selectedAttr(s.id===scene.id)}>${s.name}</option>`).join('')}</select>`)}
       ${field('Distancia de vuelo ('+localUnit()+')',numberField('distance',inputDistance(guideDistance),1,650,'.1',false,'Opcional'))}
       ${field('Palo para la guía',`<select name="club" id="guide-club">${optionList(Object.fromEntries(clubs.map(x=>[x.id,x.name])),guideClub,'Selección automática')}</select>`)}
       <button class="button primary" type="submit">Consultar golpe</button>
       </form></div>
-      <div class="guide-columns">
-      <section class="card recommendation"><div class="section-top"><span class="vignette lime">${icon('ball')}</span><div><h2>${scene.title}</h2><p>${scene.name}</p></div></div>
-      <div class="club-feature"><span class="club-token">${c.short}</span><div><strong>${c.name}</strong><small>${guideClub?'Palo seleccionado':recommended?'Sugerencia según tus datos':'Punto de partida'}</small></div></div>
-      <div class="guide-copy"><h3>Elección del golpe</h3><p>${scene.tip}</p>
-      ${!compatible?`<p class="context-note">Para este escenario, considera ${scene.options.slice(0,2).map(id=>clubById(id).name).join(' o ')}.</p>`:''}
-      ${recommended?`<p class="context-note">Vuelo de referencia de ${recommended.club.name}: ${displayDistance(recommended.distance)}. Verifica los obstáculos y el margen donde quieres caer.</p>`:guideDistance!==null&& !['green','bunker','fringe'].includes(scene.id)?'<p class="context-note">Añade tu distancia personal en Mi bolsa o registra al menos tres vuelos con swing completo para comparar por distancia.</p>':''}
-      <h3>Cómo pararte</h3><p>${['fairway','tee'].includes(scene.id)?c.stance:compatible?'Usa la postura de la ilustración y aplica el ajuste del escenario. En plano: '+c.stance:'Postura base con este palo: '+c.stance}</p>
-      <h3>Cómo mover el palo</h3><p>${scene.id==='bunker'&&compatible?'En arena blanda, deja que la cabeza del palo deslice por debajo de la bola y termina el giro.':scene.id==='fringe'&&c.id!=='putter'?'Balancea el palo con un movimiento corto y deja rodar la bola hacia el hoyo.':scene.id==='tree'?'Mantén las manos delante en el impacto y termina con un movimiento corto.':c.swing}</p>
-      <p class="small muted">${esc(c.use)}.</p></div></section>
-      <section class="card visual-guide">
-      <div class="section-top"><span class="vignette">${icon('layers')}</span><div><h2>Postura y swing</h2><p>${hand} · ${c.name}</p></div><button class="icon-button details-button" data-action="prefs" aria-label="Cambiar lateralidad">${icon('settings')}</button></div>
-      <div class="stance-diagram" role="img" aria-label="Vista superior, base ${width}. Bola ${ball>.60?'adelantada':ball<.47?'atrasada':'cerca del centro'}.">
-      <span class="diagram-tag">VISTA SUPERIOR</span><span class="target-label">${hand==='Zurdo'?'Objetivo →':'← Objetivo'}</span>
-      <div class="stance-center"></div><span class="stance-foot" style="--pos:${width==='amplia'?25:width==='estrecha'?36:30}%;--rotate:-12deg"></span><span class="stance-foot" style="--pos:${width==='amplia'?75:width==='estrecha'?64:70}%;--rotate:12deg"></span>
-      <span class="stance-ball" style="--pos:${100*(hand==='Zurdo'?ball:1-ball)}%"></span>
-      <span class="ball-label" style="--pos:${100*(hand==='Zurdo'?ball:1-ball)}%">Bola</span><span class="diagram-base">Base ${width}</span>
+      <div class="guide-scenario card">
+        <span class="club-token">${club.short}</span>
+        <div><h2>${club.name} <span>· ${lesson.type}</span></h2><p>${scene.tip}</p>
+        ${!compatible?`<p class="guide-qualifier">La técnica se muestra para el uso habitual de este palo. Para ${scene.name.toLowerCase()}, considera ${scene.options.slice(0,2).map(id=>clubById(id).name).join(' o ')}.</p>`:''}
+        ${recommended?`<p class="guide-qualifier">Vuelo de referencia de ${recommended.club.name} · ${displayDistance(recommended.distance)}.</p>`:guideDistance!==null&&!['green','bunker','fringe'].includes(scene.id)?'<p class="guide-qualifier">Añade tu distancia en Mi bolsa o registra tres vuelos con swing completo para comparar por distancia.</p>':''}</div>
       </div>
-      <div class="swing-wrap"><canvas id="swing-canvas" width="660" height="310" role="img" aria-label="Golfeador visto de frente en la fase ${phases[phase].toLowerCase()}"></canvas></div>
-      <div class="phase-track" aria-label="Fases del swing">${phases.map((p,i)=>`<button data-action="phase" data-value="${i}" class="${phase===i?'picked':''}" aria-pressed="${phase===i}">${p}</button>`).join('')}</div>
-      <button data-action="play" class="button outline play-button">${icon(playing?'close':'play')} ${playing?'Detener secuencia':'Reproducir secuencia'}</button>
-      </section></div>
-      <details class="card sources"><summary>Fuentes de las guías</summary><ul>
-      <li><a href="https://www.titleist.com/videos/instruction/long-game-core-concepts" target="_blank" rel="noopener">Titleist · Juego largo y posición de la bola</a></li>
-      <li><a href="https://www.titleist.com/videos/instruction/indoor-training-ball-position" target="_blank" rel="noopener">Titleist · Postura y posición de la bola</a></li>
+      <div class="guide-workbench">
+        <section class="card stance-section" aria-labelledby="stance-title">
+          <div class="section-top"><span class="vignette">${icon('layers')}</span><div><h2 id="stance-title">Postura ilustrada</h2><p>Base, alineación y posición de la bola</p></div>
+          <button class="button outline stance-hand" data-action="prefs" aria-label="Cambiar lateralidad, actual ${left?'zurdo':'diestro'}">${left?'Zurdo':'Diestro'}</button></div>
+          <div class="stance-tabs" role="group" aria-label="Vistas de postura">${Object.entries(stanceViews).map(([id,name])=>`<button class="seg" data-action="stance-view" data-value="${id}" aria-pressed="${id===stanceView}">${name}</button>`).join('')}</div>
+          <div id="stance-view">${stanceMarkup(selection)}</div>
+        </section>
+        <section class="card technique-section" aria-labelledby="technique-title">
+          <div class="section-top"><span class="vignette lime">${icon('activity')}</span><div><h2 id="technique-title">Análisis del swing</h2><p>Cuatro fases · ${club.name}</p></div></div>
+          <div class="phase-track" role="group" aria-label="Fases del swing">${phases.map((p,i)=>`<button data-action="phase" data-value="${i}" class="${phase===i?'picked':''}" aria-pressed="${phase===i}">${p}</button>`).join('')}</div>
+          <div id="phase-content">${phaseMarkup(selection)}</div>
+          <button data-action="play" class="button outline play-button">${icon(playing?'close':'play')} ${playing?'Detener secuencia':'Reproducir secuencia ilustrada'}</button>
+        </section>
+      </div>
+      ${lesson.extra?`<div class="card extra-lesson"><div><h2>Otra clase para este golpe</h2><p>${esc(lesson.extra.title)} · ${esc(lesson.extra.teacher)}</p></div>${videoLink(lesson.extra)}</div>`:''}
+      <details class="card sources"><summary>Fuentes de técnica y postura</summary><ul>
+      <li><a href="https://www.titleist.com/videos/instruction/long-game-core-concepts" target="_blank" rel="noopener">Cameron McCormick · Juego largo y posición de la bola</a></li>
+      <li><a href="https://www.titleist.com/videos/instruction/indoor-training-ball-position" target="_blank" rel="noopener">Justin Parsons · Postura y posición de la bola</a></li>
+      <li><a href="https://www.titleist.com/videos/instruction/indoor-training-impact" target="_blank" rel="noopener">Justin Parsons · Impacto y extensión</a></li>
+      <li><a href="https://www.dannymaude.com/blog/this-is-how-to-strike-your-fairway-woods-and-long-irons" target="_blank" rel="noopener">Danny Maude · Hierros largos y maderas</a></li>
+      <li><a href="https://www.titleist.com/videos/instruction/bunker-technique-for-different-sand-conditions" target="_blank" rel="noopener">Joanna Coe · Arena blanda y firme</a></li>
       <li><a href="https://www.pga.com/story/all-you-need-to-know-to-handle-uphill-and-downhill-lies-on-the-golf-course" target="_blank" rel="noopener">PGA of America · Pendientes</a></li>
       <li><a href="https://www.pga.com/story/balance-is-key-when-hitting-from-uneven-lies" target="_blank" rel="noopener">PGA of America · Equilibrio en laderas</a></li>
-      <li><a href="https://www.pga.com/story/five-tips-to-escape-greenside-bunkers" target="_blank" rel="noopener">PGA of America · Búnker cercano</a></li>
       <li><a href="https://www.pga.com/story/how-to-find-your-way-out-of-fairway-bunkers" target="_blank" rel="noopener">PGA of America · Búnker de fairway</a></li>
-      <li><a href="https://www.pga.com/story/step-by-step-guide-chipping-off-the-putting-green" target="_blank" rel="noopener">PGA of America · Chip</a></li></ul></details>`;
+      <li><a href="https://www.pga.com/story/step-by-step-guide-chipping-off-the-putting-green" target="_blank" rel="noopener">PGA of America · Chip desde el borde del green</a></li></ul></details>`;
   }
-  function drawGuide(){
-    const canvas=get('swing-canvas');
-    if(!canvas)return;
-    const scene=sceneById(sceneId),club=clubById(guideClub||suggestion(scene)?.club.id||scene.options[0]);
-    const short=club.id==='putter'||scene.id==='fringe'||scene.id==='tree';
-    const ctx=canvas.getContext('2d');
-    const [w,h]=[canvas.width,canvas.height];
-    ctx.fillStyle='#edf3e9';ctx.fillRect(0,0,w,h);
-    ctx.strokeStyle='#e2ecdf';ctx.lineWidth=1;
-    for(let x=0;x<w;x+=28){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,h);ctx.stroke();}
-    for(let y=0;y<h;y+=28){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(w,y);ctx.stroke();}
-    const slope=scene.id==='up'?-.13:scene.id==='down'?.13:0;
-    ctx.save();
-    if(state.prefs.hand==='left'){ctx.translate(w,0);ctx.scale(-1,1);}
-    const ground=x=>254+(330-x)*slope;
-    const line=(pts,color,width,dashes=[])=>{
-      ctx.beginPath();ctx.setLineDash(dashes);ctx.strokeStyle=color;ctx.lineWidth=width;ctx.lineJoin='round';ctx.lineCap='round';
-      pts.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.stroke();ctx.setLineDash([]);
-    };
-    const dot=(x,y,r,color)=>{ctx.beginPath();ctx.fillStyle=color;ctx.arc(x,y,r,0,2*Math.PI);ctx.fill();};
-    line([[72,ground(72)],[586,ground(586)]],scene.id==='bunker'?'#bd9f65':'#a6baa4',3);
-    const address=[[324,151],[343,159],[320,193],[290,249]];
-    const backswing=short?[[323,152],[360,164],[362,188],[404,222]]:[[342,150],[378,117],[383,89],[336,49]];
-    const impact=[[304,152],[304,175],[299,198],[286,249]];
-    const finish=short?[[318,154],[283,169],[264,187],[222,229]]:[[303,149],[273,120],[270,95],[336,103]];
-    const [[sx,sy],[elx,ely],[hx,hy],[cx,cy]]=[address,backswing,impact,finish][phase];
-    const hipX=[329,344,319,307][phase], hipY=193;
-    const body='#285746';
-    line([[hipX,hipY],[302,220],[295,ground(295)]],body,14);
-    line([[hipX,hipY],[354,220],[phase===3?350:365,ground(365)]],body,13);
-    line([[295,ground(295)],[278,ground(278)]],body,9);
-    line([[phase===3?350:365,ground(365)],[382,ground(382)]],body,9);
-    line([[hipX,hipY],[sx,sy]],body,30);
-    dot(sx-3,sy-33,17,'#346955');
-    line([[sx-21,sy-39],[sx+12,sy-39]],'#153f30',5);
-    line([[sx+4,sy],[elx,ely],[hx,hy]],'#427b62',11);
-    line([[sx-7,sy+3],[elx-8,ely+9],[hx,hy]],'#5d9178',8);
-    const ballX=club.id==='driver'?279:286;
-    const ballY=ground(ballX)-(club.id==='driver'?12:5);
-    if(club.id==='driver')line([[ballX,ballY+4],[ballX,ground(ballX)]],'#9a7438',2);
-    line([[hx,hy],[cx,phase===0||phase===2?ballY:cy]],'#172f29',4);
-    line([[cx-8,phase===0||phase===2?ballY:cy],[cx+2,phase===0||phase===2?ballY:cy]],'#172f29',7);
-    if(phase===3){
-      ctx.beginPath();ctx.setLineDash([6,8]);ctx.strokeStyle='#6f982b';ctx.lineWidth=3;ctx.moveTo(ballX,ballY);
-      const loft=club.id==='putter'?0:scene.id==='tree'?42:scene.id==='bunker'||club.group==='Wedges'?170:club.group==='Hierros'?137:95;
-      ctx.quadraticCurveTo(192,ballY-loft,114,ground(114)-6);ctx.stroke();ctx.setLineDash([]);
-      dot(114,ground(114)-6,6,'#75a63b');
-    }else {
-      dot(ballX-6,ballY,6,'#fff');ctx.strokeStyle='#6d992e';ctx.lineWidth=2;ctx.stroke();
+
+  function stanceMarkup({stance,left,club}){
+    if(stanceView==='feet'){
+      return `<div class="stance-art">${SwingGraphics.feet(stance,left)}</div>
+        <dl class="stance-cues"><div><dt>Bola</dt><dd>${stance.position}</dd></div><div><dt>Base</dt><dd>${stance.width[0].toUpperCase()+stance.width.slice(1)}${stance.open?' y algo abierta':''}</dd></div></dl>`;
     }
-    ctx.restore();
-    ctx.font='bold 23px system-ui';ctx.fillStyle='#315443';ctx.fillText(phases[phase],20,34);
-    ctx.font='16px system-ui';ctx.fillStyle='#55715d';ctx.fillText('Vista frontal · esquema',20,57);
+    const front=stanceView==='front';
+    const pins=front?[[50,26,'Hombros sueltos'],[58,65,'Rodillas suaves'],[50,93,'Bola cerca del centro']]:[[33,37,'Inclinación desde la cadera'],[44,45,'Brazos sueltos'],[40,62,'Flexión ligera de rodillas']];
+    return `<figure class="stance-photo">
+      <div class="photo-frame"><img class="${left?'mirrored':''}" src="./assets/stance-${stanceView}.jpg" width="960" height="640" alt="${front?'Vista frontal de un golfista en preparación con un hierro.':'Vista de perfil de un golfista con las caderas flexionadas y los brazos colgando.'}">
+      ${pins.map(([x,y],i)=>`<span class="photo-pin" aria-hidden="true" style="--pin-x:${left?100-x:x}%;--pin-y:${y}%">${i+1}</span>`).join('')}</div>
+      <ol>${pins.map(([, ,label])=>`<li>${label}</li>`).join('')}</ol>
+      <figcaption>Referencia con hierro en terreno plano. La vista Pies y bola muestra los ajustes para ${club.name}.</figcaption>
+    </figure>`;
+  }
+
+  function timecode(seconds){
+    return Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0');
+  }
+  function videoLink(video){
+    const link='https://www.youtube.com/watch?v='+video.id+(video.start?'&t='+video.start+'s':'');
+    return `<a class="video-external" target="_blank" rel="noopener noreferrer" href="${esc(link)}">Abrir en YouTube</a>`;
+  }
+  function phaseMarkup({stance,left,club,scene,lesson,compatible}){
+    const [title,cue,verify,video]=lesson.phases[phase];
+    const chapter=video.start===undefined?'':`<span class="video-time">${timecode(video.start)}${video.end?'–'+timecode(video.end):''}</span>`;
+    return `<div class="phase-art">${SwingGraphics.swing(stance,left,club,compatible?scene:{id:'fairway'},phase,lesson.type)}</div>
+      <div class="phase-analysis" aria-live="polite"><h3>${title}</h3><p>${cue}</p>
+      <p class="phase-check">${icon('check')} <span><strong>Qué observar</strong> ${verify}</span></p></div>
+      <div id="lesson-media" class="lesson-media">
+        <span class="lesson-playmark" aria-hidden="true">${icon('play')}</span>
+        <div class="lesson-credit"><strong>${esc(video.topic??video.title)}</strong><small>${esc(video.teacher)} ${chapter}</small></div>
+        <div class="video-actions"><button type="button" class="button outline" data-action="lesson-video">${video.start===undefined?'Ver clase':'Ver capítulo'}</button>${videoLink(video)}</div>
+      </div>`;
+  }
+  function showLessonVideo(){
+    const media=get('lesson-media');
+    if(!media)return;
+    const watchButton=media.querySelector('[data-action="lesson-video"]');
+    const video=guideSelection().lesson.phases[phase][3];
+    const player=media.querySelector('iframe');
+    if(player){
+      player.remove();
+      watchButton.textContent=video.start===undefined?'Ver clase':'Ver capítulo';
+      return;
+    }
+    stopPlaying();
+    const toggle=main.querySelector('.play-button');
+    toggle.innerHTML=`${icon('play')} Reproducir secuencia ilustrada`;
+    const url=new URL('https://www.youtube-nocookie.com/embed/'+video.id);
+    url.searchParams.set('playsinline','1');
+    url.searchParams.set('rel','0');
+    url.searchParams.set('hl','es');
+    if(video.start!==undefined)url.searchParams.set('start',video.start);
+    if(video.end!==undefined)url.searchParams.set('end',video.end);
+    watchButton.textContent='Cerrar video';
+    media.insertAdjacentHTML('beforeend',`<iframe class="lesson-player" src="${esc(url.href)}" title="${esc(video.title)} · ${esc(video.teacher)}" allow="encrypted-media; picture-in-picture; fullscreen" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>`);
+    media.querySelector('iframe').focus({preventScroll:true});
+  }
+  function changeStance(id){
+    if(!Object.hasOwn(stanceViews,id))return;
+    stanceView=id;
+    main.querySelectorAll('[data-action="stance-view"]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.value===id)));
+    get('stance-view').innerHTML=stanceMarkup(guideSelection());
   }
   function stopPlaying(){
     clearInterval(phaseTimer);playing=false;
   }
   function play(){
-    if(playing){stopPlaying();render();return;}
+    if(playing){stopPlaying();updatePhase();return;}
     phase=0;playing=true;updatePhase();
     phaseTimer=setInterval(()=>{
       if(phase===3){stopPlaying();updatePhase();return;}
       phase++;updatePhase();
-    },850);
+    },2200);
   }
   function updatePhase(){
     for(const [i,button] of [...main.querySelectorAll('.phase-track button')].entries()){
@@ -320,9 +338,8 @@
     }
     const toggle=main.querySelector('.play-button');
     if(!toggle)return;
-    toggle.innerHTML=`${icon(playing?'close':'play')} ${playing?'Detener secuencia':'Reproducir secuencia'}`;
-    get('swing-canvas').setAttribute('aria-label','Golfeador visto de frente en la fase '+phases[phase].toLowerCase());
-    drawGuide();
+    toggle.innerHTML=`${icon(playing?'close':'play')} ${playing?'Detener secuencia':'Reproducir secuencia ilustrada'}`;
+    get('phase-content').innerHTML=phaseMarkup(guideSelection());
   }
   function bagPage(){
     const shots=allShots();
@@ -561,7 +578,7 @@
     }else if(form.id==='voice-form'){
       reviewVoice(form,String(d.get('transcript')).trim());return;
     }else if(form.id==='guide-form'){
-      stopPlaying();sceneId=String(d.get('scene'));guideClub=String(d.get('club'));guideDistance=toMeters(readNum(d,'distance'));phase=0;render();return;
+      stopPlaying();sceneId=String(d.get('scene'));guideClub=String(d.get('club'));guideDistance=toMeters(readNum(d,'distance'));phase=0;stanceView='feet';render();return;
     }else return;
     persist();closeDialog();render();
   });
@@ -665,8 +682,10 @@
       persist();closeDialog();render();return;
     }
     if(a==='reopen'){const r=selected();r.complete=false;state.active=r.id;persist();closeDialog();render();return;}
-    if(a==='guide-club'){guideClub=v;sceneId=v==='driver'?'tee':v==='putter'?'green':v==='sw'?'bunker':'fairway';phase=0;go('guide');return;}
+    if(a==='guide-club'){guideClub=v;sceneId=v==='driver'?'tee':v==='putter'?'green':v==='sw'?'bunker':'fairway';phase=0;stanceView='feet';go('guide');return;}
     if(a==='bag-edit'){bagEditor(v);return;}
+    if(a==='stance-view'){changeStance(v);return;}
+    if(a==='lesson-video'){showLessonVideo();return;}
     if(a==='phase'){stopPlaying();phase=Number(v);updatePhase();return;}
     if(a==='play'){play();return;}
     if(a==='export'){exportData();return;}

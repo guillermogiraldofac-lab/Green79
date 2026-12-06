@@ -1,0 +1,171 @@
+(() => {
+  'use strict';
+
+  const videos = {
+    driver: ['aQhEE6DIfRw', 'Jason Baile · Titleist', 'Preparación con el driver'],
+    longGame: ['8I5LsBHRAU0', 'Cameron McCormick · Titleist', 'Posición y extensión para el juego largo'],
+    wood3: ['z5EJrMbUjMU', 'Chris Ryan', 'Madera 3 desde el fairway'],
+    wood5: ['0zV19jsN-8o', 'Danny Maude', 'Contacto con las maderas de fairway'],
+    fairwayTee: ['TEVjLBLYacI', 'Chris Ryan', 'Madera de fairway desde el tee'],
+    longIron: ['2BQjWIiwVj8', 'Danny Maude', 'Giro y contacto con hierros largos'],
+    address: ['TKId5GjBdho', 'Justin Parsons · Titleist', 'Postura y posición de la bola'],
+    backswing: ['cwAJ9URTKME', 'Justin Parsons · Titleist', 'Cómo revisar la subida con un espejo'],
+    impact: ['B7pX2QVku2k', 'Justin Parsons · Titleist', 'Posición de impacto y salida'],
+    iron6: ['VK3alX-5Lrs', 'Alex Fortey · The Art of Simple Golf', 'Ejercicio de contacto con hierro 6'],
+    iron7: ['z9zZMT22PE0', 'Joe Plecker · Titleist', 'Ritmo y presión con hierro 7'],
+    iron8: ['VGZdS4NFBbQ', 'BB Sports Training', 'Contacto bola–césped con hierro 8'],
+    finish: ['F09dPSisW_M', 'Jennifer Hudson · Titleist', 'Ejercicio para completar el swing'],
+    stock: ['a-BJyJz67uA', 'Joanna Coe · Titleist', 'Cómo medir vuelo y dispersión'],
+    chipClubs: ['7rM-pS3YpJU', 'Claire Batista', 'Chip rodado con hierro 9, PW y SW'],
+    chipChoice: ['powdVtbtPk8', 'Dan Grieve', 'Elección del palo para chipear'],
+    chipContact: ['8bVNxSl9UVk', 'James Sieckmann · Titleist', 'Contacto según cómo repose la bola'],
+    shortRhythm: ['YmHtapMO8-Q', 'James Sieckmann · Titleist', 'Ritmo y rutina de juego corto'],
+    wedgePractice: ['2uUHXf2T1PQ', 'Jason Baile y Bud Cauley · Titleist', 'Práctica de distancias parciales con wedges'],
+    pitch: ['YI2joq9dBtU', 'Trillium Rose y Rob Neal · Titleist', 'Técnica de medio wedge'],
+    bounce: ['2oma553pNJo', 'Titleist', 'Cómo usar la suela del wedge'],
+    bunker: ['4hHgAtBDiZo', 'Joanna Coe · Titleist', 'Distancia y técnica en arena'],
+    bunkerEs: ['ijpIPOm_qQI', 'Óscar Garzón · Clases de Golf Español', 'Salida de búnker en español'],
+    puttSetup: ['0ofAp2uO8yU', 'Brad Faxon · Titleist', 'Postura y alineación del putt'],
+    puttSpeed: ['PckDowDswJU', 'Brad Faxon · Titleist', 'Lectura y velocidad del putt largo']
+  };
+
+  // Start and end times come from the chapters published with the original videos.
+  function ref(key, start, end, topic){
+    const [id,teacher,title]=videos[key];
+    return {id,teacher,title,start,end,topic};
+  }
+  const preparation=ref('address');
+  const takeaway=ref('backswing');
+  const strike=ref('impact');
+  const balancedFinish=ref('finish',15,49,'Final hasta la pared');
+  const rhythm=ref('shortRhythm');
+  const wedgeDistance=ref('wedgePractice',740,804,'Práctica de distancias con wedges');
+  const openFace=ref('bounce',9,48,'Cómo exponer la suela');
+  const pitchContact=ref('bounce',48,undefined,'Cómo deslizar la suela');
+  const woodImpact=ref('longGame');
+
+  const lessons = {
+    driver: [
+      ['Bola en el talón delantero','Usa una base amplia y alinea la bola con la cara interna del talón delantero. Inclina el torso un poco hacia el lado trasero.','La cara del driver apunta al objetivo y los brazos cuelgan sin tensión.',ref('driver',14,51,'Postura, torso y brazos')],
+      ['Giro amplio y en equilibrio','Deja que el pecho acompañe al palo en la salida. Completa el giro hasta donde puedas mantener el equilibrio.','Conserva espacio entre el pecho y las manos. Siente presión en el interior del pie trasero.',takeaway],
+      ['Barrer la bola del tee','Busca el centro de la cara. Deja que el arco llegue a la bola elevada con un movimiento nivelado o ascendente.','Revisa la marca de la bola en la cara. En la cancha de práctica, repite el mismo tee y la misma posición para comparar.',woodImpact],
+      ['Giro completo hacia el objetivo','Deja salir los brazos y termina con el pecho mirando al objetivo y el talón trasero liberado.','Mantén la postura final mientras observas el vuelo.',balancedFinish]
+    ],
+    m3: [
+      ['Bola adelantada y lie limpio','En calle, coloca la bola un poco por delante del centro. Usa una base amplia y elige una zona con césped limpio bajo la bola.','La distancia a la bola te permite estirar los brazos con comodidad.',ref('wood3',74,148,'Colocación para madera 3')],
+      ['Radio amplio, ritmo continuo','Deja que torso y brazos se muevan juntos al iniciar la subida. Haz un giro cómodo con una transición gradual.','Ensaya una subida controlada que puedas repetir sin perder la altura del cuerpo.',takeaway],
+      ['Contacto raso desde el suelo','Busca primero la bola y luego un roce ligero con el césped. Deja que el loft de la cara produzca la altura.','Una marca superficial cerca de la bola es una mejor señal que una chuleta profunda.',ref('wood3',148,312,'Clave para el contacto')],
+      ['Extensión tras el golpe','Deja que el palo siga bajo durante los primeros instantes de salida y completa el giro de pecho.','El agarre se aleja del cuerpo tras el contacto y acabas estable sobre el pie delantero.',ref('wood3',422,undefined,'Ejercicio de contacto')]
+    ],
+    m5: [
+      ['Base amplia con bola algo adelantada','Coloca la bola ligeramente por delante del centro. Ajusta la distancia al palo y usa un lie que permita barrer el césped.','Compara tu vuelo real con la madera 3 desde la misma superficie.',ref('wood5')],
+      ['Subida fluida al ancho del arco','Gira el tronco y conserva la longitud cómoda del brazo delantero, con rodillas suaves.','La presión cambia hacia el lado trasero sin que todo el torso se desplace.',takeaway],
+      ['Rozar el césped','Busca un contacto nivelado o ligeramente descendente. Empieza con swings cortos si golpeas con el borde inferior de la cara.','La cabeza roza el suelo cerca de donde estaba la bola. Aumenta la amplitud cuando repitas el contacto.',ref('wood5')],
+      ['Salir largo y en balance','Deja viajar las manos hacia adelante después del contacto. Termina con el pecho y las caderas orientados al objetivo.','Compara el vuelo y la dispersión de varios golpes desde calle.',balancedFinish]
+    ],
+    i5: [
+      ['Base estable y bola un poco adelantada','Desde césped limpio, lleva la bola algo hacia el pie delantero respecto a un hierro 7. Colócate a la distancia que pide el palo largo.','Las manos cuelgan bajo los hombros y la cara apunta a una zona amplia.',preparation],
+      ['Giro libre para un hierro largo','Deja que el cuerpo ayude a mover el palo. Gira el pecho y deja que las muñecas se articulen naturalmente.','Ensaya despacio hasta notar un giro amplio sin perder el centro.',ref('longIron')],
+      ['Bola primero y césped después','Busca una entrada descendente moderada con el punto bajo después de la bola. Deja que la cara genere el vuelo.','La marca de césped empieza del lado del objetivo.',ref('longIron')],
+      ['Extensión sin perder la postura','Deja que el pecho continúe y el palo suba después del impacto. El pie delantero sostiene la mayor parte de la presión al final.','Si pierdes el equilibrio al insistir en más velocidad, repite con un ritmo cómodo.',balancedFinish]
+    ],
+    i6: [
+      ['Bola apenas adelante del centro','Empieza con una base media y una flexión suave de rodillas. Revisa dónde queda la bola vista de frente.','Haz dos posturas iguales antes de cambiar la posición por el resultado de un solo golpe.',preparation],
+      ['Cuerpo y palo arrancan juntos','Inicia la subida con un giro del pecho, manteniendo las manos delante del torso al principio.','La cabeza del palo no desaparece detrás del cuerpo al arrancar.',takeaway],
+      ['Comprueba dónde roza el palo','Contacta primero la bola y después el césped. Empieza con velocidad moderada para sentir dónde llega el arco a su punto más bajo.','En una serie de práctica, identifica cuántas veces la primera marca queda delante de la bola.',ref('iron6',122,undefined,'Demostración con hierro 6')],
+      ['Suelta el palo hacia el objetivo','Gira a través del golpe hasta que el palo termine alto si el swing es completo.','Puedes sostener el final sin levantar por completo el pie delantero.',balancedFinish]
+    ],
+    i7: [
+      ['Bola cerca del centro','Ajusta una base media, con brazos sueltos. Alinea la cara antes de acomodar los pies.','En video frontal puedes ver la bola apenas avanzada dentro de la base.',preparation],
+      ['Ritmo y cambio de apoyo','Gira y deja que la presión vuelva hacia el lado delantero al iniciar la bajada. Practica el cambio sin tratar de acelerar desde arriba.','Un ensayo lento debe sentirse como un solo movimiento.',ref('iron7',175,233,'Aplicación del ejercicio al hierro')],
+      ['Razona el punto bajo','En el césped, busca que el arco descienda a la bola antes del punto de contacto con el suelo.','Practica con una línea de referencia en el suelo. El roce debería empezar del lado del objetivo.',strike],
+      ['Final repetible','Gira al objetivo y conserva el equilibrio. Compara varios vuelos con la misma rutina.','Registra distancia de vuelo y dirección de salida para reconocer tu resultado habitual.',ref('stock',381,429,'Ejemplo con hierro 7')]
+    ],
+    i8: [
+      ['Bola centrada y base cómoda','Coloca la bola cerca del centro y deja que el palo corto determine la distancia a los pies.','Inclina el torso desde la cadera y deja caer los brazos.',preparation],
+      ['Subida de amplitud cómoda','Deja que hombros y brazos giren juntos. Conserva la sensación del mismo ritmo que usas con hierro 7.','En un tiro de control, ensaya una subida algo más corta.',takeaway],
+      ['Contacto limpio antes del césped','Pega a la bola primero dejando que el pecho siga girando. Observa un roce ligero después.','Marca una línea y compara los puntos de contacto de varios golpes.',ref('iron8')],
+      ['Control de equilibrio y dirección','Continúa el giro hasta quedar estable. Evalúa la dirección inicial y el punto de caída por separado.','Repite el golpe con una amplitud que puedas mantener en varias bolas.',balancedFinish]
+    ],
+    i9: [
+      ['Bola al centro para la aproximación','Para el swing de aproximación, usa una base cómoda y centra la bola. En el borde del green, selecciona el escenario Chip rodado.','Decide si necesitas vuelo de aproximación o una bola que corra.',preparation],
+      ['Amplitud acorde al tiro','Gira el tronco con los brazos delante del pecho en el arranque. Reduce la longitud si buscas un tiro de control.','Ensaya la misma amplitud que quieres ejecutar.',takeaway],
+      ['Bola primero en césped limpio','Entrega la cara a la bola y deja que el punto bajo del swing quede después.','Fíjate en la dirección inicial y en la marca de césped.',strike],
+      ['Final acorde a la amplitud','Deja que el pecho termine el giro. En un parcial, el palo puede acabar más bajo que en un swing completo.','Practica con un destino de caída concreto y comprueba la dispersión.',balancedFinish]
+    ],
+    pw: [
+      ['Bola centrada para pitch parcial','Acerca algo los pies, con los brazos colgando y una presión cómoda en el lado delantero.','Escoge el lugar donde quieres que bote la bola.',rhythm],
+      ['Subida según el vuelo elegido','Ensaya un recorrido de manos que puedas repetir. Para un parcial comienza con un giro compacto.','Usa una referencia propia para la altura de las manos y conserva el ritmo.',ref('pitch')],
+      ['Roce limpio con amplitud corta','Deja que la cara contacte la bola y la suela roce el césped. En un lie limpio, evita forzar la inclinación del mango.','Evalúa el primer bote. Ajusta la amplitud en la siguiente repetición si la distancia se queda corta o larga.',ref('chipContact')],
+      ['Termina el recorrido previsto','Deja que el pecho y las manos continúen después del contacto. Repite varios swings con ese final.','Compara la distancia de vuelo entre repeticiones antes de cambiar de palo.',ref('stock',283,324,'Medición del pitching wedge')]
+    ],
+    gw: [
+      ['Define un vuelo intermedio','Usa una base algo estrecha y bola centrada para un pitch parcial. Elige el GW cuando su vuelo útil encaje con el objetivo.','Compara con el PW y el 56° usando tus mediciones.',wedgeDistance],
+      ['Ensaya dos longitudes de subida','Prueba dos alturas de manos fáciles de reconocer con el mismo ritmo. Conserva cada una como referencia de práctica.','Haz varias repeticiones con la primera longitud antes de cambiar a la segunda.',ref('pitch')],
+      ['Repite el contacto al cambiar amplitud','Usa un giro fluido y conserva profundidad en el arco. Busca un roce discreto tras la bola en césped limpio.','Cambia la amplitud de forma gradual y evalúa el vuelo de cada intento.',ref('chipContact')],
+      ['Anota el vuelo por tipo de swing','Mantén el movimiento de pecho y brazos hasta un final compacto. Registra el vuelo de cada amplitud por separado.','Conserva la distancia que puedes repetir al elegir palo en el campo.',wedgeDistance]
+    ],
+    w56: [
+      ['Pitch elevado con base estable','En césped limpio, empieza con bola centrada y manos cerca de una posición neutra. Si la situación permite abrir la cara, usa una apertura moderada.','Comprueba cuánto césped hay debajo de la bola y escoge un punto de caída.',openFace],
+      ['Giro corto y fluido','Deja que el pecho acompañe a los brazos. Ajusta el recorrido al vuelo que necesitas.','Ensaya el roce que quieres oír y sentir en ese tipo de césped.',rhythm],
+      ['Deja que la suela deslice','Usa el rebote de la suela cuando el lie lo permita. En superficie muy firme, mantén una cara más neutra y comprueba el contacto.','Un roce superficial permite que el loft haga su trabajo. Si entras en arena, selecciona el escenario Búnker cercano.',pitchContact],
+      ['Continúa el giro con suavidad','Deja pasar la cabeza del palo manteniendo el ritmo. El final puede ser corto si el pitch es corto.','Mide el primer bote y dónde se detiene la bola para elegir la amplitud.',ref('pitch')]
+    ],
+    sw: [
+      ['Prepara el golpe según la superficie','En césped usa una base cómoda y coloca la bola cerca del centro. En arena selecciona Búnker cercano para ver la técnica de salida.','La suela y el estado del lie orientan cuánto abrir la cara.',openFace],
+      ['Usa una subida compacta','Para un pitch desde césped, gira pecho y brazos juntos y deja que el palo suba a una altura que puedas repetir.','Comprueba la amplitud sin acelerar al principio.',rhythm],
+      ['Controla cómo entra la suela','En césped limpio, busca un contacto suave y deja que la suela roce. Si la bola está hundida, ajusta la entrada según el lie.','En la arena cercana, el objetivo es que el palo mueva arena debajo de la bola.',ref('chipContact')],
+      ['Mantén el ritmo después del contacto','Completa el giro necesario para el alcance elegido. Compara el primer bote y la rodada.','Escoge el vuelo que deja margen para que la bola se detenga.',ref('pitch')]
+    ],
+    putter: [
+      ['Cara hacia la línea de salida','Coloca la bola apenas adelante del centro. Deja los ojos sobre la línea o un poco por dentro según tu postura natural.','Alinea la cara antes de colocar los pies y usa un punto cercano como referencia.',ref('puttSetup',22,135,'Postura frontal y posición de bola')],
+      ['Recorrido de subida según distancia','Deja que hombros y brazos muevan el putter a un ritmo cómodo. Usa un recorrido menor para putts cortos.','Haz dos ensayos mirando la distancia que debe recorrer la bola.',ref('puttSpeed',124,146,'Practicar el control de distancia')],
+      ['Punto inicial y velocidad','Golpea con el centro de la cara orientado a la línea elegida. Mantén la vista estable en el momento del contacto.','Usa una puerta de tees en práctica para observar la dirección inicial.',ref('puttSetup',135,214,'Alineación y antebrazos')],
+      ['Acaba el movimiento y lee la rodada','Mantén un final natural y observa la bola cuando el movimiento haya terminado.','Evalúa si falló la velocidad, la línea de salida o la lectura de la caída.',ref('puttSpeed',146,193,'Comparar dos intentos')]
+    ]
+  };
+
+  const bunker = [
+    ['Base amplia y cara abierta','En arena blanda con una bola bien apoyada, afirma los pies y abre algo la cara antes de tomar el grip. Juega la bola adelantada.','Siente presión hacia el pie delantero y ubica dónde entrará el palo en la arena.',ref('bunker',12,43,'Colocación para una salida alta')],
+    ['Subida con la cara preparada','Deja que las muñecas se articulen con libertad, conservando la sensación de la cara abierta.','Ensaya la subida con un giro cómodo y apoyo estable.',ref('bunker',43,59,'Cara del palo durante la subida')],
+    ['Arena antes de la bola','Golpea la arena un poco detrás de la bola y deja que la suela deslice por debajo. En arena firme ajusta la apertura y la profundidad.','En práctica, dibuja una línea: intenta entrar en ella y desplazar arena hacia el objetivo.',ref('bunker',59,92,'Ejercicio de arena')],
+    ['Deja salir el palo de la arena','Continúa el giro después de entrar en la arena. Deja que los brazos y el palo avancen con una salida proporcionada.','Comprueba primero que superaste el labio y luego dónde cae la bola.',ref('bunker',92,122,'Apoyo y continuación del swing')]
+  ];
+  const chip = [
+    ['Base estrecha y punto de caída','Acorta un poco el agarre y carga suavemente el pie delantero. Coloca la bola cerca del centro y decide dónde debe botar.','Elige un palo que permita aterrizar en terreno predecible.',ref('chipChoice',175,undefined,'Elección del palo para el chip')],
+    ['Subida corta guiada por el pecho','Deja que el pecho mueva brazos y palo como una unidad. Ajusta el recorrido a la distancia de vuelo que quieres.','Un ensayo corto debe reproducir el contacto que deseas y la amplitud del golpe.',rhythm],
+    ['Contacto bajo y limpio','Con césped corto, deja que la cara contacte primero la bola y la suela siga por la superficie.','Revisa dónde se apoyaba la bola. Un lie hundido puede requerir otro palo o un contacto distinto.',ref('chipContact')],
+    ['Palo bajo, bola en rodadura','Termina con un recorrido corto y continuo hacia el punto de caída. Observa cuánto rueda la bola.','Compara el mismo punto de caída con hierro 9, PW o SW para elegir.',ref('chipClubs')]
+  ];
+  const punch = [
+    ['Bola algo atrás y salida despejada','Escoge un pasillo para volver al juego. Toma el palo un poco más abajo y lleva la bola atrás respecto a tu golpe habitual.','Comprueba que el palo y el cuerpo tienen espacio para moverse.',preparation],
+    ['Subida corta y controlada','Gira solo lo necesario. Ensaya a una velocidad que te permita mantener el control del arco.','Conserva la base y el equilibrio durante la subida.',takeaway],
+    ['Impacto limpio y vuelo bajo','Busca bola primero y deja que el giro controle la altura. Mantén el recorrido previsto.','Observa el vuelo bajo antes de intentar alargar la distancia.',strike],
+    ['Final corto hacia el pasillo','Continúa con manos bajas y giro compacto. Apunta a volver a una zona desde donde puedas jugar el siguiente golpe.','El final en equilibrio permite repetir la altura.',balancedFinish]
+  ];
+
+  function forShot(club, scene, compatible){
+    if (compatible && scene==='bunker') return {type:'Salida de arena blanda',phases:bunker,extra:ref('bunkerEs')};
+    if (compatible && scene==='fringe' && club.id!=='putter') return {type:'Chip rodado',phases:chip,extra:ref('chipClubs')};
+    if (compatible && scene==='tree') return {type:'Recuperación baja',phases:punch};
+    const selected=[...lessons[club.id]];
+    if (compatible && scene==='tee' && ['m3','m5'].includes(club.id)){
+      const tee=ref('fairwayTee',589,undefined,'Ajustes desde el tee');
+      selected[0]=['Tee bajo y bola adelantada','Eleva la bola apenas por encima del césped. Ponla algo por delante del centro y alinea la cara al objetivo.','Ajusta la altura a tu contacto y al diseño de la madera.',tee];
+      selected[2]=['Contacto centrado desde tee bajo','Deja pasar la cabeza con un arco raso. Busca un contacto centrado en la cara y haz un giro fluido.','Compara la marca de impacto y la salida de la bola con un tee de altura constante.',tee];
+      return {type:'Madera desde el tee',phases:selected};
+    }
+    if (compatible && scene==='fairbunker'){
+      selected[0]=['Base firme y loft para el labio','Elige suficiente loft para superar el borde. Asienta los pies y acorta algo el agarre.', 'Toma la posición solo cuando tengas una salida practicable.',preparation];
+      selected[2]=['Bola antes que arena','Desde un búnker de fairway, prioriza contacto limpio directamente con la bola. Usa un swing controlado.', 'La altura necesaria para el labio decide la elección del palo.',strike];
+      return {type:'Aproximación desde arena',phases:selected};
+    }
+    return {
+      type:club.id==='putter'?'Putt de control':club.group==='Wedges'?'Pitch parcial':club.id==='driver'?'Driver desde el tee':club.group==='Maderas'?'Madera desde el fairway':'Aproximación con hierro',
+      phases:selected,
+      extra:club.id==='i9'?ref('chipClubs'):undefined
+    };
+  }
+
+  globalThis.SwingLessons={forShot};
+})();

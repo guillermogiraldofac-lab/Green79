@@ -12,3 +12,66 @@ dialog{border:1px solid var(--line);border-radius:17px;background:white;color:va
 
 .save-row .mobile-dictate{display:none}
 @media(max-width:600px){.save-row{display:flex;gap:7px}.save-row .mobile-dictate{display:inline-flex;width:auto;flex:0 0 auto;padding:0 10px}.save-row .primary{flex:1;min-width:0}.voice-card{display:none}}
+
+/* Instruction cards */
+.guide-scenario{display:flex;align-items:center;gap:13px;margin:15px 0 17px;padding:15px 20px;}
+.guide-scenario h2 span{font-weight:620;color:#4a6857;font-size:.92em;}
+.guide-scenario p{font-size:.91rem;color:var(--muted);margin-top:4px;}
+.guide-scenario p.guide-qualifier{font-size:.84rem;color:#325943;}
+.guide-workbench{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.12fr);align-items:start;gap:17px;}
+.stance-section,.technique-section{padding:19px;}
+.stance-hand{min-height:34px;padding:0 10px;font-size:.82rem;}
+.stance-tabs{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin:14px 0 9px;}
+.stance-tabs .seg{min-height:38px;}
+.stance-tabs button[aria-pressed="true"]{background:#dcefd6;border-color:#b5d4ae;color:#244a32;}
+.stance-art,.phase-art{border:1px solid #d9e6d7;border-radius:13px;overflow:hidden;isolation:isolate;}
+.feet-illustration,.phase-illustration{width:100%;height:auto;display:block;}
+.svg-label{font-family:system-ui,sans-serif;fill:#234a35;font-size:18px;font-weight:730;}
+.svg-center{font-family:system-ui,sans-serif;fill:#4c6d53;font-size:16px;font-weight:670;}
+.stance-cues{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:11px 0 9px;}
+.stance-cues div{background:#f0f5ed;padding:8px 9px;border-radius:9px;}
+.stance-cues dt{font-size:.75rem;color:#536d5a;}
+.stance-cues dd{margin:1px 0 0;font-size:.85rem;font-weight:735;color:#1d5138;}
+.stance-photo{margin:0;}
+.photo-frame{position:relative;overflow:hidden;border-radius:13px;border:1px solid #d9e6d7;background:#ecf1e5;}
+.photo-frame img{display:block;width:100%;height:auto;}
+.photo-frame img.mirrored{transform:scaleX(-1);}
+.photo-pin{position:absolute;top:var(--pin-y);left:var(--pin-x);transform:translate(-50%,-50%);width:24px;height:24px;display:grid;place-items:center;color:#153623;background:#e4f799;border:2px solid #fff;font-size:.76rem;font-weight:820;border-radius:50%;box-shadow:0 0 0 1px #15362366;}
+.stance-photo ol{display:flex;flex-wrap:wrap;gap:6px 22px;padding:0 0 0 19px;margin:10px 0 6px;font-size:.86rem;font-weight:650;color:#294c36;}
+.stance-photo li::marker{color:#396745;font-weight:790;}
+.stance-photo figcaption{font-size:.82rem;color:var(--muted);}
+.technique-section .phase-track{margin:14px 0 9px;gap:5px;}
+.technique-section .phase-track button{min-height:38px;font-size:.8rem;}
+.phase-analysis{padding-top:12px;}
+.phase-analysis h3{font-size:1.07rem;margin-bottom:5px;}
+.phase-analysis p{font-size:.92rem;color:#395446;}
+.phase-check{display:flex;align-items:flex-start;gap:6px;margin-top:8px;}
+.phase-check .icon{color:#4a7948;margin-top:1px;}
+.phase-check strong{color:#244b36;font-size:.86rem;margin-right:3px;}
+.lesson-media{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:9px;margin-top:13px;padding:9px;background:#f0f4ec;border:1px solid #e1e9dd;border-radius:11px;}
+.lesson-playmark{width:28px;height:28px;border-radius:8px;display:grid;place-items:center;background:#dfeecb;color:#28553e;font-size:.81rem;}
+.lesson-credit strong,.lesson-credit small{display:block;}
+.lesson-credit strong{font-size:.85rem;line-height:1.25;color:#214b33;}
+.lesson-credit small{font-size:.76rem;color:#4d6958;margin-top:3px;}
+.video-time{display:inline-block;border-radius:4px;font-size:.72rem;padding:1px 4px;background:#e3ebde;margin-left:2px;white-space:nowrap;}
+.video-actions{display:grid;justify-items:center;gap:2px;}
+.video-actions .button{min-height:33px;padding:0 9px;font-size:.76rem;}
+.video-external{font-size:.76rem;color:#2c603f;text-underline-offset:2px;}
+.lesson-player{grid-column:1/-1;width:100%;height:auto;aspect-ratio:16/9;border:0;border-radius:7px;background:#142c21;}
+.technique-section .play-button{margin-top:10px;min-height:38px;font-size:.84rem;}
+.extra-lesson{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:12px 20px;margin-top:13px;}
+.extra-lesson p{color:var(--muted);font-size:.87rem;margin-top:4px;}
+@media(max-width:1000px){.guide-workbench{gap:12px;}.stance-section,.technique-section{padding:14px;}}
+@media(max-width:680px){
+  .guide-workbench{grid-template-columns:1fr;}
+  .guide-scenario{padding:11px 13px;gap:9px;margin:12px 0;}
+  .guide-scenario h2{font-size:1.07rem;}
+  .guide-scenario .club-token{width:39px;height:39px;flex-basis:39px;border-radius:10px;font-size:.85rem;}
+  .stance-section,.technique-section{padding:12px;}
+}
+@media(max-width:365px){
+  .technique-section .phase-track button{font-size:.72rem;}
+  .lesson-media{grid-template-columns:minmax(0,1fr) auto;}
+  .lesson-playmark{display:none;}
+  .stance-tabs .seg{font-size:.72rem;padding:0 6px;}
+}
