@@ -227,3 +227,30 @@ dialog{border:1px solid var(--line);border-radius:17px;background:white;color:va
 .stance-example{margin-top:10px;color:var(--muted);font-size:.86rem;line-height:1.5;}
 .stance-example strong{display:block;color:var(--green-dark);}
 .studio-class{display:inline-block;margin-top:8px;font-size:.82rem;color:var(--green-dark);}
+
+.bag-reference-panel{padding:19px;}
+.bag-reference-top{display:grid;grid-template-columns:minmax(0,1fr) minmax(180px,255px);align-items:end;gap:14px;}
+.bag-reference-top p,.bag-method-note{margin-top:5px;color:var(--muted);font-size:.9rem;}
+.bag-method-note{margin:12px 0;}
+.bag-reference-top select{min-height:44px;font-size:1rem;}
+.bag-details{border-top:1px solid var(--line);color:#304d3c;font-size:.88rem;}
+.bag-details summary{padding:9px 0;font-weight:700;cursor:pointer;}
+.bag-details p{margin:4px 0 8px;}
+.bag-details ul{padding-left:19px;margin:6px 0 13px;}
+.bag-details li+li{margin-top:6px;}
+.club-reference{padding:8px 10px;border-radius:9px;background:#edf4df;color:#274b34;}
+.club-reference>div{display:flex;justify-content:space-between;align-items:center;gap:8px;}
+.club-reference strong{font-size:1.19rem;line-height:1.2;white-space:nowrap;}
+.club-reference span,.club-reference small{font-size:.8rem;}
+.club-reference small{display:block;margin-top:3px;color:#405e49;}
+.putt-reference>div{align-items:baseline;flex-wrap:wrap;}
+.putt-reference strong{font-size:.94rem;}
+.bag-measurements{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px 8px;margin:9px 0 0;font-size:.86rem;}
+.bag-measurements dt,.bag-measurements small{color:var(--muted);}
+.bag-measurements dd{margin:0;font-weight:700;text-align:right;}
+.guide-tee-note{margin:0 0 12px;padding:10px 12px;border-radius:9px;background:#eef4e9;color:#315741;font-size:.88rem;}
+@media(max-width:600px){
+  .bag-reference-panel{padding:13px;}
+  .bag-reference-top{grid-template-columns:minmax(0,1fr);align-items:start;gap:8px;}
+  .club-reference strong{font-size:1rem;}
+}

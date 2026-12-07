@@ -142,10 +142,13 @@
 
   function clubStats(shots,club) {
     const used=shots.filter(s=>s.club===club);
-    const carries=used.filter(s=>s.carry>0 && s.swing==='full').map(s=>s.carry).sort((a,b)=>a-b);
+    const full=used.filter(s=>s.swing==='full');
+    const carries=full.filter(s=>s.carry>0).map(s=>s.carry).sort((a,b)=>a-b);
+    const totals=full.filter(s=>s.total>0).map(s=>s.total);
     const directional=used.filter(s=>s.result);
     const mid=Math.floor(carries.length/2);
     return {used:used.length,sample:carries.length,carry:carries.length ? (carries[mid]+carries[Math.floor((carries.length-1)/2)])/2 : null,
+      totalSample:totals.length,total:totals.length?totals.reduce((sum,value)=>sum+value,0)/totals.length:null,
       onTarget:directional.filter(s=>s.result==='target'||s.result==='holed').length,recorded:directional.length};
   }
   globalThis.Golf={clubs,scenes,results,contacts,swings,fairways,girs,bunkerResults,blankHole,newRound,dateKey,uid,parseVoice,summarize,clubStats};

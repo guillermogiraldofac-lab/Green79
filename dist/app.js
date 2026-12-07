@@ -46,7 +46,7 @@
   let view='card', sceneId='fairway', guideClub='', phase=0, guideDistance=null, shotExpanded=false, recognition=null, voiceReview=null, toastTimer, toastUndo;
   const nav=[['card','grid','Tarjeta'],['guide','target','Asistente de golpe'],['bag','bag','Mi bolsa'],['progress','chart','Progreso'],['handicap','flag','Campos y hándicap']];
   const headings={card:'Tarjeta de juego',guide:'Asistente de golpe',bag:'Mi bolsa',progress:'Mi progreso',handicap:'Campos y hándicap'};
-  const subtitles={card:'Registra tu ronda y sigue tu juego hoyo a hoyo.',guide:'Elige el escenario para ver qué jugar y cómo colocarte.',bag:'Consulta tus palos y calibra tus distancias de vuelo.',progress:'Consulta tus rondas y los patrones de tus golpes.',handicap:'Estima tu índice y guarda las tarjetas de los campos que juegas.'};
+  const subtitles={card:'Registra tu ronda y sigue tu juego hoyo a hoyo.',guide:'Elige el escenario para ver qué jugar y cómo colocarte.',bag:'Compara las referencias con las distancias que registras.',progress:'Consulta tus rondas y los patrones de tus golpes.',handicap:'Estima tu índice y guarda las tarjetas de los campos que juegas.'};
   const selected=()=>state.rounds.find(r=>r.id===state.selected) ?? state.rounds.find(r=>r.id===state.active) ?? null;
   const isEditable=r=>!r || !r.complete;
   const activeHole=()=>{const r=selected();return r?.holes[r.current-1] ?? Golf.blankHole(1);};
@@ -54,7 +54,8 @@
     if(selected()) return selected();
     const r=newRound(); state.rounds.push(r);state.active=r.id;state.selected=r.id;return r;
   };
-  const allShots=()=>state.rounds.flatMap(r=>r.holes.filter(h=>h.saved).flatMap(h=>h.shots));
+  const savedHoles=()=>state.rounds.flatMap(r=>r.holes.filter(h=>h.saved));
+  const allShots=()=>savedHoles().flatMap(h=>h.shots);
   const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const num=v=>new Intl.NumberFormat('es-CO',{maximumFractionDigits:1}).format(v);
   const signed=n=>n===0?'E':n>0?'+'+n:'−'+Math.abs(n);
@@ -265,6 +266,7 @@
         ${!compatible?`<p class="guide-qualifier">La técnica se muestra para el uso habitual de este palo. Para ${scene.name.toLowerCase()}, considera ${scene.options.slice(0,2).map(id=>clubById(id).name).join(' o ')}.</p>`:''}
         ${recommended?`<p class="guide-qualifier">Vuelo de referencia de ${recommended.club.name} · ${displayDistance(recommended.distance)}.</p>`:guideDistance!==null&&!['green','bunker','fringe'].includes(scene.id)?'<p class="guide-qualifier">Añade tu distancia en Mi bolsa o registra tres vuelos con swing completo para comparar por distancia.</p>':''}</div>
       </div>
+      ${scene.id==='tee'&&['driver','m3'].includes(club.id)?`<p class="guide-tee-note">Para elegir entre driver y madera 3, revisa la distancia hasta los obstáculos y el lado hacia el que sueles fallar. ${referenceLink(bagSources.teeVideo,'Ver comparación de LaMulligang')}</p>`:''}
       <div class="guide-workbench">
         <section class="card technique-section" aria-labelledby="technique-title">
           <div class="section-top"><span class="vignette lime">${icon('activity')}</span><div><h2 id="technique-title">Análisis del swing</h2><p>Cinco fases · ${club.name}</p></div></div>
@@ -428,14 +430,66 @@ ${phases[i]} · ${title}`).join('\n\n');
     if(player && player.readyState>=1)player.currentTime=phase*chapterSeconds;
     updatePhase();
   }
+  const {groups:benchmarkGroups,sources:bagSources}=ClubBenchmarks;
+  const benchmarkProfiles=benchmarkGroups.flatMap(group=>group.profiles);
+  let bagProfile='hcp-15';
+  const referenceLink=(url,label)=>`<a href="${url}" target="_blank" rel="noopener noreferrer">${label}</a>`;
+  const distanceSample=(distance,count)=>`${displayDistance(distance)}${count?` <small>(${count})</small>`:''}`;
+  function putterData(benchmark){
+    const first=savedHoles().map(h=>h.firstPutt).filter(m=>Number.isFinite(m)&&m>0);
+    const total=first.reduce((sum,value)=>sum+value,0);
+    const complete=state.rounds.filter(r=>r.complete&&r.size===18&&r.holes.length===18&&r.holes.every(h=>h.saved&&Number.isInteger(h.putts)));
+    const count=complete.flatMap(r=>r.holes).filter(h=>h.putts>=3).length;
+    const reference=benchmark.threePutts;
+    return `<div class="club-reference putt-reference"><div><span>Referencia del putter</span><strong>Control de la rodada</strong></div>
+      ${reference===undefined?'':`<small>${num(reference)} hoyos de 3+ putts por 18 · Shot Scope</small>`}</div>
+      <dl class="bag-measurements">
+      <dt>Mi primer putt · promedio</dt><dd>${distanceSample(first.length?total/first.length:null,first.length)}</dd>
+      <dt>Mis hoyos de 3+ putts por 18</dt><dd>${complete.length?`${num(count/complete.length)} <small>(${complete.length} rondas)</small>`:'—'}</dd></dl>`;
+  }
+  function bagReferences(benchmark){
+    const isArccos=benchmark.dataset==='arccos';
+    return `<section class="card bag-reference-panel" aria-labelledby="bag-reference-title">
+      <div class="bag-reference-top"><div><h2 id="bag-reference-title">Distancias de referencia</h2>
+        <p>El vuelo termina en el primer bote. El total incluye la rodada.</p></div>
+        ${field('Grupo de referencia',`<select id="bag-reference-profile">${benchmarkGroups.map(group=>`<optgroup label="${group.name}">${group.profiles.map(profile=>`<option value="${profile.id}"${selectedAttr(profile.id===benchmark.id)}>${profile.label}</option>`).join('')}</optgroup>`).join('')}</select>`)}</div>
+      <p class="bag-method-note">${isArccos?'Arccos promedia golpes de campo, incluidos los mal pegados. Driver desde el tee y demás palos en aproximaciones desde el fairway.':'Shot Scope estima la distancia típica en campo con su promedio P-Avg, que excluye golpes atípicos.'}</p>
+      <details class="bag-details"><summary>Fuentes y cómo comparar las distancias</summary>
+        <p>Las distancias personales usan swings completos de hoyos guardados. Entre paréntesis se muestra cuántos golpes aportan al cálculo. El loft, el campo y las condiciones pueden cambiar el resultado.</p>
+        <ul>
+          <li>${referenceLink(bagSources.channel,'LaMulligang')}: ${referenceLink(bagSources.clubVideo,'distancias de hierros y wedges')} y ${referenceLink(bagSources.driverVideo,'distancia total con el driver')}</li>
+          <li>${referenceLink(bagSources.shotScope,'Shot Scope · cifras por hándicap')}, ${referenceLink(bagSources.woods,'maderas de calle')} y ${referenceLink(bagSources.method,'método P-Avg')}</li>
+          <li>${referenceLink(bagSources.arccos,'Arccos 2025–2026 · distancias totales por edad')}, incluye un dato separado para el wedge de 56°</li>
+          <li>${referenceLink(bagSources.teeStudy,'Shot Scope · precisión con driver y madera 3')} y ${referenceLink(bagSources.putting,'referencias de putt')}</li>
+        </ul>
+      </details>
+      <details class="bag-details"><summary>Consejos de LaMulligang para usar tus datos</summary>
+        <ul class="bag-coaching">
+          <li><strong>Aproximaciones.</strong> Usa tu vuelo habitual para superar el obstáculo y llegar a la zona amplia del green. ${referenceLink(bagSources.ironVideo,'Cómo medir el alcance real del hierro 7')}</li>
+          <li><strong>Salida.</strong> Compara tus fallos y la distancia a los obstáculos con driver y madera 3. ${referenceLink(bagSources.teeVideo,'Qué cambia al salir con madera 3')}</li>
+          <li><strong>Colocación.</strong> Juega a una zona que te deje una distancia de aproximación que ya hayas medido. ${referenceLink(bagSources.layupVideo,'Cómo jugar un lay-up')}</li>
+          <li><strong>Wedges.</strong> Ensaya tres amplitudes al mismo ritmo y mide cada vuelo por separado. ${referenceLink(bagSources.wedgeVideo,'Ejercicio de distancias con wedges')}</li>
+          <li><strong>Putt largo.</strong> Ajusta primero la velocidad y registra cuántas veces necesitas tres putts o más. ${referenceLink(bagSources.puttVideo,'Ejercicio de control de velocidad')}</li>
+        </ul></details>
+    </section>`;
+  }
   function bagPage(){
     const shots=allShots();
-    return `<div class="bag-intro card"><span class="vignette lime">${icon('bag')}</span><div><h2>Tus palos</h2><p>Distancia de vuelo hasta el primer bote. Las mediciones corresponden a swings completos.</p></div></div>
+    const benchmark=benchmarkProfiles.find(profile=>profile.id===bagProfile);
+    const isArccos=benchmark.dataset==='arccos';
+    const whole=new Intl.NumberFormat('es-CO',{maximumFractionDigits:0});
+    return `${bagReferences(benchmark)}
     ${['Maderas','Hierros','Wedges','Putter'].map(group=>`<section class="bag-group"><h2>${group}</h2><div class="club-grid">${clubs.filter(c=>c.group===group).map(c=>{
       const s=clubStats(shots,c.id);
       const manual=state.prefs.bag[c.id]??null;
+      const yards=benchmark.distances[c.id];
+      const refDistance=Number.isFinite(yards)?whole.format(fromMeters(yards*.9144))+' '+localUnit():'Sin datos';
+      const sourceNote=isArccos?'Arccos · promedio de campo':c.id==='w56'?'Shot Scope · referencia de la categoría SW':'Shot Scope · P-Avg';
       return `<article class="card club-card"><div class="club-feature"><span class="club-token">${c.short}</span><div><h3>${c.name}</h3><small>${c.use}</small></div></div>
-        <div class="club-data"><span>Mi vuelo</span><strong>${displayDistance(manual)}</strong><span>Mediana medida</span><strong>${displayDistance(s.carry)} ${s.sample?`<small>(${s.sample})</small>`:''}</strong></div>
+        ${c.id==='putter'?putterData(benchmark):`<div class="club-reference"><div><span>Total de referencia</span><strong>${refDistance}</strong></div><small>${sourceNote}</small></div>
+        <dl class="bag-measurements"><dt>Mi vuelo guardado</dt><dd>${displayDistance(manual)}</dd>
+        <dt>Mi vuelo · mediana</dt><dd>${distanceSample(s.carry,s.sample)}</dd>
+        <dt>Mi total · promedio</dt><dd>${distanceSample(s.total,s.totalSample)}</dd></dl>`}
         <div class="club-actions"><button class="button outline" data-action="guide-club" data-value="${c.id}">Ver técnica</button>${c.id==='putter'?'':`<button class="icon-button" data-action="bag-edit" data-value="${c.id}" aria-label="Editar distancia de ${c.name}">${icon('edit')}</button>`}</div></article>`;
     }).join('')}</div></section>`).join('')}`;
   }
@@ -961,6 +1015,10 @@ ${phases[i]} · ${title}`).join('\n\n');
     }
   });
   document.addEventListener('change',e=>{
+    if(e.target.id==='bag-reference-profile'){
+      if(!benchmarkProfiles.some(profile=>profile.id===e.target.value))return;
+      bagProfile=e.target.value;render();get('bag-reference-profile').focus({preventScroll:true});return;
+    }
     if(e.target.id==='backup-file'){const file=e.target.files[0];e.target.value='';void openBackup(file);return;}
     if(e.target.id==='course-file'){const file=e.target.files[0];e.target.value='';void courseImport(file);return;}
     if(e.target.id==='course-size'){
