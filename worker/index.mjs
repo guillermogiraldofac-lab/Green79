@@ -12,13 +12,6 @@ async function playerScope(id){
   return Array.from(new Uint8Array(digest).subarray(0,16),byte=>byte.toString(16).padStart(2,'0')).join('');
 }
 const htmlType='text/html;charset=UTF-8';
-const entryMarkup=`<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Green79 · Tarjeta de golf</title><link rel="stylesheet" href="./styles.css?v=13">
-<body><main class="share-entry"><section class="card">
-<img src="./assets/green79-logo.svg" width="56" height="56" alt="">
-<h1>Green79</h1><p>Registra tus rondas, dicta los golpes y guarda una copia en tu Google Drive.</p>
-<a class="button primary" href="/signin-with-chatgpt?return_to=%2F">Iniciar sesión para jugar</a>
-</section></main></body></html>`;
 const limit=440_000;
 const tabPattern=/^Copia [a-f0-9]{24}$/;
 const mime={
@@ -234,18 +227,18 @@ export default {
     const endpoint=url.pathname.match(/^\/api\/drive\/(save|latest|status|prepare)$/);
     if(endpoint)return backup(request,context,endpoint[1]);
     if(request.method!=='GET'&&request.method!=='HEAD')return new Response(null,{status:405,headers:privateHeaders});
-    const key=url.pathname==='/'?'/index.html':url.pathname;
+    const offline=shareMode&&url.pathname==='/offline.html';
+    const key=url.pathname==='/'||offline?'/index.html':url.pathname;
     const item=webAssets[key];
     if(!item)return new Response('Página no encontrada',{status:404,headers:privateHeaders});
     if(key.endsWith('.mp4'))return videoResponse(request,item);
     if(shareMode&&key==='/index.html'){
       const headers={...privateHeaders,'Content-Type':htmlType};
       if(request.method==='HEAD')return new Response(null,{headers});
-      const id=playerId(request);
-      if(!id)return new Response(entryMarkup,{headers});
+      const id=offline?null:playerId(request);
       const markup=new TextDecoder().decode(Uint8Array.from(atob(item),ch=>ch.charCodeAt(0)));
-      const scope=await playerScope(id);
-      return new Response(markup.replace('</head>',`<meta id="green79-player" content="${scope}">\n</head>`),{headers});
+      const profile=id?`<meta id="green79-player" content="${await playerScope(id)}">`:'<meta id="green79-local" content="guest">';
+      return new Response(markup.replace('</head>',`${profile}\n</head>`),{headers});
     }
     const type=mime[key.split('.').pop()]??'application/octet-stream';
     return new Response(request.method==='HEAD'?null:Uint8Array.from(atob(item),ch=>ch.charCodeAt(0)),{headers:{...privateHeaders,'Content-Type':type}});

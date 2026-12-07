@@ -1,5 +1,7 @@
-const cacheName = 'green79-app-v14';
-const shell = ['./', './index.html', './styles.css?v=13', './golf.js?v=12', './club-benchmarks.js', './lessons.js?v=11', './handicap.js?v=9', './database.js', './swing-graphics.js?v=14', './swing-metrics.js', './swing-photos.js?v=11', './swing-studio.js?v=11', './app.js?v=13', './app.webmanifest', './assets/hero.jpg', './assets/icon.png', './assets/green79-logo.svg', './assets/icon-192.png'];
+const publicApp = new URL(self.location.href).searchParams.has('public');
+const cacheName = 'green79-app-v15';
+const offlinePage = publicApp ? './offline.html' : './index.html';
+const shell = [offlinePage, './styles.css?v=15', './golf.js?v=12', './club-benchmarks.js', './lessons.js?v=15', './handicap.js?v=9', './database.js', './swing-graphics.js?v=14', './swing-metrics.js', './swing-photos.js?v=15', './swing-studio.js?v=11', './app.js?v=15', './app.webmanifest', './assets/hero.jpg', './assets/icon.png', './assets/green79-logo.svg', './assets/icon-192.png'];
 shell.push(...['driver','iron','putt','sand'].flatMap(p=>Array.from({length:5},(_,i)=>'./assets/swing-'+p+'-'+(i+1)+'.jpg')));
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(cacheName).then(cache=>cache.addAll(shell)).then(()=>self.skipWaiting()));
@@ -11,7 +13,7 @@ self.addEventListener('fetch', event => {
   const url = new URL(event.request.url);
   if (event.request.method!=='GET' || event.request.headers.has('Range') || url.origin!==self.location.origin || !url.pathname.startsWith(new URL(self.registration.scope).pathname)) return;
   if (event.request.mode==='navigate') {
-    event.respondWith(fetch(event.request).catch(()=>caches.match('./index.html')));
+    event.respondWith(fetch(event.request).catch(()=>caches.match(offlinePage)));
   } else if (shell.slice(1).some(asset=>new URL(asset,self.registration.scope).pathname===url.pathname)) {
     event.respondWith(caches.match(event.request).then(cached=>cached || fetch(event.request)));
   }

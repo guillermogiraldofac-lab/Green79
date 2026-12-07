@@ -54,10 +54,9 @@ dialog{border:1px solid var(--line);border-radius:17px;background:white;color:va
 .lesson-credit strong{font-size:.85rem;line-height:1.25;color:#214b33;}
 .lesson-credit small{font-size:.76rem;color:#4d6958;margin-top:3px;}
 .video-time{display:inline-block;border-radius:4px;font-size:.72rem;padding:1px 4px;background:#e3ebde;margin-left:2px;white-space:nowrap;}
-.video-actions{display:grid;justify-items:center;gap:2px;}
-.video-actions .button{min-height:33px;padding:0 9px;font-size:.76rem;}
+.video-actions{display:grid;justify-items:start;gap:2px;}
+.video-actions a{display:inline-flex;align-items:center;min-height:44px;}
 .video-external{font-size:.76rem;color:#2c603f;text-underline-offset:2px;}
-.lesson-player{grid-column:1/-1;width:100%;height:auto;aspect-ratio:16/9;border:0;border-radius:7px;background:#142c21;}
 .technique-section .play-button{margin-top:10px;min-height:38px;font-size:.84rem;}
 .extra-lesson{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:12px 20px;margin-top:13px;}
 .extra-lesson p{color:var(--muted);font-size:.87rem;margin-top:4px;}
@@ -180,11 +179,10 @@ dialog{border:1px solid var(--line);border-radius:17px;background:white;color:va
 .app-wordmark strong{color:#3b6d38;}
 .guide-workbench{grid-template-columns:minmax(0,1.18fr) minmax(0,1fr);}
 .guide-film{margin:12px 0;background:#f4f7f1;border:1px solid #d9e5d5;border-radius:13px;overflow:hidden;}
-.guide-film-header,.guide-film-footer{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px;}
+.guide-film-header{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px;}
 .guide-film-header strong,.guide-film-header small{display:block;}
-.guide-film-header small,.guide-film-footer>span{color:var(--muted);font-size:.81rem;}
+.guide-film-header small{color:var(--muted);font-size:.81rem;}
 .guide-film .button{min-height:42px;flex-shrink:0;padding-inline:10px;}
-.guide-film-footer .button{font-size:.8rem;}
 .guide-film video,.studio-reference-film video{display:block;width:100%;aspect-ratio:16/10;background:#17382c;object-fit:contain;color:#fff;}
 .guide-film video.mirrored,.studio-reference-film video.mirrored{transform:scaleX(-1);}
 .guide-film video.mirrored::-webkit-media-controls,.studio-reference-film video.mirrored::-webkit-media-controls{transform:scaleX(-1);}
@@ -218,7 +216,7 @@ dialog{border:1px solid var(--line);border-radius:17px;background:white;color:va
   .guide-workbench{grid-template-columns:minmax(0,1fr);}
 }
 @media(max-width:490px){
-  .guide-film-header,.guide-film-footer{gap:6px;padding:8px;}
+  .guide-film-header{gap:6px;padding:8px;}
   .guide-film .button{padding-inline:8px;}
   .guide-form{gap:8px;}
   .guide-shortcuts .button{padding-inline:8px;}
@@ -283,8 +281,6 @@ dialog{border:1px solid var(--line);border-radius:17px;background:white;color:va
 .scenario-technique dd{margin:3px 0 0;color:#3a5546;font-size:.89rem;line-height:1.42;}
 .phase-setup-link{margin:8px 0 2px;min-height:44px;}
 .guide-film-context{padding:0 10px 8px;color:#40604b;font-size:.8rem;line-height:1.35;}
-.guide-film-context.example-context{font-weight:690;color:#395337;}
-.guide-film-footer{justify-content:flex-end;}
 .studio-video-label{color:var(--muted);font-size:.8rem;}
 #technique-title{scroll-margin-top:14px;}
 @media(max-width:810px){.guide-workbench{grid-template-columns:minmax(0,1fr);}}
@@ -298,3 +294,13 @@ dialog{border:1px solid var(--line);border-radius:17px;background:white;color:va
 .share-entry h1{color:var(--green-dark);}
 .share-entry p{color:var(--muted);}
 .share-entry .button{min-height:44px;}
+
+.install-strip{display:flex;align-items:center;justify-content:space-between;gap:12px;background:#ecf4e5;border:1px solid #cedec7;border-radius:12px;padding:10px 12px;margin-bottom:12px;}
+.install-strip p{margin:0;color:#254735;font-size:.86rem;line-height:1.35;}
+.install-strip p span{display:block;}
+.install-strip .button{flex-shrink:0;min-height:44px;}
+.install-guide{display:grid;gap:12px;}
+.install-guide p{margin:0;color:#3b5346;}
+.install-guide>div{background:#f1f6ed;border-radius:10px;padding:11px;}
+.install-guide>div p{margin-top:4px;}
+.install-guide button[hidden]{display:none;}

@@ -23,11 +23,11 @@
     const filmFile='swing-film-'+key+'.mp4';
     const film=globalThis.Green79EmbeddedFilms?.[filmFile]??'./assets/'+filmFile;
     const [title,,check,classVideo]=lesson.phases[phase];
-    const classUrl='https://www.youtube.com/watch?v='+classVideo.id+(classVideo.start?'&t='+classVideo.start+'s':'');
+    const classUrl=SwingLessons.videoUrl(classVideo);
     return {picture,film,example,mirrored:left,matches,family,left,check,
       stage:`<div class="studio-caption"><strong>Referencia de la guía</strong><span>${club.name} · ${scene.name}</span></div>
         <p class="studio-phase-cue">${name} · ${title}</p><p class="studio-video-label">${example}</p>
-        <details class="studio-reference-film"><summary>Reproducir esta fase</summary>
+        <details class="studio-reference-film"><summary>${matches?'Reproducir esta fase':'Ver video general de referencia'}</summary>
           <video class="${left?'mirrored':''}" controls playsinline preload="none" data-src="${film}" data-start="${phase*5}" aria-label="Guía de ${name.toLowerCase()}"></video>
         </details><a class="studio-class" href="${classUrl}" target="_blank" rel="noopener noreferrer">Clase de ${name.toLowerCase()} en YouTube</a>`};
   }

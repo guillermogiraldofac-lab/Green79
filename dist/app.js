@@ -28,6 +28,10 @@
   const get = id => document.getElementById(id);
   const main = get('main'), dialog = get('dialog'), toastNode=get('toast');
   const playerScope=get('green79-player')?.content||'';
+  const guest=get('green79-local')?.content==='guest';
+  const shareable=guest||Boolean(playerScope);
+  const standalone=()=>window.matchMedia?.('(display-mode: standalone)')?.matches||navigator.standalone===true;
+  let installPrompt=null;
   const key='green79-personal-v1'+(playerScope?':'+playerScope:'');
   const legacyKey='green85-personal-v1';
   const empty=()=>({schema:1,active:null,selected:null,rounds:[],courses:[],differentials:[],prefs:{unit:'m',hand:'right',bag:{}}});
@@ -121,7 +125,10 @@
     renderNav();
     const top=`<header class="top"><div class="title-block"><div class="app-wordmark"><img src="./assets/green79-logo.svg" alt=""><span>Green<strong>79</strong></span></div><h1>${headings[view]}</h1><p>${subtitles[view]}</p></div>
       <div class="top-controls">${view==='card'?`<button class="button outline new-round" data-action="new-round">${icon('plus')} Nueva ronda</button>`:''}<button class="button icon-button profile" data-action="prefs" aria-label="Preferencias" title="Preferencias">${icon('settings')}</button></div></header>`;
-    main.innerHTML=`<div class="content">${top}${({card:cardPage,guide:guidePage,bag:bagPage,progress:progressPage,handicap:handicapPage}[view])()}</div>`;
+    const install=shareable&&view==='card'&&!standalone()?`<div class="install-strip">
+      <p><strong>Lleva Green79 al campo</strong><span> Abre la app desde tu pantalla de inicio.</span></p>
+      <button type="button" class="button outline" data-action="install-app">${icon('download')} Instalar</button></div>`:'';
+    main.innerHTML=`<div class="content">${top}${install}${({card:cardPage,guide:guidePage,bag:bagPage,progress:progressPage,handicap:handicapPage}[view])()}</div>`;
     if(view==='guide'){swingStudio.mount(get('swing-studio'));mountGuideFilm();}
   }
   function stat(value,label,hint=''){
@@ -248,38 +255,37 @@
   let guideChanged='';
   function guideSelection(){
     const scene=sceneById(sceneId), recommended=suggestion(scene);
-    const club=clubById(scene.options.includes(guideClub)?guideClub:recommended?.club.id??scene.options[0]);
-    const compatible=scene.options.includes(club.id);
+    const club=clubById(guideClub||recommended?.club.id||scene.options[0]);
     const left=state.prefs.hand==='left';
-    return {scene,recommended,club,compatible,left,stance:SwingGraphics.stanceFor(club,scene,compatible),lesson:SwingLessons.forShot(club,scene.id,compatible)};
+    return {scene,recommended,club,left,stance:SwingGraphics.stanceFor(club,scene,true),lesson:SwingLessons.forShot(club,scene.id,true)};
   }
 
   function guidePage(){
     const selection=guideSelection();
     const {scene,recommended,club,left,lesson}=selection;
     return `<div class="guide-setup card">
-      <div class="section-top"><span class="vignette">${icon('target')}</span><div><h2>Prepara tu golpe</h2><p>Escoge el escenario y el palo que quieres practicar.</p></div></div>
+      <div class="section-top"><span class="vignette">${icon('target')}</span><div><h2>Prepara tu golpe</h2><p>Elige el escenario y luego uno de los palos disponibles para ese golpe.</p></div></div>
       <form class="guide-form" id="guide-form">
       ${field('Escenario',`<select id="guide-scene" name="scene">${scenes.map(s=>`<option value="${s.id}"${selectedAttr(s.id===scene.id)}>${s.name}</option>`).join('')}</select>`)}
       ${field('Distancia de vuelo ('+localUnit()+')',numberField('distance',inputDistance(guideDistance),1,650,'.1',false,'Opcional'))}
-      ${field('Palo para la guía',`<select name="club" id="guide-club">${optionList(Object.fromEntries(clubs.map(x=>[x.id,x.name])),guideClub,'Selección automática')}</select>`)}
+      ${field('Palo para la guía',`<select name="club" id="guide-club">${optionList(Object.fromEntries(scene.options.map(id=>[id,clubById(id).name])),guideClub,'Selección automática')}</select>`)}
       <button class="button primary" type="submit">Consultar golpe</button>
       </form><div class="guide-shortcuts"><button type="button" class="button primary studio-jump" data-action="studio-jump">Comparar con mi video</button><button type="button" class="button outline stance-jump" data-action="stance-jump">Ver postura</button><button type="button" class="button outline" data-action="technique-jump">Ver las cinco fases</button></div></div>
       <div class="guide-scenario card">
         <span class="club-token">${club.short}</span>
         <div><h2>${club.name} <span>· ${scene.name}</span></h2><p>${lesson.type}</p>
-        ${recommended?`<p class="guide-qualifier">Vuelo de referencia de ${recommended.club.name} · ${displayDistance(recommended.distance)}.</p>`:guideDistance!==null&&!['green','bunker','fringe'].includes(scene.id)?'<p class="guide-qualifier">Añade tu distancia en Mi bolsa o registra tres vuelos con swing completo para comparar por distancia.</p>':''}</div>
+        ${recommended&&recommended.club.id===club.id?`<p class="guide-qualifier">Vuelo de referencia de ${club.name} · ${displayDistance(recommended.distance)}.</p>`:guideDistance!==null&&!guideClub&&!['green','bunker','fringe'].includes(scene.id)?'<p class="guide-qualifier">Añade tu distancia en Mi bolsa o registra tres vuelos con swing completo para comparar por distancia.</p>':''}</div>
       </div>
       ${scene.id==='tee'&&['driver','m3'].includes(club.id)?`<p class="guide-tee-note">Para elegir entre driver y madera 3, revisa la distancia hasta los obstáculos y el lado hacia el que sueles fallar. ${referenceLink(bagSources.teeVideo,'Ver comparación de LaMulligang')}</p>`:''}
       <div class="guide-workbench">
         <section class="card stance-section" aria-labelledby="stance-title">
-          <div class="section-top"><span class="vignette">${icon('layers')}</span><div><h2 id="stance-title" tabindex="-1">Stance y setup</h2><p>Postura ilustrada para ${scene.name.toLowerCase()}</p></div>
+          <div class="section-top"><span class="vignette">${icon('layers')}</span><div><h2 id="stance-title" tabindex="-1">Stance y setup</h2><p>${esc(club.name)} · ${esc(scene.name)}</p></div>
           <button class="button outline stance-hand" data-action="prefs" aria-label="Cambiar lateralidad, actual ${left?'zurdo':'diestro'}">${left?'Zurdo':'Diestro'}</button></div>
           <div class="stance-tabs" role="group" aria-label="Vistas de postura">${Object.entries(stanceViews).map(([id,name])=>`<button class="seg" data-action="stance-view" data-value="${id}" aria-pressed="${id===stanceView}">${name}</button>`).join('')}</div>
           <div id="stance-view">${stanceMarkup(selection)}</div>
         </section>
         <section class="card technique-section" aria-labelledby="technique-title">
-          <div class="section-top"><span class="vignette lime">${icon('activity')}</span><div><h2 id="technique-title" tabindex="-1">Análisis del swing</h2><p>Cinco fases · ${club.name}</p></div></div>
+          <div class="section-top"><span class="vignette lime">${icon('activity')}</span><div><h2 id="technique-title" tabindex="-1">Análisis del swing</h2><p>${esc(club.name)} · ${esc(scene.name)}</p></div></div>
           <div class="phase-track" role="group" aria-label="Fases del swing">${phases.map((p,i)=>`<button data-action="phase" data-value="${i}" class="${phase===i?'picked':''}" aria-pressed="${phase===i}">${p}</button>`).join('')}</div>
           ${filmMarkup(selection)}
           <div id="phase-content">${phaseMarkup(selection)}</div>
@@ -288,7 +294,6 @@
       ${SwingStudio.markup()}
       ${lesson.extra?`<div class="card extra-lesson"><div><h2>Otra clase para este golpe</h2><p>${esc(lesson.extra.title)} · ${esc(lesson.extra.teacher)}</p></div>${videoLink(lesson.extra)}</div>`:''}
       <details class="card sources"><summary>Fuentes de técnica y postura</summary><ul>
-      <li><a href="https://www.facebook.com/share/p/1F2myK6JwV/" target="_blank" rel="noopener noreferrer">Fore The Laughs · Ejercicio para ajustar la anchura con el pie trasero</a></li>
       <li>David Vanegas · <cite>Biblia del Golf – Diestros</cite>, p. 2. Apoyo en laderas, postura en arena y golpes de aproximación.</li>
       <li><a href="https://www.titleist.com/videos/instruction/long-game-core-concepts" target="_blank" rel="noopener">Cameron McCormick · Juego largo y posición de la bola</a></li>
       <li><a href="https://www.titleist.com/videos/instruction/indoor-training-ball-position" target="_blank" rel="noopener">Justin Parsons · Postura y posición de la bola</a></li>
@@ -300,8 +305,8 @@
       <li><a href="https://www.titleist.com/videos/instruction/pro-bunker-technique" target="_blank" rel="noopener">Titleist · Apoyo delantero en búnker cercano</a></li>
       <li><a href="https://www.titleist.com/videos/instruction/chipping-different-lies" target="_blank" rel="noopener">Trillium Rose · Borde del green y bola hundida en rough</a></li>
       <li><a href="https://www.pga.com/story/golf-tips-need-to-escape-the-trees-try-these-four-recovery-shots" target="_blank" rel="noopener">PGA of America · Recuperación desde árboles</a></li>
-      <li><a href="https://www.pga.com/story/how-to-find-your-way-out-of-fairway-bunkers" target="_blank" rel="noopener">PGA of America · Búnker de fairway</a></li>
-      <li><a href="https://www.pga.com/story/step-by-step-guide-chipping-off-the-putting-green" target="_blank" rel="noopener">PGA of America · Chip desde el borde del green</a></li></ul></details>`;
+      <li><a href="https://www.titleist.com/videos/instruction/proper-setup-fairway-bunker-shot" target="_blank" rel="noopener">Trillium Rose · Búnker de fairway</a></li>
+</ul></details>`;
   }
 
   function stanceMarkup({stance,left,club,scene,lesson}){
@@ -333,45 +338,22 @@
   function timecode(seconds){
     return Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0');
   }
-  function videoLink(video){
-    const link='https://www.youtube.com/watch?v='+video.id+(video.start?'&t='+video.start+'s':'');
-    return `<a class="video-external" target="_blank" rel="noopener noreferrer" href="${esc(link)}">Abrir en YouTube</a>`;
+  function videoLink(video,label='Ver en YouTube'){
+    return `<a class="video-external" target="_blank" rel="noopener noreferrer" href="${esc(SwingLessons.videoUrl(video))}">${label}</a>`;
   }
   function phaseMarkup(selection){
     const {lesson}=selection;
     const [title,cue,verify,video]=lesson.phases[phase];
-    const chapter=video.start===undefined?'':`<span class="video-time">${timecode(video.start)}${video.end?'–'+timecode(video.end):''}</span>`;
+    const chapter=video.start===undefined?'':`<span class="video-time">Desde ${timecode(video.start)}</span>`;
     return `${SwingPhotos.choose(selection,phase).picture}
       <div class="phase-analysis" aria-live="polite"><small>${phaseTerms[phase]}</small><h3>${title}</h3>
-      ${phase===0?`<button type="button" class="button outline phase-setup-link" data-action="stance-jump">Ver postura y apoyo</button>`:`<p>${cue}</p>`}
+      <p>${esc(cue)}</p>${phase===0?`<button type="button" class="button outline phase-setup-link" data-action="stance-jump">Ver postura y apoyo</button>`:''}
       <p class="phase-check">${icon('check')} <span><strong>Qué observar</strong> ${verify}</span></p></div>
       <div id="lesson-media" class="lesson-media">
         <span class="lesson-playmark" aria-hidden="true">${icon('play')}</span>
         <div class="lesson-credit"><strong>${esc(video.topic??video.title)}</strong><small>${esc(video.teacher)} ${chapter}</small></div>
-        <div class="video-actions"><button type="button" class="button outline" data-action="lesson-video">${video.start===undefined?'Ver clase':'Ver capítulo'}</button>${videoLink(video)}</div>
+        <div class="video-actions">${videoLink(video)}${video.source?referenceLink(video.source,'Página del instructor'):''}</div>
       </div>`;
-  }
-  function showLessonVideo(){
-    const media=get('lesson-media');
-    if(!media)return;
-    const watchButton=media.querySelector('[data-action="lesson-video"]');
-    const video=guideSelection().lesson.phases[phase][3];
-    const player=media.querySelector('iframe');
-    if(player){
-      player.remove();
-      watchButton.textContent=video.start===undefined?'Ver clase':'Ver capítulo';
-      return;
-    }
-    stopPlaying();
-    const url=new URL('https://www.youtube-nocookie.com/embed/'+video.id);
-    url.searchParams.set('playsinline','1');
-    url.searchParams.set('rel','0');
-    url.searchParams.set('hl','es');
-    if(video.start!==undefined)url.searchParams.set('start',video.start);
-    if(video.end!==undefined)url.searchParams.set('end',video.end);
-    watchButton.textContent='Cerrar video';
-    media.insertAdjacentHTML('beforeend',`<iframe class="lesson-player" src="${esc(url.href)}" title="${esc(video.title)} · ${esc(video.teacher)}" allow="encrypted-media; picture-in-picture; fullscreen" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>`);
-    media.querySelector('iframe').focus({preventScroll:true});
   }
   function changeStance(id){
     if(!Object.hasOwn(stanceViews,id))return;
@@ -384,12 +366,13 @@
   const chapterSeconds=5;
   function filmMarkup(selection){
     const reference=SwingPhotos.choose(selection,0);
+    if(!reference.matches)return '';
     return `<div class="guide-film">
-      <div class="guide-film-header"><div><strong>Video de ${selection.club.name}</strong><small id="film-chapter">${phases[phase]} · ${timecode(phase*chapterSeconds)}</small></div>
+      <div class="guide-film-header"><div><strong>Demostración en cinco fases</strong><small id="film-chapter">${phases[phase]} · ${timecode(phase*chapterSeconds)}</small></div>
         <button type="button" class="button primary" data-action="guide-film-play">${icon('play')} Ver video</button></div>
-      <p class="guide-film-context${reference.matches?'':' example-context'}">${reference.example}${reference.matches?'':' · Sigue la postura y la clase del escenario elegido.'}</p>
+      <p class="guide-film-context">${esc(reference.example)}</p>
       <video id="guide-film" class="${reference.mirrored?'mirrored':''}" playsinline controls preload="metadata" src="${reference.film}" aria-label="${reference.example} en cinco fases"></video>
-      <div class="guide-film-footer"><button type="button" class="button outline" data-action="guide-class">Ver clase de esta fase</button></div>
+
     </div>`;
   }
   function mountGuideFilm(){
@@ -397,10 +380,9 @@
     if(!player)return;
     const selection=guideSelection();
     const lesson=selection.lesson;
-    const {matches}=SwingPhotos.choose(selection,0);
     const stamp=second=>'00:00:'+String(second).padStart(2,'0')+'.000';
     const subtitles=lesson.phases.map(([title],i)=>`${stamp(i*chapterSeconds)} --> ${stamp((i+1)*chapterSeconds)}
-${phases[i]} · ${matches?title:'Ejemplo general'}`).join('\n\n');
+${phases[i]} · ${title}`).join('\n\n');
     guideCaptionUrl=URL.createObjectURL(new Blob(['WEBVTT\n\n'+subtitles+'\n'],{type:'text/vtt'}));
     const track=document.createElement('track');
     track.kind='captions';track.label='Español';track.srclang='es';track.src=guideCaptionUrl;track.default=!guideSelection().left;
@@ -671,13 +653,44 @@ ${phases[i]} · ${matches?title:'Ejemplo general'}`).join('\n\n');
     });
   }
 
+  function installDialog(){
+    const platform=new URLSearchParams(location.search).get('instalar');
+    if(standalone()){
+      modal('Green79 instalado','<div class="modal-body"><p>Ya estás usando Green79 desde la pantalla de inicio.</p></div>');
+      return;
+    }
+    modal('Instalar Green79',`<div class="modal-body install-guide">
+      <p>Abre este enlace en el navegador de tu celular. Puedes jugar sin iniciar sesión.</p>
+      ${platform==='iphone'?'':`<button type="button" class="button primary" id="install-now" data-action="install-now" ${installPrompt?'':'hidden'}>${icon('download')} Instalar ahora</button>
+      <div><strong>Android · Chrome</strong><p>Abre el menú ⋮ y toca <b>Agregar a pantalla de inicio</b> o <b>Instalar</b>. Confirma para agregar el ícono de Green79.</p></div>`}
+      ${platform==='android'?'':`<div><strong>iPhone · Safari</strong><p>Toca <b>Compartir</b>, luego <b>Agregar a Inicio</b>. Activa <b>Abrir como app web</b> si aparece y toca <b>Agregar</b>.</p></div>`}
+    </div><div class="modal-actions"><button type="button" class="button outline" data-action="close">Cerrar</button></div>`);
+  }
+  async function installNow(){
+    if(!installPrompt)return;
+    const prompt=installPrompt;
+    installPrompt=null;
+    try{
+      await prompt.prompt();
+      if((await prompt.userChoice).outcome==='accepted')closeDialog();
+      else installDialog();
+    }catch{installDialog();}
+  }
+  window.addEventListener?.('beforeinstallprompt',event=>{
+    if(!shareable)return;
+    event.preventDefault();
+    installPrompt=event;
+    const button=get('install-now');
+    if(button)button.hidden=false;
+  });
+
   let pendingCopy=null, backupBusy=false;
   function backupDialog(){
     pendingCopy=null;
     modal('Copias de seguridad',`<div class="modal-body backup-panel">
-      <p class="soft">Green79 guarda tus rondas, campos y preferencias en la cuenta de Google Drive que autorices.</p>
-      <div class="backup-actions"><button class="button primary" data-action="backup-save">${icon('download')} Guardar copia en Drive</button><button class="button outline" data-action="backup-read">Recuperar de Drive</button><button class="button outline" data-action="backup-prepare">Preparar mi carpeta</button><a id="my-drive-folder" class="button outline" target="_blank" rel="noopener noreferrer" hidden>Abrir mi carpeta Green79</a></div>
-      <div class="backup-actions"><button class="button outline" data-action="backup-download">Descargar copia local</button><button class="button outline" data-action="backup-file">Abrir una copia local</button></div>
+      ${guest?`<p class="soft">Tus datos se guardan en este dispositivo. Comparte una copia con Drive o descárgala y súbela a tu carpeta Green79. Para recuperar, abre el archivo que guardaste.</p>`:`<p class="soft">Green79 guarda tus rondas, campos y preferencias en la cuenta de Google Drive que autorices.</p>
+        <div class="backup-actions"><button class="button primary" data-action="backup-save">${icon('download')} Guardar copia en Drive</button><button class="button outline" data-action="backup-read">Recuperar de Drive</button><button class="button outline" data-action="backup-prepare">Preparar mi carpeta</button><a id="my-drive-folder" class="button outline" target="_blank" rel="noopener noreferrer" hidden>Abrir mi carpeta Green79</a></div>`}
+      <div class="backup-actions">${guest&&navigator.share?'<button type="button" class="button primary" data-action="backup-share">Compartir copia</button>':''}<button class="button outline" data-action="backup-download">Descargar copia</button><button class="button outline" data-action="backup-file">Abrir una copia</button></div>
       <input type="file" id="backup-file" accept=".json,application/json" hidden>
       <div id="backup-status" aria-live="polite"></div></div><div class="modal-actions"><button class="button outline" data-action="close">Cerrar</button></div>`);
   }
@@ -729,12 +742,25 @@ ${phases[i]} · ${matches?title:'Ejemplo general'}`).join('\n\n');
     }catch{backupNotice('No se pudo confirmar la conexión con Drive. Revisa la carpeta o descarga una copia local.');}
     finally{backupBusy=false;buttons.forEach(button=>{button.disabled=false;});}
   }
-  function downloadBackup(){
-    const copy=Green79Database.snapshot(state);
-    const url=URL.createObjectURL(new Blob([JSON.stringify(copy,null,2)],{type:'application/json'}));
+  function backupFile(){
+    return new File([JSON.stringify(Green79Database.snapshot(state),null,2)],'green79-base-de-datos-'+dateKey()+'.json',{type:'application/json'});
+  }
+  function downloadBackup(file=backupFile()){
+    const url=URL.createObjectURL(file);
     const a=document.createElement('a');
-    a.href=url;a.download='green79-base-de-datos-'+dateKey()+'.json';a.click();
+    a.href=url;a.download=file.name;a.click();
     setTimeout(()=>URL.revokeObjectURL(url),1000);
+  }
+  async function shareBackup(){
+    const file=backupFile();
+    try{
+      if(navigator.canShare?.({files:[file]})){
+        await navigator.share({files:[file],title:'Copia de Green79'});
+        return;
+      }
+    }catch(error){if(error.name==='AbortError')return;}
+    downloadBackup(file);
+    backupNotice('Copia descargada. Puedes subirla a Google Drive desde Archivos o Descargas.');
   }
   async function openBackup(file){
     if(!file)return;
@@ -804,7 +830,8 @@ ${phases[i]} · ${matches?title:'Ejemplo general'}`).join('\n\n');
       ${field('Unidad de distancia',`<select name="unit"><option value="m"${selectedAttr(localUnit()==='m')}>Metros</option><option value="yd"${selectedAttr(localUnit()==='yd')}>Yardas</option></select>`)}
       ${field('Lateralidad',`<select name="hand"><option value="right"${selectedAttr(state.prefs.hand==='right')}>Diestro</option><option value="left"${selectedAttr(state.prefs.hand==='left')}>Zurdo</option></select>`)}
       </div><p class="soft">Las rondas se guardan en este navegador. Puedes descargar la tarjeta y el registro de golpes como archivo CSV.</p>
-      <button type="button" class="button outline" data-action="export">${icon('download')} Descargar mis datos</button><button type="button" class="button outline" data-action="backup-open">Copias de seguridad en Drive</button>
+      <button type="button" class="button outline" data-action="export">${icon('download')} Descargar mis datos</button><button type="button" class="button outline" data-action="backup-open">Copias de seguridad</button>
+      ${shareable?'<button type="button" class="button outline" data-action="install-app">Instalar Green79</button>':''}
       </div>${formFooter('Guardar preferencias')}</form>`);
   }
   function bagEditor(id){
@@ -1011,11 +1038,11 @@ ${phases[i]} · ${matches?title:'Ejemplo general'}`).join('\n\n');
     }else if(form.id==='guide-form'){
       const focus=guideChanged||document.activeElement?.id;
       guideChanged='';
-      stopPlaying();sceneId=String(d.get('scene'));guideClub=String(d.get('club'));
-      if(guideClub&&!sceneById(sceneId).options.includes(guideClub)){
-        if(focus==='guide-club')sceneId=practiceScene(guideClub);
-        else guideClub='';
-      }
+      stopPlaying();
+      sceneId=sceneById(String(d.get('scene')))?.id??sceneId;
+      const requestedClub=String(d.get('club'));
+      guideClub=sceneById(sceneId).options.includes(requestedClub)?requestedClub:'';
+
       guideDistance=toMeters(readNum(d,'distance'));phase=0;stanceView='terrain';
       render();if(focus)get(focus)?.focus({preventScroll:true});
       return;
@@ -1097,7 +1124,10 @@ ${phases[i]} · ${matches?title:'Ejemplo general'}`).join('\n\n');
     const a=button.dataset.action;
     if(a==='close'){closeDialog();return;}
     if(a==='prefs'){preferences();return;}
+    if(a==='install-app'){installDialog();return;}
+    if(a==='install-now'){void installNow();return;}
     if(a==='backup-open'){backupDialog();return;}
+    if(a==='backup-share'){void shareBackup();return;}
     if(a==='backup-save'||a==='backup-read'||a==='backup-prepare'){void requestBackup(a==='backup-save'?'save':a==='backup-prepare'?'prepare':'latest');return;}
     if(a==='backup-download'){downloadBackup();return;}
     if(a==='backup-file'){get('backup-file')?.click();return;}
@@ -1188,10 +1218,8 @@ ${phases[i]} · ${matches?title:'Ejemplo general'}`).join('\n\n');
     if(a==='guide-club'){guideClub=v;sceneId=practiceScene(v);phase=0;stanceView='terrain';go('guide');return;}
     if(a==='bag-edit'){bagEditor(v);return;}
     if(a==='stance-view'){changeStance(v);return;}
-    if(a==='lesson-video'){showLessonVideo();return;}
     if(a==='phase'){selectPhase(Number(v));playGuideFilm(true);return;}
     if(a==='guide-film-play'){playGuideFilm();return;}
-    if(a==='guide-class'){showLessonVideo();get('lesson-media')?.scrollIntoView({block:'center',behavior:'instant'});return;}
     if(a==='export'){exportData();return;}
     if(a==='open-round'){
       state.selected=v;shotExpanded=false;persist();go('card');
@@ -1202,7 +1230,8 @@ ${phases[i]} · ${matches?title:'Ejemplo general'}`).join('\n\n');
   if(Object.hasOwn(headings,startupView))view=startupView;
   render();
   if(storageProblem)message('Tu navegador no pudo leer los datos guardados.');
+  if(shareable&&new URLSearchParams(location.search).has('instalar')&&!standalone())installDialog();
   if(!playerScope&&'serviceWorker' in navigator && location.protocol!=='file:'){
-    navigator.serviceWorker.register('./sw.js').catch(()=>{});
+    navigator.serviceWorker.register(guest?'./sw.js?public=1':'./sw.js').catch(()=>{});
   }
 })();

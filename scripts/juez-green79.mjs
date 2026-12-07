@@ -13,7 +13,7 @@ const scripts=await Promise.all([...html.matchAll(/<script defer src="\.\/([^"?]
 const asJSON=value=>JSON.parse(JSON.stringify(value));
 const stateKey='green79-personal-v1';
 
-function browserFixture({route='card',stored=new Map(),enableVideo=false}={}){
+function browserFixture({route='card',stored=new Map(),enableVideo=false,guest=false,install=false}={}){
   const handlers=new Map(), blobs=new Map(), downloads=[], elements=new Map();
   const window={scrollTo(){}};
   const node=()=>({
@@ -46,6 +46,7 @@ function browserFixture({route='card',stored=new Map(),enableVideo=false}={}){
   const doc={
     addEventListener(type,handler){handlers.set(type,handler);},
     getElementById(id){
+      if(id==='green79-local')return guest?{content:'guest'}:null;
       if(id==='guide-film')return enableVideo&&element('main').innerHTML.includes('id="guide-film"')?filmPlayer():null;
       if(['swing-studio','round-form'].includes(id))return null;
       return element(id);
@@ -62,8 +63,8 @@ function browserFixture({route='card',stored=new Map(),enableVideo=false}={}){
     static revokeObjectURL(id){blobs.delete(id);}
   }
   const globals=createContext({
-    window, location:{hash:'#'+route, protocol:'https:',hostname:'green79.example'},
-    navigator:{}, document:doc, Blob, URL:BlobURL, HTMLFormElement:Form,
+    window, location:{hash:'#'+route,search:install?'?instalar=1':'',protocol:'https:',hostname:'green79.example'},
+    navigator:{}, document:doc, Blob, File, URL:BlobURL, URLSearchParams, HTMLFormElement:Form,
     FormData:class {
       constructor(form){this.entries=form.entries;}
       get(key){return this.entries[key]??null;}
@@ -368,9 +369,13 @@ test('Stance y setup: un diagrama por consulta, terreno diferenciado y club comp
   assert.doesNotMatch(b.rendered(),/Driver <span>· Búnker cercano/);
   b.globals.document.activeElement={id:'guide-club'};
   b.submit('guide-form',{club:'driver',scene:'bunker',distance:''});
+  assert.match(b.rendered(),/Sand wedge <span>· Búnker cercano/);
+  const options=b.rendered().match(/<select name="club" id="guide-club">([\s\S]*?)<\/select>/)[1];
+  assert.match(options,/value="sw"|value="w56"/);
+  assert.doesNotMatch(options,/value="driver"/);
+  b.submit('guide-form',{club:'driver',scene:'tee',distance:''});
   assert.match(b.rendered(),/Driver <span>· Salida/);
   assert.match(b.rendered(),/arco nivelado o ligeramente ascendente/);
-  assert.doesNotMatch(b.rendered(),/Arena primero/);
   b.globals.document.activeElement=null;
   b.submit('guide-form',{club:'i7',scene:'fairbunker',distance:''});
   assert.match(b.rendered(),/Hierro 7 <span>· Búnker de fairway/);
@@ -379,7 +384,36 @@ test('Stance y setup: un diagrama por consulta, terreno diferenciado y club comp
   b.submit('guide-form',{club:'m3',scene:'fairway',distance:''});
   b.click('phase','3');
   assert.doesNotMatch(b.element('phase-content').innerHTML,/<img /);
-  assert.match(b.rendered(),/Ejemplo general · Swing con hierro en terreno plano/);
+  assert.doesNotMatch(b.rendered(),/id="guide-film"/);
+});
+
+test('App pública sin cuenta: instalación y copia portable',async()=>{
+  const guest=browserFixture({guest:true,install:true});
+  assert.match(guest.rendered(),/data-action="install-app"/);
+  assert.match(guest.element('dialog').innerHTML,/Android · Chrome/);
+  assert.match(guest.element('dialog').innerHTML,/iPhone · Safari/);
+  guest.click('backup-open');
+  assert.doesNotMatch(guest.element('dialog').innerHTML,/backup-prepare|backup-read/);
+  guest.click('backup-download');
+  const exported=guest.downloads.at(-1);
+  assert.match(exported.name,/^green79-base-de-datos-/);
+  assert.ok(guest.globals.Green79Database.parse(JSON.parse(await exported.blob.text())));
+});
+
+test('Guía: clases del terreno y enlaces directos en las cinco fases',()=>{
+  const b=browserFixture({route:'guide'});
+  for(const [scene,club,id] of [['fairbunker','i8','DYnQ1-pNnYk'],['tree','i5','-xnBjlH01wo'],['up','i7','kL2OFrkCxHw'],['down','pw','kL2OFrkCxHw']]){
+    b.submit('guide-form',{club,scene,distance:''});
+    assert.doesNotMatch(b.rendered(),/id="guide-film"|<iframe/);
+    assert.match(b.rendered(),new RegExp(id));
+    for(let phase=0;phase<5;phase++){
+      b.click('phase',String(phase));
+      const detail=b.element('phase-content').innerHTML;
+      assert.match(detail,new RegExp('youtube[.]com/watch[?]v='+id));
+      assert.match(detail,/gl=CO/);
+      assert.doesNotMatch(detail,/<iframe/);
+    }
+  }
 });
 
 test('Postura en pendientes: posición de la bola, apoyo e ilustración coherentes',()=>{

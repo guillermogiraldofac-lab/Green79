@@ -27,7 +27,20 @@ const tested=await import('data:text/javascript;base64,'+Buffer.from(build).toSt
 const origin='https://green79.example/';
 const preview=await tested.default.fetch(new Request(origin));
 if(shared){
-  assert.match(await preview.text(),/Iniciar sesión para jugar/);
+  const guest=await preview.text();
+  assert.match(guest,/<meta id="green79-local" content="guest">/);
+  assert.match(guest,/id="main"/);
+  assert.doesNotMatch(guest,/green79-player|Iniciar sesión para jugar/);
+  const offline=await tested.default.fetch(new Request(origin+'offline.html',{
+    headers:{'oai-authenticated-user-id':'juez-A'}
+  }));
+  const offlineMarkup=await offline.text();
+  assert.match(offlineMarkup,/id="green79-local"/);
+  assert.doesNotMatch(offlineMarkup,/green79-player/);
+  const guestDrive=await tested.default.fetch(new Request(origin+'api/drive/latest',{method:'POST',headers:{
+    origin:'https://green79.example','Content-Type':'application/json'
+  },body:'{}'}));
+  assert.equal(guestDrive.status,401);
   const profile=async id=>{
     const response=await tested.default.fetch(new Request(origin,{headers:{'oai-authenticated-user-id':id}}));
     const markup=await response.text();
