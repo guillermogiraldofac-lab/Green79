@@ -1,5 +1,5 @@
-const cacheName = 'green79-app-v8';
-const shell = ['./', './index.html', './styles.css?v=8', './golf.js', './lessons.js?v=8', './handicap.js?v=8', './database.js', './swing-graphics.js?v=8', './swing-metrics.js', './swing-photos.js', './swing-studio.js?v=8', './app.js?v=8', './app.webmanifest', './assets/hero.jpg', './assets/stance-front.jpg', './assets/stance-profile.jpg', './assets/icon.png', './assets/green79-logo.svg', './assets/icon-192.png'];
+const cacheName = 'green79-app-v9';
+const shell = ['./', './index.html', './styles.css?v=9', './golf.js', './lessons.js?v=9', './handicap.js?v=9', './database.js', './swing-graphics.js?v=9', './swing-metrics.js', './swing-photos.js?v=9', './swing-studio.js?v=9', './app.js?v=9', './app.webmanifest', './assets/hero.jpg', './assets/icon.png', './assets/green79-logo.svg', './assets/icon-192.png'];
 shell.push(...['driver','iron','putt','sand'].flatMap(p=>Array.from({length:5},(_,i)=>'./assets/swing-'+p+'-'+(i+1)+'.jpg')));
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(cacheName).then(cache=>cache.addAll(shell)).then(()=>self.skipWaiting()));
@@ -9,7 +9,7 @@ self.addEventListener('activate', event => {
 });
 self.addEventListener('fetch', event => {
   const url = new URL(event.request.url);
-  if (event.request.method!=='GET' || url.origin!==self.location.origin || !url.pathname.startsWith(new URL(self.registration.scope).pathname)) return;
+  if (event.request.method!=='GET' || event.request.headers.has('Range') || url.origin!==self.location.origin || !url.pathname.startsWith(new URL(self.registration.scope).pathname)) return;
   if (event.request.mode==='navigate') {
     event.respondWith(fetch(event.request).catch(()=>caches.match('./index.html')));
   } else if (shell.slice(1).some(asset=>new URL(asset,self.registration.scope).pathname===url.pathname)) {

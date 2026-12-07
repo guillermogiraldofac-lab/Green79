@@ -173,3 +173,57 @@ dialog{border:1px solid var(--line);border-radius:17px;background:white;color:va
 #backup-status .context-note{margin-bottom:6px;}
 #backup-status .voice-preview p{margin:5px 0;}
 #backup-status .voice-preview .button{margin-top:7px;}
+
+/* Video chapters, stance supports and quick club entry */
+.app-wordmark{display:flex;align-items:center;gap:7px;margin-bottom:6px;color:var(--green-dark);font-size:1rem;font-weight:820;letter-spacing:-.035em;}
+.app-wordmark img{width:26px;height:26px;border-radius:7px;}
+.app-wordmark strong{color:#3b6d38;}
+.guide-workbench{grid-template-columns:minmax(0,1.18fr) minmax(0,1fr);}
+.guide-film{margin:12px 0;background:#f4f7f1;border:1px solid #d9e5d5;border-radius:13px;overflow:hidden;}
+.guide-film-header,.guide-film-footer{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px;}
+.guide-film-header strong,.guide-film-header small{display:block;}
+.guide-film-header small,.guide-film-footer>span{color:var(--muted);font-size:.81rem;}
+.guide-film .button{min-height:42px;flex-shrink:0;padding-inline:10px;}
+.guide-film-footer .button{font-size:.8rem;}
+.guide-film video,.studio-reference-film video{display:block;width:100%;aspect-ratio:16/10;background:#17382c;object-fit:contain;color:#fff;}
+.guide-film video.mirrored,.studio-reference-film video.mirrored{transform:scaleX(-1);}
+.guide-film video.mirrored::-webkit-media-controls,.studio-reference-film video.mirrored::-webkit-media-controls{transform:scaleX(-1);}
+.technique-section .phase-track{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;}
+.technique-section .phase-track button{min-height:44px;font-size:.85rem;}
+.technique-section .phase-track button.picked{border-color:#6f995d;background:#dcefd6;}
+.stance-section .stance-tabs{grid-template-columns:repeat(2,minmax(0,1fr));}
+.stance-section .stance-tabs .seg{min-height:44px;}
+.guide-shortcuts{display:flex;flex-wrap:wrap;gap:7px;margin-top:12px;}
+.guide-shortcuts .button{width:auto;margin:0;flex:1 1 auto;min-height:44px;font-size:.84rem;}
+#stance-title{scroll-margin-top:14px;}
+.stance-support-note{margin:10px 0 12px;padding:11px;background:#edf4db;border-left:3px solid #719855;border-radius:8px;color:#264832;}
+.stance-support-note p{margin:4px 0 0;font-size:.9rem;}
+.svg-support{font:750 16px system-ui,sans-serif;fill:#325636;}
+.setup-checks .setup-weight{grid-column:1/-1;background:#edf4db;}
+.studio-phase-cue{margin:6px 0;color:var(--green-dark);font-size:.84rem;font-weight:720;}
+.studio-reference-film{margin-top:7px;border:1px solid #d9e5d5;border-radius:9px;overflow:hidden;}
+.studio-reference-film summary{padding:10px;font-size:.84rem;color:var(--green-dark);cursor:pointer;background:#f4f7f1;}
+.club-sequence{padding:12px;margin-top:16px;background:#f2f7ed;border:1px solid #dfebd9;border-radius:11px;}
+.club-sequence-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px;}
+.club-sequence-head h3{font-size:1rem;}
+.club-sequence-head p{color:var(--muted);font-size:.8rem;margin-top:2px;}
+.club-sequence-head .button{min-height:34px;font-size:.77rem;}
+.club-sequence-list{list-style:none;display:flex;flex-wrap:wrap;gap:6px;padding:0;margin:0 0 9px;}
+.recorded-club{display:flex;flex-direction:column;gap:1px;align-items:flex-start;padding:5px 8px;min-height:42px;color:var(--green-dark);background:#fff;border:1px solid #dce7db;border-radius:8px;}
+.recorded-club span{font-size:.73rem;color:var(--muted);}
+.recorded-club strong{font-size:.83rem;}
+.quick-shot-form{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:7px;}
+.quick-shot-form .button{min-height:44px;white-space:nowrap;}
+@media(max-width:810px){
+  .guide-workbench{grid-template-columns:minmax(0,1fr);}
+}
+@media(max-width:490px){
+  .guide-film-header,.guide-film-footer{gap:6px;padding:8px;}
+  .guide-film .button{padding-inline:8px;}
+  .guide-form{gap:8px;}
+  .guide-shortcuts .button{padding-inline:8px;}
+  .guide-form select,.quick-shot-form select{font-size:1rem;}
+}
+.stance-example{margin-top:10px;color:var(--muted);font-size:.86rem;line-height:1.5;}
+.stance-example strong{display:block;color:var(--green-dark);}
+.studio-class{display:inline-block;margin-top:8px;font-size:.82rem;color:var(--green-dark);}

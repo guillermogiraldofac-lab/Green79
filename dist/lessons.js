@@ -25,6 +25,7 @@
     bounce: ['2oma553pNJo', 'Titleist', 'Cómo usar la suela del wedge'],
     bunker: ['4hHgAtBDiZo', 'Joanna Coe · Titleist', 'Distancia y técnica en arena'],
     bunkerEs: ['ijpIPOm_qQI', 'Óscar Garzón · Clases de Golf Español', 'Salida de búnker en español'],
+    slope: ['kL2OFrkCxHw', 'Sharon Fletcher · PGA of America', 'Ajustes de postura en pendientes'],
     puttSetup: ['0ofAp2uO8yU', 'Brad Faxon · Titleist', 'Postura y alineación del putt'],
     puttSpeed: ['PckDowDswJU', 'Brad Faxon · Titleist', 'Lectura y velocidad del putt largo']
   };
@@ -53,15 +54,15 @@
     ],
     m3: [
       ['Bola adelantada y lie limpio','En calle, coloca la bola un poco por delante del centro. Usa una base amplia y elige una zona con césped limpio bajo la bola.','La distancia a la bola te permite estirar los brazos con comodidad.',ref('wood3',74,148,'Colocación para madera 3')],
-      ['Radio amplio, ritmo continuo','Deja que torso y brazos se muevan juntos al iniciar la subida. Haz un giro cómodo con una transición gradual.','Ensaya una subida controlada que puedas repetir sin perder la altura del cuerpo.',takeaway],
+      ['Radio amplio, ritmo continuo','Deja que torso y brazos se muevan juntos al iniciar la subida. Haz un giro cómodo con una transición gradual.','Ensaya una subida controlada que puedas repetir sin perder la altura del cuerpo.',ref('wood3',74,148,'Preparación y movimiento con madera 3')],
       ['Contacto raso desde el suelo','Busca primero la bola y luego un roce ligero con el césped. Deja que el loft de la cara produzca la altura.','Una marca superficial cerca de la bola es una mejor señal que una chuleta profunda.',ref('wood3',148,312,'Clave para el contacto')],
       ['Extensión tras el golpe','Deja que el palo siga bajo durante los primeros instantes de salida y completa el giro de pecho.','El agarre se aleja del cuerpo tras el contacto y acabas estable sobre el pie delantero.',ref('wood3',422,undefined,'Ejercicio de contacto')]
     ],
     m5: [
       ['Base amplia con bola algo adelantada','Coloca la bola ligeramente por delante del centro. Ajusta la distancia al palo y usa un lie que permita barrer el césped.','Compara tu vuelo real con la madera 3 desde la misma superficie.',ref('wood5')],
-      ['Subida fluida al ancho del arco','Gira el tronco y conserva la longitud cómoda del brazo delantero, con rodillas suaves.','La presión cambia hacia el lado trasero sin que todo el torso se desplace.',takeaway],
+      ['Subida fluida al ancho del arco','Gira el tronco y conserva la longitud cómoda del brazo delantero, con rodillas suaves.','La presión cambia hacia el lado trasero sin que todo el torso se desplace.',ref('wood5')],
       ['Rozar el césped','Busca un contacto nivelado o ligeramente descendente. Empieza con swings cortos si golpeas con el borde inferior de la cara.','La cabeza roza el suelo cerca de donde estaba la bola. Aumenta la amplitud cuando repitas el contacto.',ref('wood5')],
-      ['Salir largo y en balance','Deja viajar las manos hacia adelante después del contacto. Termina con el pecho y las caderas orientados al objetivo.','Compara el vuelo y la dispersión de varios golpes desde calle.',balancedFinish]
+      ['Salir largo y en balance','Deja viajar las manos hacia adelante después del contacto. Termina con el pecho y las caderas orientados al objetivo.','Compara el vuelo y la dispersión de varios golpes desde calle.',ref('wood5')]
     ],
     i5: [
       ['Base estable y bola un poco adelantada','Desde césped limpio, lleva la bola algo hacia el pie delantero respecto a un hierro 7. Colócate a la distancia que pide el palo largo.','Las manos cuelgan bajo los hombros y la cara apunta a una zona amplia.',preparation],
@@ -203,11 +204,24 @@
   const transitionByClub=Object.fromEntries(transition.map(([club,...phase])=>[club,phase]));
   function forShot(club,scene,compatible){
     const lesson=baseShot(club,scene,compatible);
-    let third=[...transitionByClub[club.id],club.id==='putter'?ref('puttSpeed',124,146):club.group==='Wedges'?ref('pitch'):strike];
+    const wood=club.id==='m3'?ref('wood3',148,312,'Bajada y contacto con madera 3'):club.id==='m5'?ref('wood5'):null;
+    let third=[...transitionByClub[club.id],wood??(club.id==='putter'?ref('puttSpeed',124,146):club.group==='Wedges'?ref('pitch'):strike)];
     if(compatible&&scene==='bunker')third=['Entrada hacia la arena','Mantén apoyo estable hacia el pie delantero y deja que el palo baje detrás de la bola sin frenar el giro.','Identifica el punto de entrada antes de ejecutar y compáralo a cámara lenta.',ref('bunker',59,92,'Ejercicio de arena')];
     if(compatible&&scene==='fringe'&&club.id!=='putter')third=['Volver con un recorrido corto','Conserva un apoyo ligeramente delantero y acompaña el palo con pecho y brazos.','Mira si el recorrido se mantiene corto y continuo hasta la bola.',rhythm];
     if(compatible&&scene==='tree')third=['Vuelve sin aumentar la amplitud','Mantén la base estable y usa un giro corto que conserve el vuelo bajo.','Comprueba que puedes hacer el mismo recorrido en una repetición de práctica.',strike];
-    const [first,second,impactPhase,last]=lesson.phases;
+    let [first,second,impactPhase,last]=lesson.phases;
+    if(compatible&&['up','down'].includes(scene)){
+      const up=scene==='up', reference=ref('slope');
+      const foot=up?'trasero':'delantero', ball=up?'adelantada':'atrasada';
+      const direction=up?'subida':'bajada';
+      first=['Hombros en paralelo al terreno',
+        'Busca algo más de apoyo sobre el pie '+foot+', el que queda más bajo. Coloca la bola algo '+ball+' y alinea los hombros con la pendiente.',
+        'Comprueba que el tronco y las rodillas se acomodan al terreno y puedes mantener el equilibrio.',reference];
+      second=['Subida de amplitud controlada','Gira con una amplitud que puedas repetir sin perder estabilidad. Conserva la inclinación de partida.','Observa si mantienes los pies firmes durante la subida.',second[3]];
+      third=['Bajada que sigue la ladera','Deja que el palo vuelva con ritmo suave y recorra la '+direction+' del terreno. Mantén la inclinación que preparaste.','Comprueba con un swing de ensayo dónde roza el palo el césped.',reference];
+      impactPhase=['Contacto que acompaña la pendiente',up?'Busca contactar la bola y deja que el palo suba con el terreno. La bola puede salir más alta.':'Busca contactar la bola y deja que el palo siga la ladera. La bola puede salir más baja.', 'Ubica el roce después de la bola al ensayar y ajusta según el terreno.',reference];
+      last=['Final estable en la ladera','Completa un giro cómodo y acorta el final si la inclinación dificulta mantener la postura.','Sostén el equilibrio al terminar.',last[3]];
+    }
     const aligned=compatible&&scene==='bunker'?'Alinea la cara a la salida prevista y deja una base ligeramente abierta si el lie lo permite.':'Apunta la cara a la línea de salida elegida; comprueba la relación entre pies y objetivo.';
     return {...lesson,phases:[first,second,third,impactPhase,last],setup:{grip:gripNotes[club.id],alignment:aligned}};
   }

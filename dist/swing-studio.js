@@ -75,6 +75,7 @@
   }
   function create(config){
     const marks=Array(swingPhases.length).fill(null), poses=Array(swingPhases.length).fill(null);
+    let referenceKey;
     let section,player,clip=null,previewUrl=null,stream=null,recording=null,requestId=0,analysisId=0,busy=false;
     let angle='face',direction='auto',overlay=true,playhead=0,recordedDuration=null;
     const query=s=>section?.querySelector(s);
@@ -99,7 +100,7 @@
       section=null;player=null;
     }
     function mount(root){
-      section=root;
+      section=root;referenceKey=null;
       if(!root)return;
       player=query('video');
       root.addEventListener('click',click);
@@ -265,7 +266,24 @@
       query('[data-studio="record"]').textContent=capturing?'Detener grabación':'Grabar swing';
       query('[data-studio="upload"]').disabled=capturing;
       if(!visible)return;
-      query('.studio-reference').innerHTML=config.reference(nowPhase()).stage;
+      const referenceIndex=nowPhase();
+      if(referenceIndex!==referenceKey){
+        referenceKey=referenceIndex;
+        const visual=query('.studio-reference');
+        visual.innerHTML=config.reference(referenceIndex).stage;
+        const details=visual.querySelector('.studio-reference-film');
+        details.addEventListener('toggle',()=>{
+          const sample=details.querySelector('video');
+          if(!details.open){sample.pause();return;}
+          if(sample.getAttribute('src'))return;
+          const first=Number(sample.dataset.start),end=first+5;
+          sample.addEventListener('loadedmetadata',()=>{sample.currentTime=first;},{once:true});
+          sample.addEventListener('timeupdate',()=>{
+            if(!sample.seeking&&sample.currentTime>=end){sample.pause();sample.currentTime=end-.06;}
+          });
+          sample.src=sample.dataset.src;
+        });
+      }
       query('.studio-range').disabled=!canSeek;
       query('[data-studio="back"]').disabled=!canSeek;
       query('[data-studio="forward"]').disabled=!canSeek;

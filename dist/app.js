@@ -43,7 +43,7 @@
     return empty();
   }
   let state=readState();
-  let view='card', sceneId='fairway', guideClub='', phase=0, playing=false, guideDistance=null, shotExpanded=false, recognition=null, voiceReview=null, toastTimer, toastUndo, phaseTimer;
+  let view='card', sceneId='fairway', guideClub='', phase=0, guideDistance=null, shotExpanded=false, recognition=null, voiceReview=null, toastTimer, toastUndo;
   const nav=[['card','grid','Tarjeta'],['guide','target','Asistente de golpe'],['bag','bag','Mi bolsa'],['progress','chart','Progreso'],['handicap','flag','Campos y hándicap']];
   const headings={card:'Tarjeta de juego',guide:'Asistente de golpe',bag:'Mi bolsa',progress:'Mi progreso',handicap:'Campos y hándicap'};
   const subtitles={card:'Registra tu ronda y sigue tu juego hoyo a hoyo.',guide:'Elige el escenario para ver qué jugar y cómo colocarte.',bag:'Consulta tus palos y calibra tus distancias de vuelo.',progress:'Consulta tus rondas y los patrones de tus golpes.',handicap:'Estima tu índice y guarda las tarjetas de los campos que juegas.'};
@@ -115,11 +115,12 @@
   }
   function render(){
     swingStudio.beforeRender();
+    if(guideCaptionUrl){URL.revokeObjectURL(guideCaptionUrl);guideCaptionUrl=null;}
     renderNav();
-    const top=`<header class="top"><div class="title-block"><div class="mobile-brand"><img src="./assets/green79-logo.svg" alt=""> Green<strong>79</strong></div><h1>${headings[view]}</h1><p>${subtitles[view]}</p></div>
+    const top=`<header class="top"><div class="title-block"><div class="app-wordmark"><img src="./assets/green79-logo.svg" alt=""><span>Green<strong>79</strong></span></div><h1>${headings[view]}</h1><p>${subtitles[view]}</p></div>
       <div class="top-controls">${view==='card'?`<button class="button outline new-round" data-action="new-round">${icon('plus')} Nueva ronda</button>`:''}<button class="button icon-button profile" data-action="prefs" aria-label="Preferencias" title="Preferencias">${icon('settings')}</button></div></header>`;
     main.innerHTML=`<div class="content">${top}${({card:cardPage,guide:guidePage,bag:bagPage,progress:progressPage,handicap:handicapPage}[view])()}</div>`;
-    if(view==='guide')swingStudio.mount(get('swing-studio'));
+    if(view==='guide'){swingStudio.mount(get('swing-studio'));mountGuideFilm();}
   }
   function stat(value,label,hint=''){
     return `<div class="stat"><span class="stat-value">${value}</span><span class="stat-label">${label}</span>${hint?`<small>${hint}</small>`:''}</div>`;
@@ -150,8 +151,9 @@
           <div><span class="metric-label">Fairway de salida</span>${h.par===3?'<span class="pill muted-pill">No aplica en par 3</span>':`<div class="segmented">${choice('fir','yes','Sí',h.fir,locked)}${choice('fir','other','No',h.fir,locked)}<button data-action="hole-details" class="seg extra" aria-label="Dirección del fallo de calle"${disabled(locked)}>${icon('down')}</button></div>`}</div>
           <div><span class="metric-label">Green en regulación</span><div class="segmented">${choice('gir','yes','Sí',h.gir,locked)}${choice('gir','no','No',h.gir,locked)}</div></div>
         </div>
+        ${clubSequence(h,locked)}
         <div class="save-row">${locked?`<span class="readonly-label">${icon('check')} Ronda finalizada</span>`:`<button class="button voice-button mobile-dictate" data-action="voice" data-kind="score" aria-label="Dictar este hoyo">${icon('mic')} Dictar</button><button class="button primary" data-action="save-hole">${icon('check')} ${h.num===total?'Guardar hoyo':'Guardar y avanzar'}</button>`}</div>
-        <button class="detail-toggle" data-action="toggle-shots" aria-expanded="${shotExpanded}">${icon('layers')} <span>Golpe a golpe</span><span class="count">${h.shots.length}</span>${icon(shotExpanded?'close':'down')}</button>
+        <button class="detail-toggle" data-action="toggle-shots" aria-expanded="${shotExpanded}">${icon('layers')} <span>Detalles de los golpes</span><span class="count">${h.shots.length}</span>${icon(shotExpanded?'close':'down')}</button>
         ${shotExpanded?shotList(h,locked):''}
       </section>
       <div class="side-stack">
@@ -187,6 +189,34 @@
     return `<div class="mini-stance" aria-hidden="true">
       <div class="mini-lines"></div><div class="mini-axis"></div><div class="mini-foot mf1"></div><div class="mini-foot mf2"></div><div class="mini-line"></div><div class="mini-ball"></div><span>POSICIÓN DE LA BOLA</span></div>`;
   }
+
+  const shotName=index=>index===0?'Salida':'Golpe '+(index+1);
+  function shotCoverage(h){
+    if(h.strokes===null)return h.shots.length?h.shots.length+' golpes registrados':'';
+    const pending=h.strokes-h.penalties-h.shots.length;
+    if(pending>0)return 'Faltan '+pending+' '+(pending===1?'palo':'palos')+' por anotar';
+    if(pending<0)return 'Hay más palos anotados que golpes ejecutados';
+    return h.shots.length?'Secuencia completa':'';
+  }
+  function updateClubStatus(){
+    const target=get('club-coverage');
+    if(target)target.textContent=shotCoverage(activeHole());
+  }
+  function clubSequence(h,locked){
+    const grouped=['Maderas','Hierros','Wedges','Putter'].map(group=>`<optgroup label="${group}">${clubs.filter(c=>c.group===group).map(c=>`<option value="${c.id}">${c.name}</option>`).join('')}</optgroup>`).join('');
+    return `<section class="club-sequence" aria-labelledby="club-sequence-title">
+      <div class="club-sequence-head"><div><h3 id="club-sequence-title">Palo de cada golpe</h3><p id="club-coverage" role="status">${esc(shotCoverage(h))}</p></div>${!locked&&h.shots.length?'<button type="button" class="button outline" data-action="use-shot-count">Usar total registrado</button>':''}</div>
+      ${h.shots.length?`<ol class="club-sequence-list">${h.shots.map((shot,index)=>{
+        const club=clubById(shot.club);
+        const readable=shot.lie==='green'?'Putt · golpe '+(index+1):shotName(index);
+        const content=`<span>${esc(readable)}</span><strong>${esc(club?.name??'Palo')}</strong>`;
+        return `<li>${locked?`<span class="recorded-club">${content}</span>`:`<button type="button" class="recorded-club" data-action="edit-shot" data-value="${esc(shot.id)}" aria-label="Editar ${esc(readable)} con ${esc(club?.name??'palo')}">${content}</button>`}</li>`;
+      }).join('')}</ol>`:''}
+      ${locked?(!h.shots.length?'<p class="soft">Sin palos registrados para este hoyo.</p>':''):`<form id="quick-shot-form" class="quick-shot-form">
+        ${field(h.shots.length?'Palo del golpe '+(h.shots.length+1):'Palo de salida',`<select name="club" id="quick-shot-club" required><option value="">Selecciona un palo</option>${grouped}</select>`)}
+        <button class="button primary" type="submit">${icon('plus')} Añadir palo</button></form>`}
+      </section>`;
+  }
   function shotList(h,locked){
     return `<div class="shots">${h.shots.length?`<ol>${h.shots.map((s,i)=>`<li><span class="shot-order">${pad(i+1)}</span><div><strong>${esc(clubById(s.club)?.name??'Palo')}</strong><small>${[sceneById(s.lie)?.name,s.carry!==null&&s.carry!==undefined?'Vuelo '+displayDistance(s.carry):null,s.total!==null&&s.total!==undefined?'Total '+displayDistance(s.total):null,results[s.result]].filter(Boolean).map(esc).join(' · ')}</small></div>${locked?'':`<button class="icon-button" data-action="edit-shot" data-value="${esc(s.id)}" aria-label="Editar golpe ${i+1}">${icon('edit')}</button>`}</li>`).join('')}</ol>`:'<p class="soft">Anota los golpes que quieras analizar.</p>'}
       ${locked?'':`<div class="shot-actions"><button class="button outline" data-action="add-shot">${icon('plus')} Añadir golpe</button><button class="button outline" data-action="voice" data-kind="shot">${icon('mic')} Dictar golpe</button></div>`}</div>`;
@@ -205,9 +235,11 @@
   }
   const {swingPhases:phases,phaseTerms}=SwingLessons;
   const swingStudio=SwingStudio.create({phase:()=>phase,selectPhase,reference:index=>SwingPhotos.choose(guideSelection(),index)});
-  const stanceViews={feet:'Pies y bola',front:'Frontal',profile:'Perfil'};
+  const stanceViews={feet:'Pies y bola',front:'Foto y postura'};
   let stanceView='feet';
 
+  const practiceScene=id=>id==='driver'?'tee':id==='putter'?'green':id==='sw'?'bunker':'fairway';
+  let guideChanged='';
   function guideSelection(){
     const scene=sceneById(sceneId), recommended=suggestion(scene);
     const club=clubById(guideClub || recommended?.club.id || scene.options[0]);
@@ -226,7 +258,7 @@
       ${field('Distancia de vuelo ('+localUnit()+')',numberField('distance',inputDistance(guideDistance),1,650,'.1',false,'Opcional'))}
       ${field('Palo para la guía',`<select name="club" id="guide-club">${optionList(Object.fromEntries(clubs.map(x=>[x.id,x.name])),guideClub,'Selección automática')}</select>`)}
       <button class="button primary" type="submit">Consultar golpe</button>
-      </form><button type="button" class="button primary studio-jump" data-action="studio-jump">Comparar con mi video</button></div>
+      </form><div class="guide-shortcuts"><button type="button" class="button primary studio-jump" data-action="studio-jump">Comparar con mi video</button><button type="button" class="button outline stance-jump" data-action="stance-jump">Ver apoyo y postura</button></div></div>
       <div class="guide-scenario card">
         <span class="club-token">${club.short}</span>
         <div><h2>${club.name} <span>· ${lesson.type}</span></h2><p>${scene.tip}</p>
@@ -234,22 +266,24 @@
         ${recommended?`<p class="guide-qualifier">Vuelo de referencia de ${recommended.club.name} · ${displayDistance(recommended.distance)}.</p>`:guideDistance!==null&&!['green','bunker','fringe'].includes(scene.id)?'<p class="guide-qualifier">Añade tu distancia en Mi bolsa o registra tres vuelos con swing completo para comparar por distancia.</p>':''}</div>
       </div>
       <div class="guide-workbench">
-        <section class="card stance-section" aria-labelledby="stance-title">
-          <div class="section-top"><span class="vignette">${icon('layers')}</span><div><h2 id="stance-title">Postura ilustrada</h2><p>Base, alineación y posición de la bola</p></div>
-          <button class="button outline stance-hand" data-action="prefs" aria-label="Cambiar lateralidad, actual ${left?'zurdo':'diestro'}">${left?'Zurdo':'Diestro'}</button></div>
-          <div class="stance-tabs" role="group" aria-label="Vistas de postura">${Object.entries(stanceViews).map(([id,name])=>`<button class="seg" data-action="stance-view" data-value="${id}" aria-pressed="${id===stanceView}">${name}</button>`).join('')}</div>
-          <div id="stance-view">${stanceMarkup(selection)}</div>
-        </section>
         <section class="card technique-section" aria-labelledby="technique-title">
           <div class="section-top"><span class="vignette lime">${icon('activity')}</span><div><h2 id="technique-title">Análisis del swing</h2><p>Cinco fases · ${club.name}</p></div></div>
           <div class="phase-track" role="group" aria-label="Fases del swing">${phases.map((p,i)=>`<button data-action="phase" data-value="${i}" class="${phase===i?'picked':''}" aria-pressed="${phase===i}">${p}</button>`).join('')}</div>
+          ${filmMarkup(selection)}
           <div id="phase-content">${phaseMarkup(selection)}</div>
-          <button data-action="play" class="button outline play-button">${icon(playing?'close':'play')} ${playing?'Detener secuencia':'Reproducir secuencia fotográfica'}</button>
+        </section>
+        <section class="card stance-section" aria-labelledby="stance-title">
+          <div class="section-top"><span class="vignette">${icon('layers')}</span><div><h2 id="stance-title">Postura ilustrada</h2><p>Base, bola y apoyo en los pies</p></div>
+          <button class="button outline stance-hand" data-action="prefs" aria-label="Cambiar lateralidad, actual ${left?'zurdo':'diestro'}">${left?'Zurdo':'Diestro'}</button></div>
+          <div class="stance-tabs" role="group" aria-label="Vistas de postura">${Object.entries(stanceViews).map(([id,name])=>`<button class="seg" data-action="stance-view" data-value="${id}" aria-pressed="${id===stanceView}">${name}</button>`).join('')}</div>
+          <div id="stance-view">${stanceMarkup(selection)}</div>
         </section>
       </div>
       ${SwingStudio.markup()}
       ${lesson.extra?`<div class="card extra-lesson"><div><h2>Otra clase para este golpe</h2><p>${esc(lesson.extra.title)} · ${esc(lesson.extra.teacher)}</p></div>${videoLink(lesson.extra)}</div>`:''}
       <details class="card sources"><summary>Fuentes de técnica y postura</summary><ul>
+      <li><a href="https://www.facebook.com/share/p/1F2myK6JwV/" target="_blank" rel="noopener noreferrer">Fore The Laughs · Ejercicio para ajustar la anchura con el pie trasero</a></li>
+      <li>David Vanegas · <cite>Biblia del Golf – Diestros</cite>, p. 2. Apoyo en laderas, postura en arena y golpes de aproximación.</li>
       <li><a href="https://www.titleist.com/videos/instruction/long-game-core-concepts" target="_blank" rel="noopener">Cameron McCormick · Juego largo y posición de la bola</a></li>
       <li><a href="https://www.titleist.com/videos/instruction/indoor-training-ball-position" target="_blank" rel="noopener">Justin Parsons · Postura y posición de la bola</a></li>
       <li><a href="https://www.titleist.com/videos/instruction/indoor-training-impact" target="_blank" rel="noopener">Justin Parsons · Impacto y extensión</a></li>
@@ -257,23 +291,24 @@
       <li><a href="https://www.titleist.com/videos/instruction/bunker-technique-for-different-sand-conditions" target="_blank" rel="noopener">Joanna Coe · Arena blanda y firme</a></li>
       <li><a href="https://www.pga.com/story/all-you-need-to-know-to-handle-uphill-and-downhill-lies-on-the-golf-course" target="_blank" rel="noopener">PGA of America · Pendientes</a></li>
       <li><a href="https://www.pga.com/story/balance-is-key-when-hitting-from-uneven-lies" target="_blank" rel="noopener">PGA of America · Equilibrio en laderas</a></li>
+      <li><a href="https://www.titleist.com/videos/instruction/pro-bunker-technique" target="_blank" rel="noopener">Titleist · Apoyo delantero en búnker cercano</a></li>
       <li><a href="https://www.pga.com/story/how-to-find-your-way-out-of-fairway-bunkers" target="_blank" rel="noopener">PGA of America · Búnker de fairway</a></li>
       <li><a href="https://www.pga.com/story/step-by-step-guide-chipping-off-the-putting-green" target="_blank" rel="noopener">PGA of America · Chip desde el borde del green</a></li></ul></details>`;
   }
 
-  function stanceMarkup({stance,left,club}){
-    if(stanceView==='feet'){
-      return `<div class="stance-art">${SwingGraphics.feet(stance,left)}</div>
-        <dl class="stance-cues"><div><dt>Bola</dt><dd>${stance.position}</dd></div><div><dt>Base</dt><dd>${stance.width[0].toUpperCase()+stance.width.slice(1)}${stance.open?' y algo abierta':''}</dd></div></dl>`;
-    }
-    const front=stanceView==='front';
-    const pins=front?[[50,26,'Hombros sueltos'],[58,65,'Rodillas suaves'],[50,93,'Bola cerca del centro']]:[[33,37,'Inclinación desde la cadera'],[44,45,'Brazos sueltos'],[40,62,'Flexión ligera de rodillas']];
-    return `<figure class="stance-photo">
-      <div class="photo-frame"><img class="${left?'mirrored':''}" src="./assets/stance-${stanceView}.jpg" width="960" height="640" alt="${front?'Vista frontal de un golfista en preparación con un hierro.':'Vista de perfil de un golfista con las caderas flexionadas y los brazos colgando.'}">
-      ${pins.map(([x,y],i)=>`<span class="photo-pin" aria-hidden="true" style="--pin-x:${left?100-x:x}%;--pin-y:${y}%">${i+1}</span>`).join('')}</div>
-      <ol>${pins.map(([, ,label])=>`<li>${label}</li>`).join('')}</ol>
-      <figcaption>Referencia con hierro en terreno plano. La vista Pies y bola muestra los ajustes para ${club.name}.</figcaption>
-    </figure>`;
+  function stanceMarkup(selection){
+    const {stance,left,club}=selection;
+    const picture=SwingPhotos.choose(selection,0).picture;
+    const feet=`<div class="stance-art">${SwingGraphics.feet(stance,left)}</div>`;
+    const slope=stance.slope?`<div class="stance-art">${SwingGraphics.slope(stance,left)}</div>`:'';
+    const illustration=stanceView==='feet'?feet:stance.slope?slope:picture;
+    const referenceExercise=!stance.slope&&['tee','fairway'].includes(selection.scene.id)&&club.id!=='putter'?'<p class="stance-example"><strong>Ensayo de colocación</strong> Usa el pie delantero como referencia y abre o cierra la base moviendo el trasero. Empieza con una base estrecha para el wedge y más amplia para el driver.</p>':'';
+    const slopeHint=stance.slope==='up'?'La bola suele salir más alta. Si te falta distancia, considera un palo con menos loft.':
+      stance.slope==='down'?'La bola suele salir más baja. Si necesitas altura, elige más loft y deja que el palo siga la bajada.':'';
+    return `${illustration}
+      <dl class="stance-cues"><div><dt>Bola</dt><dd>${stance.position}</dd></div><div><dt>Base</dt><dd>${stance.width[0].toUpperCase()+stance.width.slice(1)}${stance.open?' y algo abierta':''}</dd></div></dl>
+      <div class="stance-support-note"><strong>${club.name} · ${stance.support.title}</strong><p>${stance.support.note}</p>${slopeHint?`<p>${slopeHint}</p>`:''}</div>
+      ${stanceView==='feet'?slope:stance.slope?picture:''}${referenceExercise}`;
   }
 
   function timecode(seconds){
@@ -287,9 +322,9 @@
     const {stance,lesson}=selection;
     const [title,cue,verify,video]=lesson.phases[phase];
     const chapter=video.start===undefined?'':`<span class="video-time">${timecode(video.start)}${video.end?'–'+timecode(video.end):''}</span>`;
-    return `${SwingPhotos.choose(selection,phase).picture}
+    return `${stance.slope&&phase===0?`<div class="stance-art">${SwingGraphics.slope(stance,selection.left)}</div>`:SwingPhotos.choose(selection,phase).picture}
       <div class="phase-analysis" aria-live="polite"><small>${phaseTerms[phase]}</small><h3>${title}</h3><p>${cue}</p>
-      ${phase===0?`<dl class="setup-checks"><div><dt>Pies</dt><dd>Base ${stance.width} · ${stance.position.toLowerCase()}</dd></div><div><dt>Agarre</dt><dd>${lesson.setup.grip}</dd></div><div><dt>Postura</dt><dd>${selection.club.stance}</dd></div><div><dt>Alineación</dt><dd>${lesson.setup.alignment}</dd></div></dl>`:''}
+      ${phase===0?`<dl class="setup-checks"><div><dt>Pies</dt><dd>Base ${stance.width} · ${stance.position.toLowerCase()}</dd></div><div><dt>Agarre</dt><dd>${lesson.setup.grip}</dd></div><div><dt>Postura</dt><dd>${stance.slope?"Inclina los hombros en paralelo al terreno.":selection.club.stance}</dd></div><div><dt>Alineación</dt><dd>${lesson.setup.alignment}</dd></div><div class="setup-weight"><dt>Apoyo en pies</dt><dd>${stance.support.note}</dd></div></dl>`:''}
       <p class="phase-check">${icon('check')} <span><strong>Qué observar</strong> ${verify}</span></p></div>
       <div id="lesson-media" class="lesson-media">
         <span class="lesson-playmark" aria-hidden="true">${icon('play')}</span>
@@ -309,8 +344,6 @@
       return;
     }
     stopPlaying();
-    const toggle=main.querySelector('.play-button');
-    toggle.innerHTML=`${icon('play')} Reproducir secuencia fotográfica`;
     const url=new URL('https://www.youtube-nocookie.com/embed/'+video.id);
     url.searchParams.set('playsinline','1');
     url.searchParams.set('rel','0');
@@ -327,31 +360,73 @@
     main.querySelectorAll('[data-action="stance-view"]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.value===id)));
     get('stance-view').innerHTML=stanceMarkup(guideSelection());
   }
-  function stopPlaying(){
-    clearInterval(phaseTimer);playing=false;
+
+  let guideCaptionUrl=null;
+  const chapterSeconds=5;
+  function filmMarkup(selection){
+    const reference=SwingPhotos.choose(selection,0);
+    return `<div class="guide-film">
+      <div class="guide-film-header"><div><strong>Video de ${selection.club.name}</strong><small id="film-chapter">${phases[phase]} · ${timecode(phase*chapterSeconds)}</small></div>
+        <button type="button" class="button primary" data-action="guide-film-play">${icon('play')} Ver video</button></div>
+      <video id="guide-film" class="${reference.mirrored?'mirrored':''}" playsinline controls preload="metadata" src="${reference.film}" poster="${reference.poster}" aria-label="Video guía de ${selection.club.name} en cinco fases"></video>
+      <div class="guide-film-footer"><span>${reference.example} · 5 fases</span><button type="button" class="button outline" data-action="guide-class">Ver clase de esta fase</button></div>
+    </div>`;
   }
-  function play(){
-    if(playing){stopPlaying();updatePhase();return;}
-    phase=0;playing=true;updatePhase();
-    phaseTimer=setInterval(()=>{
-      if(phase===phases.length-1){stopPlaying();updatePhase();return;}
-      phase++;updatePhase();
-    },2200);
+  function mountGuideFilm(){
+    const player=get('guide-film');
+    if(!player)return;
+    const lesson=guideSelection().lesson;
+    const stamp=second=>'00:00:'+String(second).padStart(2,'0')+'.000';
+    const subtitles=lesson.phases.map(([title],i)=>`${stamp(i*chapterSeconds)} --> ${stamp((i+1)*chapterSeconds)}
+${phases[i]} · ${title}`).join('\n\n');
+    guideCaptionUrl=URL.createObjectURL(new Blob(['WEBVTT\n\n'+subtitles+'\n'],{type:'text/vtt'}));
+    const track=document.createElement('track');
+    track.kind='captions';track.label='Español';track.srclang='es';track.src=guideCaptionUrl;track.default=!guideSelection().left;
+    player.append(track);
+    player.addEventListener('loadedmetadata',()=>{
+      if(player!==get('guide-film'))return;
+      if(phase>0 && player.currentTime===0)player.currentTime=phase*chapterSeconds;
+    });
+    player.addEventListener('timeupdate',()=>{
+      if(player!==get('guide-film'))return;
+      const end=player.dataset.lastChapter;
+      if(!player.seeking&&end&&player.currentTime>=(Number(end)+1)*chapterSeconds){
+        player.pause();player.currentTime=(Number(end)+1)*chapterSeconds-.06;return;
+      }
+      const index=Math.min(phases.length-1,Math.floor(player.currentTime/chapterSeconds));
+      if(player.seeking||index===phase)return;
+      phase=index;
+      updatePhase();
+    });
+  }
+  function playGuideFilm(chapterOnly=false){
+    const player=get('guide-film');
+    if(!player)return;
+    player.dataset.lastChapter=chapterOnly?String(phase):'';
+    if(player.readyState>=1&&(player.ended || Math.floor(player.currentTime/chapterSeconds)!==phase))player.currentTime=phase*chapterSeconds;
+    void player.play().catch(()=>{player.focus();});
+  }
+  function stopPlaying(){
+    get('guide-film')?.pause();
   }
   function updatePhase(){
+    const selection=guideSelection();
     for(const [i,button] of [...main.querySelectorAll('.phase-track button')].entries()){
       button.classList.toggle('picked',i===phase);
       button.setAttribute('aria-pressed',String(i===phase));
     }
-    const toggle=main.querySelector('.play-button');
-    if(!toggle)return;
-    toggle.innerHTML=`${icon(playing?'close':'play')} ${playing?'Detener secuencia':'Reproducir secuencia fotográfica'}`;
-    get('phase-content').innerHTML=phaseMarkup(guideSelection());
+    const chapter=get('film-chapter');
+    const detail=get('phase-content');
+    if(chapter)chapter.textContent=phases[phase]+' · '+timecode(phase*chapterSeconds);
+    if(detail)detail.innerHTML=phaseMarkup(selection);
     swingStudio.syncPhase();
   }
   function selectPhase(index){
     if(!Number.isInteger(index)||index<0||index>=phases.length)return;
-    stopPlaying();phase=index;updatePhase();
+    phase=index;
+    const player=get('guide-film');
+    if(player && player.readyState>=1)player.currentTime=phase*chapterSeconds;
+    updatePhase();
   }
   function bagPage(){
     const shots=allShots();
@@ -632,6 +707,7 @@
       ${Object.keys(prefill).length?'<p class="context-note">Revisa los datos detectados antes de guardar.</p>':''}
       <div class="form-grid">
       ${field('Palo',`<select name="club" required autofocus>${optionList(clubOptions,s.club)}</select>`)}
+      ${field('Orden en el hoyo',`<select name="sequence">${Array.from({length:h.shots.length+(existing?0:1)},(_,i)=>`<option value="${i}"${selectedAttr(i===(existing?h.shots.indexOf(existing):h.shots.length))}>${shotName(i)}</option>`).join('')}</select>`)}
       ${field('Escenario',`<select name="lie">${optionList(lieOptions,s.lie??(h.shots.length===0?'tee':''),'Sin dato')}</select>`)}
       ${field('Tipo de golpe',`<select name="swing">${optionList(swings,s.swing??inferred,'Sin dato')}</select>`)}
       ${field('Resultado',`<select name="result">${optionList(results,s.result,'Sin dato')}</select>`)}
@@ -660,8 +736,8 @@
     if(!r)return;
     const sum=summarize(r.holes);
     modal('Tarjeta · '+esc(r.course),`<div class="modal-body"><p class="soft">${esc(prettyDate(r.date))} · ${sum.played}/${r.size} hoyos guardados</p>
-    <div class="table-wrap"><table><thead><tr><th>Hoyo</th><th>Par</th><th>Golpes</th><th>Putts</th><th>Penal.</th><th>Fairway</th><th>Green</th></tr></thead><tbody>
-    ${r.holes.map(h=>`<tr><th scope="row"><button class="table-hole" data-action="table-hole" data-value="${h.num}">${pad(h.num)}</button></th><td>${h.par}</td><td>${h.saved?h.strokes:'—'}</td><td>${h.saved?h.putts??'—':'—'}</td><td>${h.saved?h.penalties:'—'}</td><td>${h.saved?fairways[h.fir]??'—':'—'}</td><td>${h.saved?girs[h.gir]??'—':'—'}</td></tr>`).join('')}
+    <div class="table-wrap"><table><thead><tr><th>Hoyo</th><th>Par</th><th>Golpes</th><th>Putts</th><th>Penal.</th><th>Fairway</th><th>Green</th><th>Palos en orden</th></tr></thead><tbody>
+    ${r.holes.map(h=>`<tr><th scope="row"><button class="table-hole" data-action="table-hole" data-value="${h.num}">${pad(h.num)}</button></th><td>${h.par}</td><td>${h.saved?h.strokes:'—'}</td><td>${h.saved?h.putts??'—':'—'}</td><td>${h.saved?h.penalties:'—'}</td><td>${h.saved?fairways[h.fir]??'—':'—'}</td><td>${h.saved?girs[h.gir]??'—':'—'}</td><td>${h.shots.length?h.shots.map(x=>clubById(x.club)?.short??'—').join(' · '):'—'}</td></tr>`).join('')}
     </tbody></table></div></div><div class="modal-actions">${r.complete?'<button class="button outline" data-action="reopen">Reabrir ronda</button>':''}<button class="button primary" data-action="close">Cerrar tarjeta</button></div>`,true);
   }
   function saveHole(){
@@ -812,18 +888,37 @@
       const value=toMeters(readNum(d,'distance'));
       if(value===null)delete state.prefs.bag[form.dataset.id];
       else state.prefs.bag[form.dataset.id]=value;
+    }else if(form.id==='quick-shot-form'){
+      const club=clubById(d.get('club'));
+      if(!club||!isEditable(selected()))return;
+      const r=ensureRound(),h=r.holes[r.current-1];
+      const lie=h.shots.length===0?'tee':club.id==='putter'?'green':'';
+      const swing=lie==='green'?'putt':lie==='tee'?'full':'';
+      h.shots.push({id:uid(),club:club.id,lie,swing,remaining:null,carry:null,total:null,result:'',contact:'',notes:''});
+      if(persist())message(club.name+' guardado como '+shotName(h.shots.length-1).toLowerCase()+'.');
+      render();get('quick-shot-club')?.focus({preventScroll:true});return;
     }else if(form.id==='shot-form'){
       const r=ensureRound(),h=r.holes[r.current-1];
       const id=form.dataset.id||uid();
       const values={id,club:String(d.get('club')),lie:String(d.get('lie')),swing:String(d.get('swing')),result:String(d.get('result')),contact:String(d.get('contact')),notes:String(d.get('notes')).trim()};
       for(const k of ['remaining','carry','total'])values[k]=toMeters(readNum(d,k));
       const index=h.shots.findIndex(s=>s.id===id);
-      if(index<0)h.shots.push(values);else h.shots[index]=values;
+      const order=readNum(d,'sequence')??(index<0?h.shots.length:index);
+      if(index>=0)h.shots.splice(index,1);
+      h.shots.splice(order,0,values);
       shotExpanded=true;
     }else if(form.id==='voice-form'){
       reviewVoice(form,String(d.get('transcript')).trim());return;
     }else if(form.id==='guide-form'){
-      stopPlaying();sceneId=String(d.get('scene'));guideClub=String(d.get('club'));guideDistance=toMeters(readNum(d,'distance'));phase=0;stanceView='feet';render();return;
+      const focus=guideChanged||document.activeElement?.id;
+      guideChanged='';
+      stopPlaying();sceneId=String(d.get('scene'));guideClub=String(d.get('club'));
+      if(focus==='guide-club'&&guideClub&&!sceneById(sceneId).options.includes(guideClub)){
+        sceneId=practiceScene(guideClub);
+      }
+      guideDistance=toMeters(readNum(d,'distance'));phase=0;stanceView='feet';
+      render();if(focus)get(focus)?.focus({preventScroll:true});
+      return;
     }else return;
     persist();closeDialog();render();
   });
@@ -856,6 +951,7 @@
     if(input.matches('[data-score]')){
       if(!input.validity.valid)return;
       updateHole(input.dataset.score,input.value===''?(input.dataset.score==='penalties'?0:null):Number(input.value));
+      updateClubStatus();
       if(input.dataset.score==='strokes')input.nextElementSibling.setAttribute('aria-label',input.value===''?'Empezar en el par del hoyo':'Sumar uno a golpes');
       return;
     }
@@ -881,7 +977,7 @@
       if(f.rating){f.rating.value=p?.rating??'';f.slope.value=p?.slope??'';}
       return;
     }
-    if(e.target.id==='guide-scene'||e.target.id==='guide-club')e.target.form.requestSubmit();
+    if(e.target.id==='guide-scene'||e.target.id==='guide-club'){guideChanged=e.target.id;e.target.form.requestSubmit();}
     if(e.target.matches('#shot-form select[name="club"]')&&e.target.value==='putter')e.target.form.elements.swing.value='putt';
   });
   dialog.addEventListener('cancel',e=>{e.preventDefault();closeDialog();});
@@ -918,6 +1014,7 @@
     if(a==='course-import'){get('course-file')?.click();return;}
     if(a==='round-rating'){roundRating(v);return;}
     if(a==='external-diff'){externalDifferential(v);return;}
+    if(a==='stance-jump'){get('stance-title')?.scrollIntoView({block:'start',behavior:'instant'});return;}
     if(a==='studio-jump'){get('swing-studio')?.scrollIntoView({behavior:'auto',block:'start'});get('swing-studio')?.querySelector('button')?.focus({preventScroll:true});return;}
     if(a==='hole-details'){detailsDialog();return;}
     if(a==='hole'||a==='table-hole'){closeDialog();switchHole(Number(v));return;}
@@ -929,6 +1026,7 @@
       if(val!==null)updateHole(k,val);
       const input=main.querySelector('[data-score="'+k+'"]');
       if(input)input.value=val??'';
+      updateClubStatus();
       if(k==='strokes'&&delta===1&&val!==null)button.setAttribute('aria-label','Sumar uno a golpes');
       return;
     }
@@ -942,6 +1040,14 @@
         const on=b.dataset.value===chosen;b.classList.toggle('picked',on);b.setAttribute('aria-pressed',String(on));
       }
       return;
+    }
+    if(a==='use-shot-count'){
+      const h=activeHole();
+      const total=h.shots.length+h.penalties;
+      if(!h.shots.length||total>99||!isEditable(selected()))return;
+      updateHole('strokes',total);
+      if(h.putts===null&&h.shots.every(shot=>shot.lie))updateHole('putts',h.shots.filter(shot=>shot.lie==='green').length);
+      render();get('club-sequence-title')?.scrollIntoView({block:'nearest',behavior:'instant'});return;
     }
     if(a==='save-hole'){
       const invalid=[...main.querySelectorAll('[data-score]')].find(i=>!i.validity.valid);
@@ -968,12 +1074,13 @@
       persist();closeDialog();render();return;
     }
     if(a==='reopen'){const r=selected();r.complete=false;state.active=r.id;persist();closeDialog();render();return;}
-    if(a==='guide-club'){guideClub=v;sceneId=v==='driver'?'tee':v==='putter'?'green':v==='sw'?'bunker':'fairway';phase=0;stanceView='feet';go('guide');return;}
+    if(a==='guide-club'){guideClub=v;sceneId=practiceScene(v);phase=0;stanceView='feet';go('guide');return;}
     if(a==='bag-edit'){bagEditor(v);return;}
     if(a==='stance-view'){changeStance(v);return;}
     if(a==='lesson-video'){showLessonVideo();return;}
-    if(a==='phase'){selectPhase(Number(v));return;}
-    if(a==='play'){play();return;}
+    if(a==='phase'){selectPhase(Number(v));playGuideFilm(true);return;}
+    if(a==='guide-film-play'){playGuideFilm();return;}
+    if(a==='guide-class'){showLessonVideo();get('lesson-media')?.scrollIntoView({block:'center',behavior:'instant'});return;}
     if(a==='export'){exportData();return;}
     if(a==='open-round'){
       state.selected=v;shotExpanded=false;persist();go('card');

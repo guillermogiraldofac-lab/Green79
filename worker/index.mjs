@@ -6,7 +6,7 @@ const tabPattern=/^Copia [a-f0-9]{24}$/;
 const mime={
   html:'text/html;charset=UTF-8',js:'text/javascript;charset=UTF-8',
   css:'text/css;charset=UTF-8',webmanifest:'application/manifest+json;charset=UTF-8',
-  jpg:'image/jpeg',png:'image/png',svg:'image/svg+xml'
+  jpg:'image/jpeg',png:'image/png',svg:'image/svg+xml',mp4:'video/mp4'
 };
 const privateHeaders={'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'};
 const json=(data,status=200)=>Response.json(data,{status,headers:privateHeaders});
@@ -143,6 +143,24 @@ async function backup(request,context,action){
   return save(binding,payload);
 }
 
+function videoResponse(request,encoded){
+  const body=Uint8Array.from(atob(encoded),ch=>ch.charCodeAt(0));
+  const length=body.byteLength;
+  const headers={...privateHeaders,'Content-Type':'video/mp4','Accept-Ranges':'bytes'};
+  const range=request.headers.get('range');
+  if(request.method==='HEAD')return new Response(null,{headers:{...headers,'Content-Length':String(length)}});
+  if(!range)return new Response(body,{headers:{...headers,'Content-Length':String(length)}});
+  const match=/^bytes=(\d*)-(\d*)$/i.exec(range.trim());
+  const start=match?.[1]?Number(match[1]):Math.max(0,length-Number(match?.[2]));
+  const end=match?.[1]&&match[2]?Math.min(length-1,Number(match[2])):length-1;
+  if(!match||!Number.isSafeInteger(start)||start>=length||end<start){
+    return new Response(null,{status:416,headers:{...headers,'Content-Range':'bytes */'+length}});
+  }
+  return new Response(body.subarray(start,end+1),{status:206,headers:{
+    ...headers,'Content-Range':`bytes ${start}-${end}/${length}`,'Content-Length':String(end-start+1)
+  }});
+}
+
 export default {
   fetch(request,env,context){
     const url=new URL(request.url);
@@ -152,6 +170,7 @@ export default {
     const key=url.pathname==='/'?'/index.html':url.pathname;
     const item=webAssets[key];
     if(!item)return new Response('Página no encontrada',{status:404,headers:privateHeaders});
+    if(key.endsWith('.mp4'))return videoResponse(request,item);
     const type=mime[key.split('.').pop()]??'application/octet-stream';
     return new Response(request.method==='HEAD'?null:Uint8Array.from(atob(item),ch=>ch.charCodeAt(0)),{headers:{...privateHeaders,'Content-Type':type}});
   }
