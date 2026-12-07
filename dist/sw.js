@@ -1,5 +1,5 @@
-const cacheName = 'green79-app-v11';
-const shell = ['./', './index.html', './styles.css?v=11', './golf.js?v=11', './club-benchmarks.js', './lessons.js?v=11', './handicap.js?v=9', './database.js', './swing-graphics.js?v=11', './swing-metrics.js', './swing-photos.js?v=11', './swing-studio.js?v=11', './app.js?v=11', './app.webmanifest', './assets/hero.jpg', './assets/icon.png', './assets/green79-logo.svg', './assets/icon-192.png'];
+const cacheName = 'green79-app-v12';
+const shell = ['./', './index.html', './styles.css?v=12', './golf.js?v=12', './club-benchmarks.js', './lessons.js?v=11', './handicap.js?v=9', './database.js', './swing-graphics.js?v=11', './swing-metrics.js', './swing-photos.js?v=11', './swing-studio.js?v=11', './app.js?v=12', './app.webmanifest', './assets/hero.jpg', './assets/icon.png', './assets/green79-logo.svg', './assets/icon-192.png'];
 shell.push(...['driver','iron','putt','sand'].flatMap(p=>Array.from({length:5},(_,i)=>'./assets/swing-'+p+'-'+(i+1)+'.jpg')));
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(cacheName).then(cache=>cache.addAll(shell)).then(()=>self.skipWaiting()));

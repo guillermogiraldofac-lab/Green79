@@ -149,6 +149,78 @@ test('Dictado: revisión del marcador, yardas, detección de golpe y trazabilida
   assert.match(b.element('dialog').innerHTML,/value="64"/);
 });
 
+function voiceScore(browser,transcript){
+  browser.click('voice',null,{kind:'score'});
+  browser.submit('voice-form',{transcript},{kind:'score'});
+  return ()=>browser.submit('voice-form',{transcript},{kind:'score'});
+}
+function voiceShot(browser,transcript){
+  browser.click('voice',null,{kind:'shot'});
+  browser.submit('voice-form',{transcript},{kind:'shot'});
+  const html=browser.element('dialog').innerHTML;
+  const match=html.match(/<form id="shot-form" data-id="([^"]*)" data-hole="(\d+)">/);
+  if(!match)return null;
+  const fields={notes:''};
+  for(const name of ['club','lie','swing','result','contact','sequence']){
+    const pattern=new RegExp(`<select name="${name}"[^>]*>([\\s\\S]*?)</select>`);
+    const options=html.match(pattern)?.[1]??'';
+    fields[name]=options.match(/<option value="([^"]*)" selected>/)?.[1]??options.match(/<option value="([^"]*)"/)?.[1]??'';
+  }
+  for(const name of ['carry','total','remaining']){
+    fields[name]=html.match(new RegExp(`<input[^>]*name="${name}"[^>]*value="([^"]*)"`))?.[1]??'';
+  }
+  return {fields,dataset:{id:match[1],hole:match[2]}};
+}
+
+test('Dictado: marcador y tanda de palos, putters repetidos y persistencia',()=>{
+  const b=browserFixture();
+  b.submit('round-form',{course:'Prueba de voz',date:'2026-12-07',size:'9'});
+  const spoken='Hoyo cuatro, cinco golpes, dos putts. Palos: driver, hierro siete, pitch, putter, putter.';
+  const apply=voiceScore(b,spoken);
+  assert.match(b.element('voice-fields').innerHTML,/Revisa el hoyo 4/);
+  assert.match(b.element('voice-fields').innerHTML,/<li>Driver<\/li><li>Hierro 7<\/li><li>Pitch \(PW\)<\/li><li>Putter<\/li><li>Putter<\/li>/);
+  assert.equal(b.state().rounds[0].holes[3].shots.length,0);
+  apply();
+  voiceScore(b,spoken)();
+  b.click('save-hole');
+  const r=browserFixture({stored:b.stored}).state().rounds[0];
+  assert.equal(r.current,5);
+  assert.equal(r.holes[3].saved,true);
+  assert.equal(r.holes[3].strokes,5);
+  assert.equal(r.holes[3].putts,2);
+  assert.deepEqual(r.holes[3].shots.map(s=>s.club),['driver','i7','pw','putter','putter']);
+  assert.deepEqual(r.holes[3].shots.slice(-2).map(s=>[s.lie,s.swing]),[['green','putt'],['green','putt']]);
+  assert.ok(r.holes.filter(h=>h.num!==4).every(h=>!h.shots.length));
+});
+
+test('Dictado: confirma el hoyo y el orden del golpe, infiere putter y respeta una ronda de 9',()=>{
+  const b=browserFixture();
+  b.submit('round-form',{course:'Prueba de golpe',date:'2026-12-07',size:'9'});
+  voiceScore(b,'Hoyo dos, cuatro golpes, un putt')();
+  const emptyOrder=voiceShot(b,'Hoyo siete, segundo golpe, hierro siete desde fairway, vuelo ciento treinta metros.');
+  assert.equal(emptyOrder,null);
+  assert.match(b.element('voice-fields').innerHTML,/Registra los golpes anteriores/);
+  const tee=voiceShot(b,'Hoyo siete, primer golpe, driver desde el tee, vuelo doscientos metros.');
+  assert.equal(tee.dataset.hole,'7');
+  assert.deepEqual([tee.fields.club,tee.fields.lie,tee.fields.sequence,tee.fields.carry],['driver','tee','0','200']);
+  assert.equal(b.state().rounds[0].current,2);
+  b.submit('shot-form',tee.fields,tee.dataset);
+  const approach=voiceShot(b,'Hoyo siete, segundo golpe, hierro siete desde fairway, vuelo ciento treinta metros.');
+  assert.equal(approach.fields.sequence,'1');
+  b.submit('shot-form',approach.fields,approach.dataset);
+  const putt=voiceShot(b,'Hoyo siete, tercer golpe, putt de cinco metros, embocado.');
+  assert.deepEqual([putt.fields.club,putt.fields.lie,putt.fields.swing,putt.fields.result,putt.fields.total],['putter','green','putt','holed','5']);
+  b.submit('shot-form',putt.fields,putt.dataset);
+  assert.equal(voiceShot(b,'Hoyo diez, primer golpe, driver'),null);
+  assert.match(b.element('voice-fields').innerHTML,/fuera de esta ronda/);
+  b.click('hole','8');
+  b.submit('quick-shot-form',{club:'putter'});
+  const r=browserFixture({stored:b.stored}).state().rounds[0];
+  assert.equal(r.holes[1].shots.length,0);
+  assert.deepEqual(r.holes[6].shots.map(s=>s.club),['driver','i7','putter']);
+  assert.deepEqual([r.holes[7].shots[0].lie,r.holes[7].shots[0].swing],['green','putt']);
+});
+
 test('Mi bolsa: referencia de 13 palos, contraste de grupos y unidad, mediciones propias',()=>{
   const b=browserFixture({route:'bag'});
   assert.match(b.rendered(),/216 m/);
@@ -425,46 +497,179 @@ test('Comparador: carga local, marca de fases, navegación y sustitución del vi
   assert.equal(part('[data-studio="analyze"]').disabled,true);
 });
 
-test('Worker: respaldo Drive simulado, confirmación de duplicado, permisos y archivo de video',async()=>{
+test('Worker: copias antiguas, aislamiento de dos Drives, permisos y archivo de video',async()=>{
   execFileSync(process.execPath,['scripts/build-worker.mjs'],{cwd:fileURLToPath(root),stdio:'pipe'});
-  const { default:worker }=await import(new URL('server/index.js',dist));
-  const running=browserFixture();
-  const {Golf,Green79Database}=running.globals;
-  const state={
-    rounds:[],courses:[],differentials:[],
+  const {default:worker}=await import(new URL('server/index.js',dist));
+  const {Golf,Green79Database}=browserFixture().globals;
+  const roundCopy=course=>Green79Database.snapshot({
+    rounds:[Golf.newRound(course,9,'2026-12-05')],courses:[],differentials:[],
     prefs:{unit:'m',hand:'right',bag:{i7:124}}
-  };
-  state.rounds.push(Golf.newRound('Campo de pruebas',9,'2026-12-05'));
-  const copy=Green79Database.snapshot(state);
+  });
+  const ada=roundCopy('Prueba Ada');
+  const bea=roundCopy('Prueba Bea');
+  const legacy=roundCopy('Copia anterior de Ada');
   const origin='https://green79.example';
   const success=structuredContent=>({status:'success',result:{structuredContent}});
-  let record;
-  let account='guillermo.giraldofac@gmail.com';
-  const binding={async invoke(_id,action,args){
-    if(action==='get_profile')return success({email:account});
-    if(action==='get_spreadsheet_metadata')return success({sheets:record?[{properties:record.properties}]:[]});
-    if(action==='batch_update_spreadsheet'){
-      const properties=args.requests[0].addSheet.properties;
-      if(record?.properties.title===properties.title)return {status:'tool_error'};
-      record={properties,values:args.requests[1].updateCells.rows.slice(6).map(row=>[row.values[0].userEnteredValue.stringValue])};
-      return success({});
-    }
-    if(action==='get_spreadsheet_range')return success({values:record.values});
-    throw new Error(action);
-  }};
-  const request=(action,payload={},headers={})=>worker.fetch(
-    new Request(origin+'/api/drive/'+action,{method:'POST',headers:{origin,'content-type':'application/json','oai-authenticated-user-id':'test-user',...headers},body:JSON.stringify(payload)}),
-    {},{props:{CONNECTORS:binding}}
+  const folderType='application/vnd.google-apps.folder';
+  const sheetType='application/vnd.google-apps.spreadsheet';
+  const files=new Map();
+  const invocations=[];
+  const failures=[];
+  const makeFile=({id,owner,kind,parent,title,shared=false})=>{
+    const path=kind===folderType?'drive.google.com/drive/folders/':'docs.google.com/spreadsheets/d/';
+    const file={id,owner,mime_type:kind,title,parent_ids:[parent],shared,created_at:'2026-11-01T10:00:00Z',
+      url:'https://'+path+id, tabs:new Map()};
+    if(kind===sheetType)file.tabs.set('Inicio',{properties:{title:'Inicio',sheetId:0,index:0},values:[]});
+    files.set(id,file);
+    return file;
+  };
+  const adaRoot='root:ada';
+  const beaRoot='root:bea';
+  makeFile({id:'folder-ada',owner:'ada',kind:folderType,parent:adaRoot,title:'Green79'});
+  const adaDatabase=makeFile({id:'sheet-ada',owner:'ada',kind:sheetType,parent:'folder-ada',title:'Green79 · Base de datos'});
+  const legacyDigest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(legacy.data)));
+  const legacyTab='Copia '+Buffer.from(legacyDigest).toString('hex').slice(0,24);
+  adaDatabase.tabs.set(legacyTab,{properties:{title:legacyTab,sheetId:123,index:1},values:[[JSON.stringify(legacy)]]});
+  makeFile({id:'isolated-test',owner:'ada',kind:sheetType,parent:'folder-ada',title:'Green79 · Prueba aislada de respaldo'});
+  makeFile({id:'nested-folder-bea',owner:'bea',kind:folderType,parent:'parent-elsewhere',title:'Green79'});
+  makeFile({id:'shared-folder',owner:'third',kind:folderType,parent:beaRoot,title:'Green79',shared:true});
+  makeFile({id:'shared-sheet',owner:'third',kind:sheetType,parent:'folder-ada',title:'Green79 · Base de datos',shared:true});
+
+  function connector(owner){
+    return {async invoke(_id,action,args){
+      invocations.push({owner,action,args:asJSON(args)});
+      try{
+        if(action==='get_profile')return success({id:'drive-user-'+owner,email:owner+'@example.test'});
+        if(action==='search'){
+          const query=args.special_filter_query_str??'';
+          assert.equal(args.best_effort_fetch,false);
+          assert.match(query,/'me' in owners/);
+          assert.match(query,/trashed = false/);
+          const kind=args.item_type==='folder'?folderType:sheetType;
+          const parent=query.match(/'([^']+)' in parents/)?.[1];
+          const matchParent=parent==='root'?'root:'+owner:parent;
+          const title=args.item_type==='folder'?'Green79':'Green79 · Base de datos';
+          assert.ok(query.includes("name = '"+title+"'"));
+          assert.ok(query.includes("mimeType = '"+kind+"'"));
+          return success({results:[...files.values()].filter(file=>
+            file.owner===owner&&file.mime_type===kind&&file.title===title&&file.parent_ids.includes(matchParent)
+          ).map(({tabs,...metadata})=>metadata)});
+        }
+        if(action==='create_folder'){
+          assert.deepEqual(args,{name:'Green79',parent_folder:'root'});
+          const file=makeFile({id:'folder-'+owner,owner,kind:folderType,parent:'root:'+owner,title:args.name});
+          return success({folderId:file.id,url:file.url});
+        }
+        if(action==='create_file'){
+          const parent=files.get(args.parent_folder_id);
+          assert.equal(parent?.owner,owner);
+          assert.equal(args.mime_type,sheetType);
+          assert.equal(args.title,'Green79 · Base de datos');
+          const file=makeFile({id:'sheet-'+owner,owner,kind:sheetType,parent:parent.id,title:args.title});
+          return success({fileId:file.id,url:file.url});
+        }
+        if(action==='get_file_metadata'){
+          const file=files.get(args.fileId);
+          if(!file)return {status:'tool_error'};
+          assert.equal(file.owner,owner);
+          const {tabs,...metadata}=file;
+          return success(metadata);
+        }
+
+        const file=files.get(args.spreadsheet_id);
+        assert.equal(file?.owner,owner);
+        if(action==='get_spreadsheet_metadata')return success({sheets:[...file.tabs.values()].map(({properties})=>({properties}))});
+        if(action==='get_spreadsheet_range'){
+          const tab=file.tabs.get(args.sheet_name.replace(/^'|'$/g,''));
+          if(!tab)return {status:'tool_error'};
+          return success({values:tab.values});
+        }
+        if(action==='batch_update_spreadsheet'){
+          const move=args.requests.find(entry=>entry.updateSheetProperties)?.updateSheetProperties;
+          if(move){
+            const target=[...file.tabs.values()].find(entry=>entry.properties.sheetId===move.properties.sheetId);
+            assert.ok(target);
+            assert.equal(move.fields,'index');
+            const index=move.properties.index;
+            for(const entry of file.tabs.values()){
+              if(entry.properties.index>=index&&entry.properties.index<target.properties.index)entry.properties.index++;
+            }
+            target.properties.index=index;
+            return success({});
+          }
+          const properties=args.requests.find(entry=>entry.addSheet).addSheet.properties;
+          if(file.tabs.has(properties.title))return {status:'tool_error'};
+          for(const entry of file.tabs.values())if(entry.properties.index>=properties.index)entry.properties.index++;
+          const rows=args.requests.find(entry=>entry.updateCells).updateCells.rows;
+          const values=rows.slice(6).map(row=>[row.values[0].userEnteredValue.stringValue]);
+          file.tabs.set(properties.title,{properties,values});
+          return success({});
+        }
+        throw new Error('Acción inesperada: '+action);
+      }catch(error){
+        failures.push(error);
+        throw error;
+      }
+    }};
+  }
+  const request=(owner,action,payload={},headers={})=>worker.fetch(
+    new Request(origin+'/api/drive/'+action,{
+      method:'POST',
+      headers:{origin,'content-type':'application/json','oai-authenticated-user-id':'chat-session-'+owner,...headers},
+      body:JSON.stringify(payload)
+    }),
+    {},{props:{CONNECTORS:connector(owner)}}
   );
-  assert.equal((await request('latest')).status,404);
-  assert.equal((await request('save',{bad:true})).status,400);
-  assert.equal((await (await request('save',copy)).json()).status,'success');
-  assert.equal((await (await request('save',copy)).json()).duplicate,true);
-  assert.deepEqual((await (await request('latest')).json()).copy.data,asJSON(copy.data));
-  assert.equal((await request('status',{}, {origin:'https://another.example'})).status,403);
-  assert.equal((await request('status',{}, {'oai-authenticated-user-id':''})).status,401);
-  account='test@example.com';
-  assert.equal((await (await request('status')).json()).status,'wrong_account');
+  const mutate=entry=>['create_folder','create_file','batch_update_spreadsheet'].includes(entry.action);
+  const adaLegacy=await (await request('ada','latest')).json();
+  assert.deepEqual(adaLegacy.copy?.data,asJSON(legacy.data));
+  const empty=await request('bea','latest',{folderId:'folder-ada',spreadsheet_id:'sheet-ada',driveEmail:'ada@example.test'});
+  assert.equal(empty.status,404);
+  assert.equal((await empty.json()).status,'empty');
+  await request('bea','status',{spreadsheet_id:'sheet-ada'});
+  assert.equal((await request('bea','save',{bad:true})).status,400);
+  assert.equal(invocations.filter(mutate).length,0,'Las lecturas y los respaldos inválidos no deben crear recursos');
+  assert.equal(files.has('folder-bea'),false);
+
+  const [savedAda,savedBea]=await Promise.all([
+    request('ada','save',ada).then(response=>response.json()),
+    request('bea','save',{...bea,folderId:'folder-ada',spreadsheet_id:'sheet-ada',driveEmail:'ada@example.test'}).then(response=>response.json())
+  ]);
+  assert.equal(savedAda.status,'success');
+  assert.equal(savedBea.status,'success');
+  assert.equal(files.get('folder-bea')?.owner,'bea');
+  assert.deepEqual(files.get('sheet-bea')?.parent_ids,['folder-bea']);
+  assert.deepEqual(invocations.filter(e=>e.action==='create_file').map(e=>e.owner),['bea']);
+  assert.deepEqual(invocations.filter(e=>e.action==='create_folder').map(e=>e.owner),['bea']);
+  assert.equal((await (await request('ada','save',ada)).json()).duplicate,true);
+  assert.equal((await (await request('bea','save',bea)).json()).duplicate,true);
+
+  const restoredAda=(await (await request('ada','latest',{spreadsheet_id:'sheet-bea'})).json()).copy;
+  const restoredBea=(await (await request('bea','latest',{folder_id:'folder-ada',spreadsheet_id:'sheet-ada'})).json()).copy;
+  assert.deepEqual(restoredAda?.data,asJSON(ada.data));
+  assert.deepEqual(restoredBea?.data,asJSON(bea.data));
+  assert.equal(adaDatabase.tabs.has(legacyTab),true);
+  assert.equal(files.get('isolated-test').tabs.size,1);
+  assert.equal(files.get('shared-sheet').tabs.size,1);
+
+  const savedOld=(await (await request('ada','save',legacy)).json());
+  assert.equal(savedOld.duplicate,true);
+  assert.deepEqual((await (await request('ada','latest')).json()).copy?.data,asJSON(legacy.data));
+
+  const caraStatus=(await (await request('cara','status')).json());
+  assert.equal(caraStatus.folderUrl,null);
+  assert.equal(files.has('folder-cara'),false);
+  const caraPrepared=(await (await request('cara','prepare')).json());
+  assert.equal(caraPrepared.status,'success');
+  assert.match(caraPrepared.folderUrl,/folder-cara$/);
+  assert.deepEqual(files.get('sheet-cara')?.parent_ids,['folder-cara']);
+  assert.equal((await request('cara','latest')).status,404);
+  assert.equal(files.get('sheet-cara').tabs.size,1);
+
+  assert.equal((await request('ada','status',{}, {origin:'https://another.example'})).status,403);
+  assert.equal((await request('ada','status',{}, {'oai-authenticated-user-id':''})).status,401);
+  assert.deepEqual(failures,[]);
+
   const mediaUrl=origin+'/assets/swing-film-driver.mp4';
   const first=await worker.fetch(new Request(mediaUrl,{headers:{range:'bytes=0-11'}}));
   assert.equal(first.status,206);

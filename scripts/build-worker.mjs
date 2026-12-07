@@ -16,16 +16,32 @@ for(const folder of ['', 'assets']){
 }
 const runtime=await fs.readFile(path.join(root,'worker/index.mjs'),'utf8');
 const database=await fs.readFile(path.join(dist,'database.js'),'utf8');
-const build='const webAssets='+JSON.stringify(assets)+';\n'+database+'\n'+runtime;
+const shared=process.argv.includes('--shared');
+const build='const green79Shared='+shared+';\nconst webAssets='+JSON.stringify(assets)+';\n'+database+'\n'+runtime;
 const target=path.join(dist,'server/index.js');
 await fs.mkdir(path.dirname(target),{recursive:true});
 await fs.mkdir(path.join(dist,'.openai'),{recursive:true});
 await fs.writeFile(target,build);
 await fs.copyFile(path.join(root,'.openai/hosting.json'),path.join(dist,'.openai/hosting.json'));
 const tested=await import('data:text/javascript;base64,'+Buffer.from(build).toString('base64'));
-const preview=await tested.default.fetch(new Request('https://green79.example/'));
+const origin='https://green79.example/';
+const preview=await tested.default.fetch(new Request(origin));
+if(shared){
+  assert.match(await preview.text(),/Iniciar sesión para jugar/);
+  const profile=async id=>{
+    const response=await tested.default.fetch(new Request(origin,{headers:{'oai-authenticated-user-id':id}}));
+    const markup=await response.text();
+    assert.match(markup,/<title>Green79/);
+    return markup.match(/id="green79-player" content="([a-f0-9]{32})"/)?.[1];
+  };
+  const first=await profile('juez-A'),second=await profile('juez-B');
+  assert.ok(first);assert.ok(second);assert.notEqual(first,second);
+  const cross=await tested.default.fetch(new Request(origin+'api/drive/save',{method:'POST',headers:{
+    origin:'https://green79.example','oai-authenticated-user-id':'juez-B','x-green79-player':first,'Content-Type':'application/json'
+  },body:'{}'}));
+  assert.equal(cross.status,409);
+}else assert.match(await preview.text(),/<title>Green79/);
 assert.equal(preview.status,200);
-assert.match(await preview.text(),/<title>Green79/);
 const png=await tested.default.fetch(new Request('https://green79.example/assets/icon.png'));
 assert.equal(png.headers.get('Content-Type'),'image/png');
 for(const key of ['driver','iron','putt','sand']){

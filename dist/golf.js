@@ -61,9 +61,17 @@
     const total = integer.split(' ').filter(x=>x!=='y').reduce((sum,x)=>sum+wordValue(x),0);
     return decimal ? total + Number('0.' + wordValue(decimal)) : total;
   }
+  const voiceClubEntries=Object.entries(clubAliases).map(([id,alias])=>[id,new RegExp('\\b(?:'+alias+')\\b')]);
+  const clubSpoken=text=>voiceClubEntries.find(([,alias])=>alias.test(text))?.[0];
+  function spokenClubs(text){
+    const aliases=Object.values(clubAliases).join('|');
+    return [...text.matchAll(new RegExp('\\b(?:'+aliases+')\\b','g'))].map(match=>clubSpoken(match[0])).filter(Boolean);
+  }
   function parseVoice(input,kind='score',unit='m') {
-    const s = normalize(input);
-    const found = {};
+    const normalized=normalize(input);
+    const list=kind==='score'?normalized.match(/\bpalos(?: en orden| por golpe| usados)?(?: fueron| son)?\s*[:=]?\s*(.*)$/):null;
+    const s=list?normalized.slice(0,list.index):normalized;
+    const found={};
     const read = (before,after,text=s) => {
       const match = (before && text.match(new RegExp('\\b(?:'+before+')\\s*(?:de\\s+|a\\s+|:\\s*)?('+numberPattern+')\\b'))) ||
         (after && text.match(new RegExp('\\b('+numberPattern+')\\s*(?:'+after+')\\b')));
@@ -73,9 +81,19 @@
       const n=read(before,after,text);
       if(n!==null && n>=min && n<=max && (!integer || Number.isInteger(n))) found[key]=n;
     };
+    const requestedHole=read('hoyo','');
+    if(Number.isInteger(requestedHole))found.hole=requestedHole;
     if (kind==='score') {
-      copyNumber('hole','hoyo','',1,18);
-      copyNumber('strokes','golpes|hice|total','golpes?',1,99);
+      if(list){
+        const sequence=spokenClubs(list[1]);
+        if(sequence.length)found.clubs=sequence;
+      }
+      copyNumber('strokes','golpes','golpes?',1,99);
+      if(found.strokes===undefined){
+        const sentence=s.split(/[.!?]/)[0];
+        const fallback=sentence.match(new RegExp('\\b(?:hice|total)\\s+('+numberPattern+')(?=\\s*(?:$|[,;]))'));
+        if(fallback&&asNumber(fallback[1])>0&&asNumber(fallback[1])<=99)found.strokes=asNumber(fallback[1]);
+      }
       const puttCountText = s.replace(/\bprimer\s+putt\b/g, 'distancia inicial');
       copyNumber('putts','putts?|pots?','putts?|pots?',0,99,true,puttCountText);
       copyNumber('penalties','penalizacion(?:es)?|castigos?','penalizacion(?:es)?|castigos?',0,99);
@@ -91,9 +109,14 @@
       else if (/\b(?:green en regulacion|gir si)\b/.test(s)) found.gir='yes';
       return found;
     }
-    for (const [club,alias] of Object.entries(clubAliases)) {
-      if(new RegExp('\\b(?:'+alias+')\\b').test(s)) { found.club=club; break; }
-    }
+    if(spokenClubs(s).length>1)return {multiple:true};
+    const club=clubSpoken(s);
+    if(club)found.club=club;
+    const ordinals=['primer','segundo','tercer','cuarto','quinto','sexto','septimo','octavo','noveno','decimo'];
+    const ordinal=s.match(/\b(primer[oa]?|segundo|tercer[oa]?|cuarto|quinto|sexto|septimo|octavo|noveno|decimo) golpe\b/)?.[1];
+    if(ordinal)found.sequence=ordinals.indexOf(ordinal.replace(/^(primer|tercer)[oa]$/,'$1'))+1;
+    else copyNumber('sequence','golpe(?: numero)?','',1,99);
+    if(/^salida\b/.test(s)||/\bsalida con\b/.test(s))found.sequence??=1;
     const unitMatch = 'yardas?|metros?|yd|m';
     for (const [key,label] of [['carry','vuelo|carry|volo|de vuelo'],['total','distancia total|total'],['remaining','distancia al objetivo|faltaban|quedaban|al objetivo']]) {
       copyNumber(key,label,'(?:'+unitMatch+')\\s+(?:de\\s+)?(?:'+label+')',0,650,false);
@@ -117,6 +140,11 @@
     }
     for (const [id,re] of [['punch',/golpe bajo|punch/],['partial',/parcial|medio swing/],['sand',/salida (de|desde) arena/],['chip',/\bchip\b/],['putt',/\bputt\b/],['full',/completo/]]) {
       if(re.test(s)) {found.swing=id;break;}
+    }
+    if(!found.club&&found.swing==='putt')found.club='putter';
+    if(found.club==='putter'){
+      found.lie??='green';
+      found.swing??='putt';
     }
     return found;
   }

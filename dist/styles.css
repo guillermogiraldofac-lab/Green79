@@ -273,3 +273,12 @@ dialog{border:1px solid var(--line);border-radius:17px;background:white;color:va
 #technique-title{scroll-margin-top:14px;}
 @media(max-width:810px){.guide-workbench{grid-template-columns:minmax(0,1fr);}}
 @media(max-width:390px){.scenario-technique{gap:5px;}.scenario-technique>div{padding:7px;}}
+
+.dictar-palo{margin-top:8px;min-height:44px;}
+.backup-actions [hidden]{display:none;}
+
+.share-entry{max-width:36rem;margin:0 auto;padding:22vh 16px 32px;}
+.share-entry .card{padding:24px;display:grid;gap:13px;justify-items:start;}
+.share-entry h1{color:var(--green-dark);}
+.share-entry p{color:var(--muted);}
+.share-entry .button{min-height:44px;}

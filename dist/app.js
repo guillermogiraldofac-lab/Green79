@@ -27,13 +27,14 @@
   const icon=(name,cls='')=>`<svg class="icon ${cls}" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths[name]??''}</svg>`;
   const get = id => document.getElementById(id);
   const main = get('main'), dialog = get('dialog'), toastNode=get('toast');
-  const key='green79-personal-v1';
+  const playerScope=get('green79-player')?.content||'';
+  const key='green79-personal-v1'+(playerScope?':'+playerScope:'');
   const legacyKey='green85-personal-v1';
   const empty=()=>({schema:1,active:null,selected:null,rounds:[],courses:[],differentials:[],prefs:{unit:'m',hand:'right',bag:{}}});
   let storageProblem=false;
   function readState(){
     try{
-      const raw=localStorage.getItem(key)??localStorage.getItem(legacyKey);
+      const raw=localStorage.getItem(key)??(playerScope?null:localStorage.getItem(legacyKey));
       if(raw) {
         const parsed=JSON.parse(raw);
         if(parsed.schema===1 && Array.isArray(parsed.rounds) && parsed.prefs) return {...empty(),...parsed,courses:Array.isArray(parsed.courses)?parsed.courses:[],differentials:Array.isArray(parsed.differentials)?parsed.differentials:[]};
@@ -215,12 +216,16 @@
       }).join('')}</ol>`:''}
       ${locked?(!h.shots.length?'<p class="soft">Sin palos registrados para este hoyo.</p>':''):`<form id="quick-shot-form" class="quick-shot-form">
         ${field(h.shots.length?'Palo del golpe '+(h.shots.length+1):'Palo de salida',`<select name="club" id="quick-shot-club" required><option value="">Selecciona un palo</option>${grouped}</select>`)}
-        <button class="button primary" type="submit">${icon('plus')} Añadir palo</button></form>`}
+        <button class="button primary" type="submit">${icon('plus')} Añadir palo</button></form><button type="button" class="button outline dictar-palo" data-action="voice" data-kind="shot">${icon('mic')} Dictar golpe</button>`}
       </section>`;
+  }
+  function clubStroke(club,index){
+    const lie=club==='putter'?'green':index===0?'tee':'';
+    return {id:uid(),club,lie,swing:lie==='green'?'putt':lie==='tee'?'full':'',remaining:null,carry:null,total:null,result:'',contact:'',notes:''};
   }
   function shotList(h,locked){
     return `<div class="shots">${h.shots.length?`<ol>${h.shots.map((s,i)=>`<li><span class="shot-order">${pad(i+1)}</span><div><strong>${esc(clubById(s.club)?.name??'Palo')}</strong><small>${[sceneById(s.lie)?.name,s.carry!==null&&s.carry!==undefined?'Vuelo '+displayDistance(s.carry):null,s.total!==null&&s.total!==undefined?'Total '+displayDistance(s.total):null,results[s.result]].filter(Boolean).map(esc).join(' · ')}</small></div>${locked?'':`<button class="icon-button" data-action="edit-shot" data-value="${esc(s.id)}" aria-label="Editar golpe ${i+1}">${icon('edit')}</button>`}</li>`).join('')}</ol>`:'<p class="soft">Anota los golpes que quieras analizar.</p>'}
-      ${locked?'':`<div class="shot-actions"><button class="button outline" data-action="add-shot">${icon('plus')} Añadir golpe</button><button class="button outline" data-action="voice" data-kind="shot">${icon('mic')} Dictar golpe</button></div>`}</div>`;
+      ${locked?'':`<div class="shot-actions"><button class="button outline" data-action="add-shot">${icon('plus')} Añadir golpe</button></div>`}</div>`;
   }
 
   function calibrated(club,shots){
@@ -656,13 +661,12 @@ ${phases[i]} · ${matches?title:'Ejemplo general'}`).join('\n\n');
     });
   }
 
-  const folderHref='https://drive.google.com/drive/folders/1Qt8xsWtf2vJJEWt03zHSIX35Zf5V3c9Q';
   let pendingCopy=null, backupBusy=false;
   function backupDialog(){
     pendingCopy=null;
     modal('Copias de seguridad',`<div class="modal-body backup-panel">
-      <p class="soft">Guarda tus rondas, campos, diferenciales y preferencias en la carpeta privada Green79. La copia contiene los datos del juego y se activa cuando tocas el botón.</p>
-      <div class="backup-actions"><button class="button primary" data-action="backup-save">${icon('download')} Guardar copia en Drive</button><button class="button outline" data-action="backup-read">Recuperar de Drive</button><a class="button outline" href="${folderHref}" target="_blank" rel="noopener noreferrer">Abrir carpeta Green79</a></div>
+      <p class="soft">Green79 guarda tus rondas, campos y preferencias en la cuenta de Google Drive que autorices.</p>
+      <div class="backup-actions"><button class="button primary" data-action="backup-save">${icon('download')} Guardar copia en Drive</button><button class="button outline" data-action="backup-read">Recuperar de Drive</button><button class="button outline" data-action="backup-prepare">Preparar mi carpeta</button><a id="my-drive-folder" class="button outline" target="_blank" rel="noopener noreferrer" hidden>Abrir mi carpeta Green79</a></div>
       <div class="backup-actions"><button class="button outline" data-action="backup-download">Descargar copia local</button><button class="button outline" data-action="backup-file">Abrir una copia local</button></div>
       <input type="file" id="backup-file" accept=".json,application/json" hidden>
       <div id="backup-status" aria-live="polite"></div></div><div class="modal-actions"><button class="button outline" data-action="close">Cerrar</button></div>`);
@@ -685,18 +689,25 @@ ${phases[i]} · ${matches?title:'Ejemplo general'}`).join('\n\n');
   async function requestBackup(action){
     if(backupBusy)return;
     if(location.protocol==='file:'||['localhost','127.0.0.1'].includes(location.hostname)){
-      backupNotice('Usa el sitio privado de Green79 para guardar o recuperar desde Drive. Aquí puedes descargar o abrir una copia local.');return;
+      backupNotice('Abre Green79 en su sitio web para guardar o recuperar desde Drive. Aquí puedes descargar o abrir una copia local.');return;
     }
     pendingCopy=null;backupBusy=true;
-    const save=action==='save';
-    const buttons=[...dialog.querySelectorAll('[data-action="backup-save"],[data-action="backup-read"]')];
+    const save=action==='save',preparing=action==='prepare';
+    const buttons=[...dialog.querySelectorAll('[data-action="backup-save"],[data-action="backup-read"],[data-action="backup-prepare"]')];
+    const headers={'Content-Type':'application/json'};
+    if(playerScope)headers['X-Green79-Player']=playerScope;
     buttons.forEach(button=>{button.disabled=true;});
-    backupNotice(save?'Guardando copia en Google Drive…':'Buscando la última copia en Google Drive…');
+    backupNotice(save?'Guardando copia en Google Drive…':preparing?'Preparando tu carpeta Green79…':'Buscando la última copia en Google Drive…');
     try{
-      const response=await fetch('./api/drive/'+(save?'save':'latest'),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(save?Green79Database.snapshot(state):{})});
+      const response=await fetch('./api/drive/'+action,{method:'POST',headers,body:JSON.stringify(save?Green79Database.snapshot(state):{})});
       const result=await response.json();
+      const folder=get('my-drive-folder');
+      if(folder&&/^https:\/\/drive\.google\.com\/drive\/folders\/[a-zA-Z0-9_-]{8,120}$/.test(result.folderUrl??'')){
+        folder.href=result.folderUrl;folder.hidden=false;
+      }
       if(result.status==='success'){
-        if(save){backupNotice(result.duplicate?'Esta versión ya está guardada en Drive.':'Copia guardada en la carpeta Green79.');}
+        if(save){backupNotice(result.duplicate?'Esta versión ya está guardada en Drive.':'Copia guardada en tu carpeta Green79.');}
+        else if(preparing){backupNotice('Tu carpeta Green79 está lista. Puedes guardar una copia cuando quieras.');}
         else{
           const copy=Green79Database.parse(result.copy);
           if(copy)showRecovery(copy);else backupNotice('La copia devuelta por Drive no se pudo leer.');
@@ -755,19 +766,20 @@ ${phases[i]} · ${matches?title:'Ejemplo general'}`).join('\n\n');
       ${field('Notas',`<textarea name="notes" rows="3" maxlength="600" placeholder="Ej. salí con madera 5 para evitar el obstáculo">${esc(h.notes)}</textarea>`)}
       </div>${formFooter('Guardar datos')}</form>`);
   }
-  function shotDialog(id,prefill={}){
-    const h=activeHole();
+  function shotDialog(id,prefill={},hole=activeHole().num){
+    const h=selected()?.holes[hole-1]??Golf.blankHole(hole);
     const existing=h.shots.find(s=>s.id===id);
-    const s=existing??prefill;
+    const s=existing?{...existing,...prefill}:prefill;
+    const position=existing?h.shots.indexOf(existing):Math.min(h.shots.length,(prefill.sequence??h.shots.length+1)-1);
     const inferred=s.club==='putter'||s.lie==='green'?'putt':s.lie==='bunker'?'sand':s.lie==='fringe'?'chip':'full';
     const clubOptions=Object.fromEntries(clubs.map(c=>[c.id,c.name]));
     const lieOptions=Object.fromEntries(scenes.map(x=>[x.id,x.name]));
-    modal(existing?'Editar golpe':'Añadir golpe',`<form id="shot-form" data-id="${esc(id??'')}"><div class="modal-body">
-      ${Object.keys(prefill).length?'<p class="context-note">Revisa los datos detectados antes de guardar.</p>':''}
+    modal(existing?'Editar golpe':'Añadir golpe',`<form id="shot-form" data-id="${esc(id??'')}" data-hole="${hole}"><div class="modal-body">
+      <p class="context-note">Hoyo ${hole}. ${Object.keys(prefill).length?'Revisa los datos detectados antes de guardar.':'Registra este golpe en la secuencia del hoyo.'}</p>
       <div class="form-grid">
       ${field('Palo',`<select name="club" required autofocus>${optionList(clubOptions,s.club)}</select>`)}
-      ${field('Orden en el hoyo',`<select name="sequence">${Array.from({length:h.shots.length+(existing?0:1)},(_,i)=>`<option value="${i}"${selectedAttr(i===(existing?h.shots.indexOf(existing):h.shots.length))}>${shotName(i)}</option>`).join('')}</select>`)}
-      ${field('Escenario',`<select name="lie">${optionList(lieOptions,s.lie??(h.shots.length===0?'tee':''),'Sin dato')}</select>`)}
+      ${field('Orden en el hoyo',`<select name="sequence">${Array.from({length:h.shots.length+(existing?0:1)},(_,i)=>`<option value="${i}"${selectedAttr(i===position)}>${shotName(i)}</option>`).join('')}</select>`)}
+      ${field('Escenario',`<select name="lie">${optionList(lieOptions,s.lie??(s.club==='putter'?'green':h.shots.length===0?'tee':''),'Sin dato')}</select>`)}
       ${field('Tipo de golpe',`<select name="swing">${optionList(swings,s.swing??inferred,'Sin dato')}</select>`)}
       ${field('Resultado',`<select name="result">${optionList(results,s.result,'Sin dato')}</select>`)}
       ${field('Distancia al objetivo ('+localUnit()+')',numberField('remaining',inputDistance(s.remaining),0,650,'.1'))}
@@ -775,7 +787,7 @@ ${phases[i]} · ${matches?title:'Ejemplo general'}`).join('\n\n');
       ${field('Distancia total ('+localUnit()+')',numberField('total',inputDistance(s.total),0,650,'.1'))}
       ${field('Contacto',`<select name="contact">${optionList(contacts,s.contact,'Sin dato')}</select>`)}
       </div>${field('Notas',`<textarea name="notes" rows="2" maxlength="600">${esc(s.notes)}</textarea>`)}
-      </div>${formFooter(existing?'Guardar cambios':'Añadir golpe',existing?`<button type="button" class="button remove-btn" data-action="remove-shot" data-value="${esc(id)}">Quitar golpe</button>`:'')}</form>`);
+      </div>${formFooter(existing?'Guardar cambios':'Añadir golpe',existing&&!Object.keys(prefill).length?`<button type="button" class="button remove-btn" data-action="remove-shot" data-value="${esc(id)}">Quitar golpe</button>`:'')}</form>`);
   }
   function preferences(){
     modal('Preferencias',`<form id="prefs-form"><div class="modal-body"><div class="form-grid">
@@ -824,7 +836,7 @@ ${phases[i]} · ${matches?title:'Ejemplo general'}`).join('\n\n');
     if(dialog.open)dialog.close();
     voiceReview=null;
   }
-  const examples={score:'Hoyo uno, cinco golpes, dos putts, calle sí, green en regulación, sin penalizaciones.',shot:'Hierro siete, vuelo ciento cuarenta metros, total ciento cincuenta metros, desde fairway, contacto limpio.'};
+  const examples={score:'Hoyo uno, cinco golpes, dos putts. Palos: driver, hierro siete, pitch, putter, putter.',shot:'Hoyo uno, golpe uno, driver, vuelo doscientos metros, desde el tee.'};
   function voice(kind){
     voiceReview=null;
     const canListen=Boolean(window.SpeechRecognition||window.webkitSpeechRecognition);
@@ -872,28 +884,45 @@ ${phases[i]} · ${matches?title:'Ejemplo general'}`).join('\n\n');
   function reviewVoice(form,transcript){
     const result=parseVoice(transcript,form.dataset.kind,localUnit());
     const region=get('voice-fields');
-    if(!Object.keys(result).some(k=>k!=='hole')){
-      region.innerHTML='<p class="context-note">No se identificaron datos. Prueba con el ejemplo de arriba.</p>';return;
-    }
-    if(form.dataset.kind==='shot'){
-      closeDialog();shotExpanded=true;shotDialog(null,result);return;
-    }
     const r=selected(), requested=result.hole??activeHole().num;
-    if(requested>(r?.size??18)){
-      region.innerHTML='<p class="context-note">El número indicado está fuera de esta ronda.</p>';return;
+    const warn=text=>{voiceReview=null;region.innerHTML=`<p class="context-note">${text}</p>`;};
+    if(result.multiple){warn('Dicta un golpe por vez. Para anotar solo el orden de los palos, usa Dictar marcador y di «Palos» seguido de la lista.');return;}
+    if(!isEditable(r)){warn('Reabre esta ronda para agregar golpes o cambiar el marcador.');return;}
+    if(requested<1||requested>(r?.size??18)){warn('El número indicado está fuera de esta ronda.');return;}
+    if(!Object.keys(result).some(k=>k!=='hole'&&k!=='sequence')){
+      warn('No se identificaron datos. Prueba con el ejemplo de arriba.');return;
+    }
+    const target=r?.holes[requested-1]??Golf.blankHole(requested);
+    if(form.dataset.kind==='shot'){
+      if(result.sequence>target.shots.length+1){warn('Registra los golpes anteriores o corrige la posición antes de continuar.');return;}
+      const recorded=result.sequence?target.shots[result.sequence-1]:null;
+      closeDialog();shotExpanded=true;shotDialog(recorded?.id??null,result,requested);return;
+    }
+    const ordered=result.clubs;
+    if(ordered){
+      if(target.shots.some((shot,index)=>shot.club!==ordered[index])){
+        warn('Los palos dictados no coinciden con la secuencia guardada. Revisa el orden antes de continuar.');return;
+      }
+      const strokes=result.strokes??target.strokes, penalties=result.penalties??target.penalties;
+      if(strokes!==null&&ordered.length>strokes-penalties){
+        warn('Hay más palos dictados que golpes ejecutados. Revisa el total y las penalidades.');return;
+      }
     }
     if(voiceReview && voiceReview.transcript===transcript){
       const current=ensureRound();
       current.current=requested;
-      const h=current.holes[requested-1],values={...result};delete values.hole;
+      const h=current.holes[requested-1],values={...result};delete values.hole;delete values.clubs;
       Object.assign(h,values);
+      if(ordered)h.shots.push(...ordered.slice(h.shots.length).map((club,i)=>clubStroke(club,h.shots.length+i)));
+      if(ordered)shotExpanded=true;
       if(h.par===3)h.fir='na'; else if(h.fir==='na')h.fir='';
       h.saved=false;
       if(persist())message('Dictado aplicado al hoyo '+requested+'.');
       closeDialog();render();get('hole-'+requested)?.scrollIntoView({block:'nearest',inline:'nearest',behavior:'instant'});return;
     }
     voiceReview={transcript};
-    region.innerHTML=`<div class="voice-preview"><strong>Revisa el hoyo ${requested}</strong><dl>${Object.entries(result).filter(([k])=>k!=='hole').map(([k,v])=>`<div><dt>${voiceLabels[k]}</dt><dd>${esc(k==='fir'?fairways[v]:k==='gir'?girs[v]:k==='firstPutt'?displayDistance(v):v)}</dd></div>`).join('')}</dl></div>`;
+    region.innerHTML=`<div class="voice-preview"><strong>Revisa el hoyo ${requested}</strong><dl>${Object.entries(result).filter(([k])=>k!=='hole'&&k!=='clubs').map(([k,v])=>`<div><dt>${voiceLabels[k]}</dt><dd>${esc(k==='fir'?fairways[v]:k==='gir'?girs[v]:k==='firstPutt'?displayDistance(v):v)}</dd></div>`).join('')}</dl>
+      ${ordered?`<strong>Palos en orden</strong><ol>${ordered.map(id=>`<li>${esc(clubById(id)?.name)}</li>`).join('')}</ol>`:''}</div>`;
     form.querySelector('[type="submit"]').textContent='Aplicar al hoyo';
   }
   const readNum=(data,key)=>data.get(key)==='' || data.get(key)===null?null:Number(data.get(key));
@@ -951,13 +980,14 @@ ${phases[i]} · ${matches?title:'Ejemplo general'}`).join('\n\n');
       const club=clubById(d.get('club'));
       if(!club||!isEditable(selected()))return;
       const r=ensureRound(),h=r.holes[r.current-1];
-      const lie=h.shots.length===0?'tee':club.id==='putter'?'green':'';
-      const swing=lie==='green'?'putt':lie==='tee'?'full':'';
-      h.shots.push({id:uid(),club:club.id,lie,swing,remaining:null,carry:null,total:null,result:'',contact:'',notes:''});
+      h.shots.push(clubStroke(club.id,h.shots.length));
       if(persist())message(club.name+' guardado como '+shotName(h.shots.length-1).toLowerCase()+'.');
       render();get('quick-shot-club')?.focus({preventScroll:true});return;
     }else if(form.id==='shot-form'){
-      const r=ensureRound(),h=r.holes[r.current-1];
+      const club=clubById(d.get('club'));
+      if(!club||!isEditable(selected()))return;
+      const r=ensureRound(),hole=Number(form.dataset.hole??r.current),h=r.holes[hole-1];
+      if(!h)return;
       const id=form.dataset.id||uid();
       const values={id,club:String(d.get('club')),lie:String(d.get('lie')),swing:String(d.get('swing')),result:String(d.get('result')),contact:String(d.get('contact')),notes:String(d.get('notes')).trim()};
       for(const k of ['remaining','carry','total'])values[k]=toMeters(readNum(d,k));
@@ -965,7 +995,7 @@ ${phases[i]} · ${matches?title:'Ejemplo general'}`).join('\n\n');
       const order=readNum(d,'sequence')??(index<0?h.shots.length:index);
       if(index>=0)h.shots.splice(index,1);
       h.shots.splice(order,0,values);
-      shotExpanded=true;
+      r.current=hole;shotExpanded=true;
     }else if(form.id==='voice-form'){
       reviewVoice(form,String(d.get('transcript')).trim());return;
     }else if(form.id==='guide-form'){
@@ -1042,7 +1072,11 @@ ${phases[i]} · ${matches?title:'Ejemplo general'}`).join('\n\n');
       return;
     }
     if(e.target.id==='guide-scene'||e.target.id==='guide-club'){guideChanged=e.target.id;e.target.form.requestSubmit();}
-    if(e.target.matches('#shot-form select[name="club"]')&&e.target.value==='putter')e.target.form.elements.swing.value='putt';
+    if(e.target.matches('#shot-form select[name="club"]')&&e.target.value==='putter'){
+      e.target.form.elements.swing.value='putt';
+      const lie=e.target.form.elements.lie;
+      if(!lie.value||lie.value==='tee')lie.value='green';
+    }
   });
   dialog.addEventListener('cancel',e=>{e.preventDefault();closeDialog();});
   document.addEventListener('click',e=>{
@@ -1054,7 +1088,7 @@ ${phases[i]} · ${matches?title:'Ejemplo general'}`).join('\n\n');
     if(a==='close'){closeDialog();return;}
     if(a==='prefs'){preferences();return;}
     if(a==='backup-open'){backupDialog();return;}
-    if(a==='backup-save'||a==='backup-read'){void requestBackup(a==='backup-save'?'save':'latest');return;}
+    if(a==='backup-save'||a==='backup-read'||a==='backup-prepare'){void requestBackup(a==='backup-save'?'save':a==='backup-prepare'?'prepare':'latest');return;}
     if(a==='backup-download'){downloadBackup();return;}
     if(a==='backup-file'){get('backup-file')?.click();return;}
     if(a==='backup-restore'&&pendingCopy){
@@ -1158,7 +1192,7 @@ ${phases[i]} · ${matches?title:'Ejemplo general'}`).join('\n\n');
   if(Object.hasOwn(headings,startupView))view=startupView;
   render();
   if(storageProblem)message('Tu navegador no pudo leer los datos guardados.');
-  if('serviceWorker' in navigator && location.protocol!=='file:'){
+  if(!playerScope&&'serviceWorker' in navigator && location.protocol!=='file:'){
     navigator.serviceWorker.register('./sw.js').catch(()=>{});
   }
 })();
