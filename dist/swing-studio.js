@@ -267,10 +267,11 @@
       query('[data-studio="upload"]').disabled=capturing;
       if(!visible)return;
       const referenceIndex=nowPhase();
+      const selected=config.reference(referenceIndex);
       if(referenceIndex!==referenceKey){
         referenceKey=referenceIndex;
         const visual=query('.studio-reference');
-        visual.innerHTML=config.reference(referenceIndex).stage;
+        visual.innerHTML=selected.stage;
         const details=visual.querySelector('.studio-reference-film');
         details.addEventListener('toggle',()=>{
           const sample=details.querySelector('video');
@@ -299,11 +300,10 @@
         button.setAttribute('aria-pressed',String(i===nowPhase()));
         button.querySelector('small').textContent=marks[i]===null?'Sin marcar':stamp(marks[i]);
       });
-      const selected=config.reference(nowPhase());
-      const estimate=SwingMetrics.assess({phase:nowPhase(),poses,angle,reference:selected.family,direction:direction==='auto'?(selected.left?'left':'right'):direction});
+      const estimate=selected.matches?SwingMetrics.assess({phase:referenceIndex,poses,angle,reference:selected.family,direction:direction==='auto'?(selected.left?'left':'right'):direction}):null;
       query('.studio-feedback').innerHTML=estimate
         ?`<h3>${escape(estimate.label)}</h3><p>${escape(estimate.observation)}</p><p><strong>Qué ajustar</strong> ${escape(estimate.practice)}</p><small>Estimación en 2D. Revisa visualmente el palo, la bola y el contacto.</small>`
-        :`<h3>Qué revisar en ${swingPhases[nowPhase()].toLowerCase()}</h3><p>${SwingMetrics.manualChecks[nowPhase()]}</p>`;
+        :`<h3>Qué revisar en ${swingPhases[referenceIndex].toLowerCase()}</h3><p>${escape(selected.check??SwingMetrics.manualChecks[referenceIndex])}</p>${selected.matches?'':'<small>Usa la indicación del escenario para revisar tu video.</small>'}`;
       updateTime();
     }
     function drawOverlay(){

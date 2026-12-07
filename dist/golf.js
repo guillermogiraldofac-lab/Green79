@@ -45,7 +45,7 @@
   const normalize = value => String(value).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[\u2013\u2014-]/g,' ').replace(/\s+/g, ' ').trim();
   const clubAliases = {
     driver:'driver|drive|draiver|palo de salida',m3:'madera(?: de)? (?:3|tres)',m5:'madera(?: de)? (?:5|cinco)',i5:'hierro(?: numero)? (?:5|cinco)|h5',i6:'hierro(?: numero)? (?:6|seis)|h6',i7:'hierro(?: numero)? (?:7|siete)|h7',i8:'hierro(?: numero)? (?:8|ocho)|h8',i9:'hierro(?: numero)? (?:9|nueve)|h9',
-    pw:'p\s*w|pitch(?:ing wedge)?|pich',gw:'g\s*w|gap(?: wedge)?|ge doble u',w56:'(?:wedge(?: de)? (?:56|cincuenta y seis)|(?:56|cincuenta y seis) grados|^(?:56|cincuenta y seis)(?=,|$))',sw:'s\s*w|sand(?: wedge)?',putter:'putter|pater|potter'
+    pw:'p\\s*w|pitch(?:ing wedge)?|pich',gw:'g\\s*w|gap(?: wedge)?|ge doble u',w56:'(?:wedge(?: de)? (?:56|cincuenta y seis)|(?:56|cincuenta y seis) grados|^(?:56|cincuenta y seis)(?=,|$))',sw:'s\\s*w|sand(?: wedge)?',putter:'putter|pater|potter'
   };
   const digits = 'cero uno dos tres cuatro cinco seis siete ocho nueve diez once doce trece catorce quince dieciseis diecisiete dieciocho diecinueve veinte'.split(' ');
   const tens = {treinta:30,cuarenta:40,cincuenta:50,sesenta:60,setenta:70,ochenta:80,noventa:90};

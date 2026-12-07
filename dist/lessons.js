@@ -202,7 +202,114 @@
     ['putter','Regreso del putter hacia la bola','Mueve hombros y brazos juntos, con piernas estables y velocidad acorde a la distancia.','Observa que la longitud del recorrido sea coherente con el putt que quieres jugar.']
   ];
   const transitionByClub=Object.fromEntries(transition.map(([club,...phase])=>[club,phase]));
+
+  const scenarioSetups={
+    tee:{
+      terrain:'Bola levantada sobre un tee.',
+      posture:'Tee bajo para que puedas repetir un contacto centrado.',
+      grip:null,
+      alignment:'Escoge una zona amplia de salida. Apunta la cara del palo antes de colocar los pies.',
+      contact:'Haz pasar la cara por la bola elevada. Si usas hierro, conserva un contacto descendente suave.'
+    },
+    fairway:{
+      terrain:'Bola sobre césped corto y con espacio para la suela del palo.',
+      posture:null,grip:null,
+      alignment:'Apunta la cara al objetivo y coloca los pies en una línea aproximadamente paralela.',
+      contact:'Busca bola primero y un roce de césped después.'
+    },
+    rough:{
+      terrain:'Césped alto. Comprueba si la bola está hundida o sostenida por la hierba.',
+      posture:'Asegura la base y deja las rodillas flexibles.',
+      grip:'Acorta un poco el agarre si necesitas controlar la cabeza del palo.',
+      alignment:'Elige una línea despejada. Si la bola está hundida, usa loft suficiente para volver a la calle.',
+      contact:'Con la bola hundida, prioriza el contacto y la salida. Si está alta sobre la hierba, evita pasar el palo por debajo.'
+    },
+    fringe:{
+      terrain:'Transición entre césped corto y green. Decide dónde quieres que bote la bola.',
+      posture:'Acerca los pies y haz un movimiento compacto.',
+      grip:'Acorta ligeramente el agarre para controlar el recorrido.',
+      alignment:'Escoge un punto de caída cerca del comienzo del green y alinea la cara con él.',
+      contact:'En el chip, toca primero la bola y deja que empiece a rodar tras un vuelo corto.'
+    },
+    bunker:{
+      terrain:'Búnker cercano con bola bien apoyada en arena blanda.',
+      posture:'Asienta los pies. La base amplia y ligeramente abierta ayuda a mantener el equilibrio.',
+      grip:'Abre un poco la cara antes de agarrar. Ajusta la apertura si la arena está firme.',
+      alignment:'Orienta la cara hacia la salida prevista. Asegúrate de que el vuelo pueda superar el borde.',
+      contact:'En arena blanda, entra un poco detrás de la bola y deja que la suela deslice por debajo.'
+    },
+    fairbunker:{
+      terrain:'Búnker de calle. La altura del borde decide qué palo usar.',
+      posture:'Asienta los pies y mantén la altura del cuerpo. Si el borde es alto, prioriza volver al fairway.',
+      grip:'Toma el mango un poco más abajo para compensar lo que se hunden los pies.',
+      alignment:'Apunta por donde el labio deje una salida despejada.',
+      contact:'Si la bola está bien apoyada y el borde lo permite, busca bola primero con un swing controlado.'
+    },
+    up:{
+      terrain:'El objetivo queda cuesta arriba. El pie trasero queda más bajo.',
+      posture:'Acompaña la pendiente con los hombros y coloca la bola hacia el pie alto.',
+      grip:null,alignment:'Escoge margen de vuelo. La pendiente añade loft y la bola puede salir más alta.',
+      contact:'Haz que el palo siga la subida. Si te falta distancia, considera un palo con menos loft.'
+    },
+    down:{
+      terrain:'El objetivo queda cuesta abajo. El pie delantero queda más bajo.',
+      posture:'Acompaña la pendiente con los hombros y coloca la bola algo atrás.',
+      grip:null,alignment:'Escoge un punto de caída amplio y cuenta con una salida más baja.',
+      contact:'Deja que el palo siga la bajada. Si necesitas altura, elige un palo con más loft.'
+    },
+    above:{
+      terrain:'Pendiente transversal. La bola queda más alta que los pies.',
+      posture:'Acércate lo necesario sin encogerte. Flexiona las rodillas ligeramente hacia la ladera.',
+      grip:'Toma el mango más abajo para compensar que la bola está más cerca.',
+      alignment:'Observa la tendencia de tu vuelo. Para un diestro puede curvar a la izquierda, y para un zurdo, a la derecha.',
+      contact:'Gira con amplitud controlada y comprueba la altura del arco antes de golpear.'
+    },
+    below:{
+      terrain:'Pendiente transversal. La bola queda más baja que los pies.',
+      posture:'Amplía la base y baja con rodillas y caderas para alcanzar la bola con equilibrio.',
+      grip:'Sujeta el mango con normalidad. Ajusta primero la altura del cuerpo.',
+      alignment:'Observa la tendencia del vuelo. Para un diestro puede curvar a la derecha, y para un zurdo, a la izquierda.',
+      contact:'Mantén la flexión durante el golpe y deja que el giro termine de forma equilibrada.'
+    },
+    tree:{
+      terrain:'Hay ramas en la línea de vuelo. Busca una salida despejada hacia la calle.',
+      posture:'Usa una base compacta con la bola algo atrasada.',
+      grip:'Acorta el agarre para controlar el recorrido.',
+      alignment:'Alinea la cara hacia el pasillo despejado que elegiste.',
+      contact:'Bola primero, recorrido corto y salida baja. Prioriza dejar un siguiente golpe jugable.'
+    },
+    green:{
+      terrain:'Césped de green. Lee la pendiente y estima la velocidad.',
+      posture:'Inclínate desde la cadera y deja los ojos sobre la línea o ligeramente por dentro.',
+      grip:null,
+      alignment:'Orienta la cara del putter a la línea de salida antes de acomodar los pies.',
+      contact:'Busca el centro de la cara y ajusta el recorrido al ritmo que requiere el putt.'
+    }
+  };
+
+  function courseSetup(club,scene){
+    const setup={...scenarioSetups[scene]};
+    if(scene==='tee'&&club.id==='driver'){
+      setup.posture='Usa base amplia, bola frente al talón delantero y hombro trasero ligeramente más bajo.';
+      setup.contact='Busca el centro de la cara con un arco nivelado o ligeramente ascendente.';
+    }else if(club.group==='Maderas'&&(scene==='tee'||scene==='fairway')){
+      if(scene==='fairway')setup.posture='Coloca la bola un poco por delante del centro y conserva una base amplia y estable.';
+      setup.contact=scene==='tee'?'Usa tee bajo y busca un contacto centrado con un arco poco profundo.':'Barre el césped con una entrada poco profunda. Escoge una bola que esté bien apoyada.';
+    }else if(scene==='fringe'&&club.id==='putter'){
+      setup.terrain='Paso firme y despejado entre la bola y el green.';
+      setup.posture='Usa una base compacta y conserva las piernas estables.';
+      setup.grip=null;
+      setup.alignment='Alinea la cara con la línea de salida y ten en cuenta cuánto frena la bola al pasar el borde.';
+      setup.contact='Haz rodar la bola con un movimiento del putter que cubra el tramo de césped más largo.';
+    }else if(scene==='fairway'&&club.group==='Wedges'){
+      setup.contact='En un pitch parcial busca contacto limpio y deja que la suela roce el césped. Ajusta el vuelo con la amplitud.';
+    }
+    return {...setup,grip:setup.grip??gripNotes[club.id],posture:setup.posture??club.stance};
+  }
+
   function forShot(club,scene,compatible){
+    const typical=club.id==='driver'?'tee':club.id==='putter'?'green':'fairway';
+    const setup=courseSetup(club,compatible?scene:typical);
     const lesson=baseShot(club,scene,compatible);
     const wood=club.id==='m3'?ref('wood3',148,312,'Bajada y contacto con madera 3'):club.id==='m5'?ref('wood5'):null;
     let third=[...transitionByClub[club.id],wood??(club.id==='putter'?ref('puttSpeed',124,146):club.group==='Wedges'?ref('pitch'):strike)];
@@ -222,8 +329,20 @@
       impactPhase=['Contacto que acompaña la pendiente',up?'Busca contactar la bola y deja que el palo suba con el terreno. La bola puede salir más alta.':'Busca contactar la bola y deja que el palo siga la ladera. La bola puede salir más baja.', 'Ubica el roce después de la bola al ensayar y ajusta según el terreno.',reference];
       last=['Final estable en la ladera','Completa un giro cómodo y acorta el final si la inclinación dificulta mantener la postura.','Sostén el equilibrio al terminar.',last[3]];
     }
-    const aligned=compatible&&scene==='bunker'?'Alinea la cara a la salida prevista y deja una base ligeramente abierta si el lie lo permite.':'Apunta la cara a la línea de salida elegida; comprueba la relación entre pies y objetivo.';
-    return {...lesson,phases:[first,second,third,impactPhase,last],setup:{grip:gripNotes[club.id],alignment:aligned}};
+    const special=compatible&&['rough','above','below'].includes(scene);
+    if(special){
+      const rough=scene==='rough',clinic=rough?ref('chipContact'):ref('slope');
+      first=[rough?'Comprueba cómo reposa la bola':'Adapta la altura del cuerpo',setup.posture,'Localiza dónde está la bola respecto al suelo y confirma que mantienes el equilibrio.',clinic];
+      second=[rough?'Subida compacta':'Giro con una base estable','Gira con una amplitud que te permita conservar la postura.', 'Ensaya la altura del arco antes de golpear.',clinic];
+      third=[rough?'Deja bajar el palo con el giro':'Mantén la altura que preparaste',rough?'Si la bola está hundida, inicia un descenso decidido y mantén el giro.':'Mantén la flexión elegida mientras el cuerpo y los brazos vuelven a la bola.', 'Comprueba el punto de roce en una zona equivalente al ensayar.',clinic];
+      impactPhase=[rough?'Contacto según el lie':'Contacto en la ladera',setup.contact,'Comprueba en cámara lenta qué parte del terreno toca primero la suela.',clinic];
+      last=['Termina en equilibrio','Completa un giro cómodo y observa la salida de la bola.', 'Si el final te desequilibra, repite con menos amplitud.',last[3]];
+    }
+    const type=special?(scene==='rough'?'Salida del rough':'Golpe en ladera transversal'):
+      compatible&&['up','down'].includes(scene)?'Golpe en pendiente':
+      compatible&&scene==='tee'&&club.group==='Hierros'?'Hierro desde el tee':
+      compatible&&scene==='tee'&&club.group==='Wedges'?'Wedge desde el tee':lesson.type;
+    return {...lesson,type,phases:[first,second,third,impactPhase,last],setup};
   }
 
   globalThis.SwingLessons={forShot,swingPhases,phaseTerms};

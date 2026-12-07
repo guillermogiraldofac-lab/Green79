@@ -236,14 +236,14 @@
   }
   const {swingPhases:phases,phaseTerms}=SwingLessons;
   const swingStudio=SwingStudio.create({phase:()=>phase,selectPhase,reference:index=>SwingPhotos.choose(guideSelection(),index)});
-  const stanceViews={feet:'Pies y bola',front:'Foto y postura'};
-  let stanceView='feet';
+  const stanceViews={terrain:'Terreno y contacto',feet:'Pies y bola'};
+  let stanceView='terrain';
 
   const practiceScene=id=>id==='driver'?'tee':id==='putter'?'green':id==='sw'?'bunker':'fairway';
   let guideChanged='';
   function guideSelection(){
     const scene=sceneById(sceneId), recommended=suggestion(scene);
-    const club=clubById(guideClub || recommended?.club.id || scene.options[0]);
+    const club=clubById(scene.options.includes(guideClub)?guideClub:recommended?.club.id??scene.options[0]);
     const compatible=scene.options.includes(club.id);
     const left=state.prefs.hand==='left';
     return {scene,recommended,club,compatible,left,stance:SwingGraphics.stanceFor(club,scene,compatible),lesson:SwingLessons.forShot(club,scene.id,compatible)};
@@ -251,7 +251,7 @@
 
   function guidePage(){
     const selection=guideSelection();
-    const {scene,recommended,club,compatible,left,lesson}=selection;
+    const {scene,recommended,club,left,lesson}=selection;
     return `<div class="guide-setup card">
       <div class="section-top"><span class="vignette">${icon('target')}</span><div><h2>Prepara tu golpe</h2><p>Escoge el escenario y el palo que quieres practicar.</p></div></div>
       <form class="guide-form" id="guide-form">
@@ -259,26 +259,25 @@
       ${field('Distancia de vuelo ('+localUnit()+')',numberField('distance',inputDistance(guideDistance),1,650,'.1',false,'Opcional'))}
       ${field('Palo para la guía',`<select name="club" id="guide-club">${optionList(Object.fromEntries(clubs.map(x=>[x.id,x.name])),guideClub,'Selección automática')}</select>`)}
       <button class="button primary" type="submit">Consultar golpe</button>
-      </form><div class="guide-shortcuts"><button type="button" class="button primary studio-jump" data-action="studio-jump">Comparar con mi video</button><button type="button" class="button outline stance-jump" data-action="stance-jump">Ver apoyo y postura</button></div></div>
+      </form><div class="guide-shortcuts"><button type="button" class="button primary studio-jump" data-action="studio-jump">Comparar con mi video</button><button type="button" class="button outline stance-jump" data-action="stance-jump">Ver postura</button><button type="button" class="button outline" data-action="technique-jump">Ver las cinco fases</button></div></div>
       <div class="guide-scenario card">
         <span class="club-token">${club.short}</span>
-        <div><h2>${club.name} <span>· ${lesson.type}</span></h2><p>${scene.tip}</p>
-        ${!compatible?`<p class="guide-qualifier">La técnica se muestra para el uso habitual de este palo. Para ${scene.name.toLowerCase()}, considera ${scene.options.slice(0,2).map(id=>clubById(id).name).join(' o ')}.</p>`:''}
+        <div><h2>${club.name} <span>· ${scene.name}</span></h2><p>${lesson.type}</p>
         ${recommended?`<p class="guide-qualifier">Vuelo de referencia de ${recommended.club.name} · ${displayDistance(recommended.distance)}.</p>`:guideDistance!==null&&!['green','bunker','fringe'].includes(scene.id)?'<p class="guide-qualifier">Añade tu distancia en Mi bolsa o registra tres vuelos con swing completo para comparar por distancia.</p>':''}</div>
       </div>
       ${scene.id==='tee'&&['driver','m3'].includes(club.id)?`<p class="guide-tee-note">Para elegir entre driver y madera 3, revisa la distancia hasta los obstáculos y el lado hacia el que sueles fallar. ${referenceLink(bagSources.teeVideo,'Ver comparación de LaMulligang')}</p>`:''}
       <div class="guide-workbench">
-        <section class="card technique-section" aria-labelledby="technique-title">
-          <div class="section-top"><span class="vignette lime">${icon('activity')}</span><div><h2 id="technique-title">Análisis del swing</h2><p>Cinco fases · ${club.name}</p></div></div>
-          <div class="phase-track" role="group" aria-label="Fases del swing">${phases.map((p,i)=>`<button data-action="phase" data-value="${i}" class="${phase===i?'picked':''}" aria-pressed="${phase===i}">${p}</button>`).join('')}</div>
-          ${filmMarkup(selection)}
-          <div id="phase-content">${phaseMarkup(selection)}</div>
-        </section>
         <section class="card stance-section" aria-labelledby="stance-title">
-          <div class="section-top"><span class="vignette">${icon('layers')}</span><div><h2 id="stance-title">Postura ilustrada</h2><p>Base, bola y apoyo en los pies</p></div>
+          <div class="section-top"><span class="vignette">${icon('layers')}</span><div><h2 id="stance-title" tabindex="-1">Stance y setup</h2><p>Postura ilustrada para ${scene.name.toLowerCase()}</p></div>
           <button class="button outline stance-hand" data-action="prefs" aria-label="Cambiar lateralidad, actual ${left?'zurdo':'diestro'}">${left?'Zurdo':'Diestro'}</button></div>
           <div class="stance-tabs" role="group" aria-label="Vistas de postura">${Object.entries(stanceViews).map(([id,name])=>`<button class="seg" data-action="stance-view" data-value="${id}" aria-pressed="${id===stanceView}">${name}</button>`).join('')}</div>
           <div id="stance-view">${stanceMarkup(selection)}</div>
+        </section>
+        <section class="card technique-section" aria-labelledby="technique-title">
+          <div class="section-top"><span class="vignette lime">${icon('activity')}</span><div><h2 id="technique-title" tabindex="-1">Análisis del swing</h2><p>Cinco fases · ${club.name}</p></div></div>
+          <div class="phase-track" role="group" aria-label="Fases del swing">${phases.map((p,i)=>`<button data-action="phase" data-value="${i}" class="${phase===i?'picked':''}" aria-pressed="${phase===i}">${p}</button>`).join('')}</div>
+          ${filmMarkup(selection)}
+          <div id="phase-content">${phaseMarkup(selection)}</div>
         </section>
       </div>
       ${SwingStudio.markup()}
@@ -294,23 +293,26 @@
       <li><a href="https://www.pga.com/story/all-you-need-to-know-to-handle-uphill-and-downhill-lies-on-the-golf-course" target="_blank" rel="noopener">PGA of America · Pendientes</a></li>
       <li><a href="https://www.pga.com/story/balance-is-key-when-hitting-from-uneven-lies" target="_blank" rel="noopener">PGA of America · Equilibrio en laderas</a></li>
       <li><a href="https://www.titleist.com/videos/instruction/pro-bunker-technique" target="_blank" rel="noopener">Titleist · Apoyo delantero en búnker cercano</a></li>
+      <li><a href="https://www.titleist.com/videos/instruction/chipping-different-lies" target="_blank" rel="noopener">Trillium Rose · Borde del green y bola hundida en rough</a></li>
+      <li><a href="https://www.pga.com/story/golf-tips-need-to-escape-the-trees-try-these-four-recovery-shots" target="_blank" rel="noopener">PGA of America · Recuperación desde árboles</a></li>
       <li><a href="https://www.pga.com/story/how-to-find-your-way-out-of-fairway-bunkers" target="_blank" rel="noopener">PGA of America · Búnker de fairway</a></li>
       <li><a href="https://www.pga.com/story/step-by-step-guide-chipping-off-the-putting-green" target="_blank" rel="noopener">PGA of America · Chip desde el borde del green</a></li></ul></details>`;
   }
 
-  function stanceMarkup(selection){
-    const {stance,left,club}=selection;
-    const picture=SwingPhotos.choose(selection,0).picture;
-    const feet=`<div class="stance-art">${SwingGraphics.feet(stance,left)}</div>`;
-    const slope=stance.slope?`<div class="stance-art">${SwingGraphics.slope(stance,left)}</div>`:'';
-    const illustration=stanceView==='feet'?feet:stance.slope?slope:picture;
-    const referenceExercise=!stance.slope&&['tee','fairway'].includes(selection.scene.id)&&club.id!=='putter'?'<p class="stance-example"><strong>Ensayo de colocación</strong> Usa el pie delantero como referencia y abre o cierra la base moviendo el trasero. Empieza con una base estrecha para el wedge y más amplia para el driver.</p>':'';
-    const slopeHint=stance.slope==='up'?'La bola suele salir más alta. Si te falta distancia, considera un palo con menos loft.':
-      stance.slope==='down'?'La bola suele salir más baja. Si necesitas altura, elige más loft y deja que el palo siga la bajada.':'';
-    return `${illustration}
-      <dl class="stance-cues"><div><dt>Bola</dt><dd>${stance.position}</dd></div><div><dt>Base</dt><dd>${stance.width[0].toUpperCase()+stance.width.slice(1)}${stance.open?' y algo abierta':''}</dd></div></dl>
-      <div class="stance-support-note"><strong>${club.name} · ${stance.support.title}</strong><p>${stance.support.note}</p>${slopeHint?`<p>${slopeHint}</p>`:''}</div>
-      ${stanceView==='feet'?slope:stance.slope?picture:''}${referenceExercise}`;
+  function stanceMarkup({stance,left,club,scene,lesson}){
+    const {setup}=lesson;
+    const diagram=stanceView==='feet'?SwingGraphics.feet(stance,left):SwingGraphics.contact(scene,club,stance,left);
+    return `<figure class="stance-figure">
+      <div class="stance-art" data-scene="${scene.id}">${diagram}</div>
+      <figcaption>${stanceView==='feet'?'Mira dónde cae la bola entre tus pies. El contorno resalta el apoyo.':setup.terrain}</figcaption>
+      </figure>
+      <dl class="stance-cues"><div><dt>Bola</dt><dd>${stance.position}</dd></div>
+        <div><dt>Base</dt><dd>${stance.width[0].toUpperCase()+stance.width.slice(1)}${stance.open?' y algo abierta':''}</dd></div></dl>
+      <div class="stance-support-note"><strong>${stance.support.title}</strong><p>${stance.support.note}</p></div>
+      <dl class="scenario-technique"><div><dt>Cómo colocarte</dt><dd>${setup.posture}</dd></div>
+        <div><dt>Agarre</dt><dd>${setup.grip}</dd></div>
+        <div><dt>Alineación</dt><dd>${setup.alignment}</dd></div>
+        <div><dt>Contacto</dt><dd>${setup.contact}</dd></div></dl>`;
   }
 
   function timecode(seconds){
@@ -321,12 +323,12 @@
     return `<a class="video-external" target="_blank" rel="noopener noreferrer" href="${esc(link)}">Abrir en YouTube</a>`;
   }
   function phaseMarkup(selection){
-    const {stance,lesson}=selection;
+    const {lesson}=selection;
     const [title,cue,verify,video]=lesson.phases[phase];
     const chapter=video.start===undefined?'':`<span class="video-time">${timecode(video.start)}${video.end?'–'+timecode(video.end):''}</span>`;
-    return `${stance.slope&&phase===0?`<div class="stance-art">${SwingGraphics.slope(stance,selection.left)}</div>`:SwingPhotos.choose(selection,phase).picture}
-      <div class="phase-analysis" aria-live="polite"><small>${phaseTerms[phase]}</small><h3>${title}</h3><p>${cue}</p>
-      ${phase===0?`<dl class="setup-checks"><div><dt>Pies</dt><dd>Base ${stance.width} · ${stance.position.toLowerCase()}</dd></div><div><dt>Agarre</dt><dd>${lesson.setup.grip}</dd></div><div><dt>Postura</dt><dd>${stance.slope?"Inclina los hombros en paralelo al terreno.":selection.club.stance}</dd></div><div><dt>Alineación</dt><dd>${lesson.setup.alignment}</dd></div><div class="setup-weight"><dt>Apoyo en pies</dt><dd>${stance.support.note}</dd></div></dl>`:''}
+    return `${SwingPhotos.choose(selection,phase).picture}
+      <div class="phase-analysis" aria-live="polite"><small>${phaseTerms[phase]}</small><h3>${title}</h3>
+      ${phase===0?`<button type="button" class="button outline phase-setup-link" data-action="stance-jump">Ver postura y apoyo</button>`:`<p>${cue}</p>`}
       <p class="phase-check">${icon('check')} <span><strong>Qué observar</strong> ${verify}</span></p></div>
       <div id="lesson-media" class="lesson-media">
         <span class="lesson-playmark" aria-hidden="true">${icon('play')}</span>
@@ -370,17 +372,20 @@
     return `<div class="guide-film">
       <div class="guide-film-header"><div><strong>Video de ${selection.club.name}</strong><small id="film-chapter">${phases[phase]} · ${timecode(phase*chapterSeconds)}</small></div>
         <button type="button" class="button primary" data-action="guide-film-play">${icon('play')} Ver video</button></div>
-      <video id="guide-film" class="${reference.mirrored?'mirrored':''}" playsinline controls preload="metadata" src="${reference.film}" poster="${reference.poster}" aria-label="Video guía de ${selection.club.name} en cinco fases"></video>
-      <div class="guide-film-footer"><span>${reference.example} · 5 fases</span><button type="button" class="button outline" data-action="guide-class">Ver clase de esta fase</button></div>
+      <p class="guide-film-context${reference.matches?'':' example-context'}">${reference.example}${reference.matches?'':' · Sigue la postura y la clase del escenario elegido.'}</p>
+      <video id="guide-film" class="${reference.mirrored?'mirrored':''}" playsinline controls preload="metadata" src="${reference.film}" aria-label="${reference.example} en cinco fases"></video>
+      <div class="guide-film-footer"><button type="button" class="button outline" data-action="guide-class">Ver clase de esta fase</button></div>
     </div>`;
   }
   function mountGuideFilm(){
     const player=get('guide-film');
     if(!player)return;
-    const lesson=guideSelection().lesson;
+    const selection=guideSelection();
+    const lesson=selection.lesson;
+    const {matches}=SwingPhotos.choose(selection,0);
     const stamp=second=>'00:00:'+String(second).padStart(2,'0')+'.000';
     const subtitles=lesson.phases.map(([title],i)=>`${stamp(i*chapterSeconds)} --> ${stamp((i+1)*chapterSeconds)}
-${phases[i]} · ${title}`).join('\n\n');
+${phases[i]} · ${matches?title:'Ejemplo general'}`).join('\n\n');
     guideCaptionUrl=URL.createObjectURL(new Blob(['WEBVTT\n\n'+subtitles+'\n'],{type:'text/vtt'}));
     const track=document.createElement('track');
     track.kind='captions';track.label='Español';track.srclang='es';track.src=guideCaptionUrl;track.default=!guideSelection().left;
@@ -967,10 +972,11 @@ ${phases[i]} · ${title}`).join('\n\n');
       const focus=guideChanged||document.activeElement?.id;
       guideChanged='';
       stopPlaying();sceneId=String(d.get('scene'));guideClub=String(d.get('club'));
-      if(focus==='guide-club'&&guideClub&&!sceneById(sceneId).options.includes(guideClub)){
-        sceneId=practiceScene(guideClub);
+      if(guideClub&&!sceneById(sceneId).options.includes(guideClub)){
+        if(focus==='guide-club')sceneId=practiceScene(guideClub);
+        else guideClub='';
       }
-      guideDistance=toMeters(readNum(d,'distance'));phase=0;stanceView='feet';
+      guideDistance=toMeters(readNum(d,'distance'));phase=0;stanceView='terrain';
       render();if(focus)get(focus)?.focus({preventScroll:true});
       return;
     }else return;
@@ -1072,7 +1078,10 @@ ${phases[i]} · ${title}`).join('\n\n');
     if(a==='course-import'){get('course-file')?.click();return;}
     if(a==='round-rating'){roundRating(v);return;}
     if(a==='external-diff'){externalDifferential(v);return;}
-    if(a==='stance-jump'){get('stance-title')?.scrollIntoView({block:'start',behavior:'instant'});return;}
+    if(a==='stance-jump'||a==='technique-jump'){
+      const heading=get(a==='stance-jump'?'stance-title':'technique-title');
+      heading?.scrollIntoView({block:'start',behavior:'instant'});heading?.focus({preventScroll:true});return;
+    }
     if(a==='studio-jump'){get('swing-studio')?.scrollIntoView({behavior:'auto',block:'start'});get('swing-studio')?.querySelector('button')?.focus({preventScroll:true});return;}
     if(a==='hole-details'){detailsDialog();return;}
     if(a==='hole'||a==='table-hole'){closeDialog();switchHole(Number(v));return;}
@@ -1132,7 +1141,7 @@ ${phases[i]} · ${title}`).join('\n\n');
       persist();closeDialog();render();return;
     }
     if(a==='reopen'){const r=selected();r.complete=false;state.active=r.id;persist();closeDialog();render();return;}
-    if(a==='guide-club'){guideClub=v;sceneId=practiceScene(v);phase=0;stanceView='feet';go('guide');return;}
+    if(a==='guide-club'){guideClub=v;sceneId=practiceScene(v);phase=0;stanceView='terrain';go('guide');return;}
     if(a==='bag-edit'){bagEditor(v);return;}
     if(a==='stance-view'){changeStance(v);return;}
     if(a==='lesson-video'){showLessonVideo();return;}

@@ -254,3 +254,22 @@ dialog{border:1px solid var(--line);border-radius:17px;background:white;color:va
   .bag-reference-top{grid-template-columns:minmax(0,1fr);align-items:start;gap:8px;}
   .club-reference strong{font-size:1rem;}
 }
+
+/* One contextual illustration per shot, with a switch to the plan view. */
+.guide-workbench{grid-template-columns:minmax(0,1fr) minmax(0,1.14fr);}
+.stance-figure{margin:0;}
+.stance-figure figcaption{padding:7px 1px 1px;color:#40594a;font-size:.88rem;line-height:1.42;}
+.scene-text,.scene-label{font:680 23px system-ui,sans-serif;fill:#284d38;}
+.scene-label{font-size:19px;}
+.scenario-technique{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:9px 0 0;}
+.scenario-technique>div{padding:8px 9px;border-radius:9px;background:#f0f5ed;}
+.scenario-technique dt{color:#264e37;font-size:.78rem;font-weight:760;}
+.scenario-technique dd{margin:3px 0 0;color:#3a5546;font-size:.87rem;line-height:1.42;}
+.phase-setup-link{margin:8px 0 2px;min-height:44px;}
+.guide-film-context{padding:0 10px 8px;color:#40604b;font-size:.8rem;line-height:1.35;}
+.guide-film-context.example-context{font-weight:690;color:#395337;}
+.guide-film-footer{justify-content:flex-end;}
+.studio-video-label{color:var(--muted);font-size:.8rem;}
+#technique-title{scroll-margin-top:14px;}
+@media(max-width:810px){.guide-workbench{grid-template-columns:minmax(0,1fr);}}
+@media(max-width:390px){.scenario-technique{gap:5px;}.scenario-technique>div{padding:7px;}}
