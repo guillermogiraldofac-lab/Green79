@@ -293,20 +293,15 @@
       </div>
       ${SwingStudio.markup()}
       ${lesson.extra?`<div class="card extra-lesson"><div><h2>Otra clase para este golpe</h2><p>${esc(lesson.extra.title)} · ${esc(lesson.extra.teacher)}</p></div>${videoLink(lesson.extra)}</div>`:''}
-      <details class="card sources"><summary>Fuentes de técnica y postura</summary><ul>
-      <li>David Vanegas · <cite>Biblia del Golf – Diestros</cite>, p. 2. Apoyo en laderas, postura en arena y golpes de aproximación.</li>
-      <li><a href="https://www.titleist.com/videos/instruction/long-game-core-concepts" target="_blank" rel="noopener">Cameron McCormick · Juego largo y posición de la bola</a></li>
-      <li><a href="https://www.titleist.com/videos/instruction/indoor-training-ball-position" target="_blank" rel="noopener">Justin Parsons · Postura y posición de la bola</a></li>
-      <li><a href="https://www.titleist.com/videos/instruction/indoor-training-impact" target="_blank" rel="noopener">Justin Parsons · Impacto y extensión</a></li>
-      <li><a href="https://www.dannymaude.com/blog/this-is-how-to-strike-your-fairway-woods-and-long-irons" target="_blank" rel="noopener">Danny Maude · Hierros largos y maderas</a></li>
-      <li><a href="https://www.titleist.com/videos/instruction/bunker-technique-for-different-sand-conditions" target="_blank" rel="noopener">Joanna Coe · Arena blanda y firme</a></li>
-      <li><a href="https://www.pga.com/story/all-you-need-to-know-to-handle-uphill-and-downhill-lies-on-the-golf-course" target="_blank" rel="noopener">PGA of America · Pendientes</a></li>
-      <li><a href="https://www.pga.com/story/balance-is-key-when-hitting-from-uneven-lies" target="_blank" rel="noopener">PGA of America · Equilibrio en laderas</a></li>
-      <li><a href="https://www.titleist.com/videos/instruction/pro-bunker-technique" target="_blank" rel="noopener">Titleist · Apoyo delantero en búnker cercano</a></li>
-      <li><a href="https://www.titleist.com/videos/instruction/chipping-different-lies" target="_blank" rel="noopener">Trillium Rose · Borde del green y bola hundida en rough</a></li>
-      <li><a href="https://www.pga.com/story/golf-tips-need-to-escape-the-trees-try-these-four-recovery-shots" target="_blank" rel="noopener">PGA of America · Recuperación desde árboles</a></li>
-      <li><a href="https://www.titleist.com/videos/instruction/proper-setup-fairway-bunker-shot" target="_blank" rel="noopener">Trillium Rose · Búnker de fairway</a></li>
-</ul></details>`;
+      <details class="card sources"><summary>Fuentes de técnica y postura</summary>
+        <ul>
+          <li>David Vanegas · <cite>Biblia del Golf – Diestros</cite>, p. 2. Apoyo en laderas, postura en arena y golpes de aproximación.</li>
+          <li>Titleist · Justin Parsons, Joanna Coe, Trillium Rose y Brad Faxon. Postura, juego corto, arena y putt.</li>
+          <li>PGA of America · Sharon Fletcher. Equilibrio con la bola en pendiente.</li>
+          <li>US Golf TV · Todd Kolb. Golpes de recuperación por debajo de ramas.</li>
+          <li>${referenceLink('https://www.dannymaude.com/blog/this-is-how-to-strike-your-fairway-woods-and-long-irons','Danny Maude · Hierros largos y maderas')}</li>
+        </ul>
+      </details>`;
   }
 
   function stanceMarkup({stance,left,club,scene,lesson}){
@@ -352,7 +347,7 @@
       <div id="lesson-media" class="lesson-media">
         <span class="lesson-playmark" aria-hidden="true">${icon('play')}</span>
         <div class="lesson-credit"><strong>${esc(video.topic??video.title)}</strong><small>${esc(video.teacher)} ${chapter}</small></div>
-        <div class="video-actions">${videoLink(video)}${video.source?referenceLink(video.source,'Página del instructor'):''}</div>
+        <div class="video-actions">${videoLink(video)}</div>
       </div>`;
   }
   function changeStance(id){

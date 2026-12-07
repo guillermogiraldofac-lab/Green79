@@ -33,22 +33,10 @@
     puttSpeed: ['PckDowDswJU', 'Brad Faxon · Titleist', 'Lectura y velocidad del putt largo']
   };
 
-  const sourcePages={
-    longGame:'https://www.titleist.com/videos/instruction/long-game-core-concepts',
-    longIron:'https://www.dannymaude.com/blog/this-is-how-to-strike-your-fairway-woods-and-long-irons',
-    address:'https://www.titleist.com/videos/instruction/indoor-training-ball-position',
-    impact:'https://www.titleist.com/videos/instruction/indoor-training-impact',
-    bunker:'https://www.titleist.com/videos/instruction/pro-bunker-technique',
-    fairbunker:'https://www.titleist.com/videos/instruction/proper-setup-fairway-bunker-shot',
-    rough:'https://www.titleist.com/videos/instruction/chipping-different-lies',
-    punch:'https://www.pga.com/story/golf-tips-need-to-escape-the-trees-try-these-four-recovery-shots',
-    slope:'https://www.pga.com/story/balance-is-key-when-hitting-from-uneven-lies',
-    puttSpeed:'https://www.titleist.com/videos/instruction/long-distance-putting'
-  };
   // Chapter times refer to the original lesson on YouTube.
   function ref(key, start, end, topic){
     const [id,teacher,title]=videos[key];
-    return {id,teacher,title,start,end,topic,source:sourcePages[key]};
+    return {id,teacher,title,start,end,topic};
   }
   function videoUrl({id,start}){
     return 'https://www.youtube.com/watch?v='+id+'&hl=es-419&gl=CO'+(start?'&t='+start+'s':'');
