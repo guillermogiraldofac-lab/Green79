@@ -129,7 +129,7 @@
     const target=left?1:-1;
     const rise=up?target:-target;
     const groundY=x=>Math.round(231-(x-280)*rise*.21);
-    const spread=spreads[stance.width]*.76;
+    const spread=spreads[stance.width]*.40;
     const lowX=Math.round(280-spread*rise),highX=Math.round(280+spread*rise);
     const ballX=Math.round(280+2*spread*(stance.ball-.5)*target);
     const lowY=groundY(lowX),highY=groundY(highX),ballY=groundY(ballX)-6;
@@ -138,8 +138,8 @@
     const shoulderY=x=>Math.round(113-(x-280)*rise*.21);
     const hips=280-rise*11;
     const head=280-rise*14;
-    const leftKnee=Math.round((hips+leftFoot)/2-10);
-    const rightKnee=Math.round((hips+rightFoot)/2+10);
+    const leftKnee=Math.round((hips+leftFoot)/2-5);
+    const rightKnee=Math.round((hips+rightFoot)/2+5);
     const heels=[leftFoot,rightFoot].map(x=>`M${x-13} ${groundY(x-13)-4}L${x+10} ${groundY(x+10)-4}`).join(' ');
     const side=rise===1?'scale(-1 1)':'';
     const lowLabel=up?'Pie trasero':'Pie delantero';
