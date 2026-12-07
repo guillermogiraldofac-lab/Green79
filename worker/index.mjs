@@ -13,7 +13,7 @@ async function playerScope(id){
 }
 const htmlType='text/html;charset=UTF-8';
 const entryMarkup=`<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Green79 · Tarjeta de golf</title><link rel="stylesheet" href="./styles.css?v=12">
+<title>Green79 · Tarjeta de golf</title><link rel="stylesheet" href="./styles.css?v=13">
 <body><main class="share-entry"><section class="card">
 <img src="./assets/green79-logo.svg" width="56" height="56" alt="">
 <h1>Green79</h1><p>Registra tus rondas, dicta los golpes y guarda una copia en tu Google Drive.</p>

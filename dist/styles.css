@@ -258,13 +258,29 @@ dialog{border:1px solid var(--line);border-radius:17px;background:white;color:va
 /* One contextual illustration per shot, with a switch to the plan view. */
 .guide-workbench{grid-template-columns:minmax(0,1fr) minmax(0,1.14fr);}
 .stance-figure{margin:0;}
-.stance-figure figcaption{padding:7px 1px 1px;color:#40594a;font-size:.88rem;line-height:1.42;}
-.scene-text,.scene-label{font:680 23px system-ui,sans-serif;fill:#284d38;}
-.scene-label{font-size:19px;}
-.scenario-technique{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:9px 0 0;}
-.scenario-technique>div{padding:8px 9px;border-radius:9px;background:#f0f5ed;}
-.scenario-technique dt{color:#264e37;font-size:.78rem;font-weight:760;}
-.scenario-technique dd{margin:3px 0 0;color:#3a5546;font-size:.87rem;line-height:1.42;}
+.stance-plate{overflow:hidden;border:1px solid #b8cebd;border-radius:16px;background:#f5f7ef;box-shadow:0 3px 9px #173c2810;}
+.stance-plate-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:11px 13px;background:#204b3a;color:#fffdf4;}
+.stance-plate-heading span{font-size:.94rem;font-weight:760;line-height:1.25;}
+.stance-plate-heading small{flex-shrink:0;font-size:.75rem;color:#e3ecdf;}
+.stance-plate .stance-art{border:0;border-radius:0;border-bottom:1px solid #23473525;}
+.stance-figure figcaption{margin-top:9px;color:#385344;font-size:.91rem;line-height:1.48;}
+.stance-svg-label,.stance-svg-note{font:730 23px system-ui,sans-serif;fill:#244a39;paint-order:stroke;stroke:#f5f6e5;stroke-width:3px;stroke-linejoin:round;}
+.stance-svg-note{font-size:20px;font-weight:660;}
+.stance-target.in-canopy{fill:#fffaf0;stroke:#325d48;}
+.stance-path-halo,.stance-ball-path,.stance-club-path{fill:none;stroke-linecap:round;stroke-linejoin:round;}
+.stance-path-halo{stroke:#fcf9e9;stroke-width:8;opacity:.85;}
+.stance-ball-path{stroke:#195c43;stroke-width:4;}
+.stance-club-path{stroke:#8b5d1d;stroke-width:3.5;stroke-dasharray:8 7;}
+.stance-legend{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;margin:0;padding:10px 12px;list-style:none;color:#264635;font-size:.79rem;font-weight:650;line-height:1.35;}
+.stance-legend li{display:flex;align-items:center;gap:6px;}
+.stance-key{display:inline-block;flex:0 0 20px;height:0;border-top:3px solid #195c43;}
+.stance-key-club{border-top:3px dashed #8b5d1d;}
+.stance-key-level{border-top-style:dashed;}
+.stance-key-pressure{flex-basis:11px;height:11px;border:1.5px solid #8b5d1d;border-radius:50%;background:#ffeaa2;}
+.scenario-technique{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0 0;}
+.scenario-technique>div{padding:9px 10px;border:1px solid #e0e9dd;border-radius:9px;background:#f6f8f3;}
+.scenario-technique dt{color:#264e37;font-size:.8rem;font-weight:760;}
+.scenario-technique dd{margin:3px 0 0;color:#3a5546;font-size:.89rem;line-height:1.42;}
 .phase-setup-link{margin:8px 0 2px;min-height:44px;}
 .guide-film-context{padding:0 10px 8px;color:#40604b;font-size:.8rem;line-height:1.35;}
 .guide-film-context.example-context{font-weight:690;color:#395337;}
@@ -272,7 +288,7 @@ dialog{border:1px solid var(--line);border-radius:17px;background:white;color:va
 .studio-video-label{color:var(--muted);font-size:.8rem;}
 #technique-title{scroll-margin-top:14px;}
 @media(max-width:810px){.guide-workbench{grid-template-columns:minmax(0,1fr);}}
-@media(max-width:390px){.scenario-technique{gap:5px;}.scenario-technique>div{padding:7px;}}
+@media(max-width:370px){.scenario-technique{grid-template-columns:1fr;}}
 
 .dictar-palo{margin-top:8px;min-height:44px;}
 .backup-actions [hidden]{display:none;}

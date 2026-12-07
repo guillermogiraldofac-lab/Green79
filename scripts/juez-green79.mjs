@@ -340,6 +340,11 @@ test('Stance y setup: un diagrama por consulta, terreno diferenciado y club comp
     assert.doesNotMatch(markup,/<(img|video)[^>]*(swing-.*-1\.jpg|poster=)/,scene.id);
     assert.match(markup,/Ver postura y apoyo/);
     assert.match(markup,/Cómo colocarte/);
+    assert.match(markup,/Claves de la ilustración/);
+    if(scene.id==='bunker')assert.match(markup,/Arena primero/);
+    if(scene.id==='fairbunker')assert.match(markup,/Bola primero/);
+    if(scene.id==='fringe')assert.match(markup,/Vuelo y rodada/);
+    if(scene.id==='green')assert.match(markup,/Rodada de la bola/);
     b.click('stance-view','feet');
     const feet=b.element('stance-view').innerHTML;
     assert.match(feet,/Pie delantero/);

@@ -306,10 +306,20 @@
 
   function stanceMarkup({stance,left,club,scene,lesson}){
     const {setup}=lesson;
-    const diagram=stanceView==='feet'?SwingGraphics.feet(stance,left):SwingGraphics.contact(scene,club,stance,left);
+    const planView=stanceView==='feet';
+    const behindBall=['above','below'].includes(scene.id);
+    const diagram=planView?SwingGraphics.feet(stance,left):SwingGraphics.contact(scene,club,stance,left);
+    const key=planView?[]:SwingGraphics.contactKey(scene,club,stance);
     return `<figure class="stance-figure">
-      <div class="stance-art" data-scene="${scene.id}">${diagram}</div>
-      <figcaption>${stanceView==='feet'?'Mira dónde cae la bola entre tus pies. El contorno resalta el apoyo.':setup.terrain}</figcaption>
+      <div class="stance-plate">
+        <div class="stance-plate-heading">
+          <span>${esc(scene.name)}</span>
+          <small>${planView?'Desde arriba':behindBall?'Desde detrás':'De lado'}</small>
+        </div>
+        <div class="stance-art" data-scene="${scene.id}">${diagram}</div>
+        ${key.length?`<ul class="stance-legend" aria-label="Claves de la ilustración">${key.map(([symbol,label])=>`<li><i class="stance-key stance-key-${symbol}" aria-hidden="true"></i>${label}</li>`).join('')}</ul>`:''}
+      </div>
+      <figcaption>${planView?'La bola se muestra respecto al centro de tu base. Los contornos indican el reparto del apoyo.':setup.terrain}</figcaption>
       </figure>
       <dl class="stance-cues"><div><dt>Bola</dt><dd>${stance.position}</dd></div>
         <div><dt>Base</dt><dd>${stance.width[0].toUpperCase()+stance.width.slice(1)}${stance.open?' y algo abierta':''}</dd></div></dl>
