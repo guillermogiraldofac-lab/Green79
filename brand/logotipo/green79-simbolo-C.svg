@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" role="img"><title>Green79 · símbolo C</title>
+  <path d="M60 6 L105 20 V58 C105 85 87 103 60 114 C33 103 15 85 15 58 V20 Z" fill="#0E2A20"/>
+  <path d="M60 13 L98 25 V58 C98 80 83 96 60 106 C37 96 22 80 22 58 V25 Z" fill="none" stroke="#C6F25E" stroke-width="2.5"/>
+  <path d="M32 84 C46 77 74 77 88 84" fill="none" stroke="#2E8A5F" stroke-width="6" stroke-linecap="round"/>
+  <path d="M30 76 C36 44 52 38 58 70" fill="none" stroke="#F4F6EF" stroke-width="2.5" stroke-dasharray="0.1 6" stroke-linecap="round"/>
+  <path d="M62 80 V32" stroke="#F4F6EF" stroke-width="4.5" stroke-linecap="round"/>
+  <path d="M63.5 31 L85 39 L63.5 47 Z" fill="#C6F25E"/>
+  <circle cx="54" cy="79" r="4.5" fill="#F4F6EF"/>
+</svg>
