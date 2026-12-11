@@ -1,7 +1,7 @@
 const publicApp = new URL(self.location.href).searchParams.has('public');
-const cacheName = 'green79-app-v18';
+const cacheName = 'green79-app-v19';
 const offlinePage = publicApp ? './offline.html' : './index.html';
-const shell = [offlinePage, './styles.css?v=18', './golf.js?v=12', './club-benchmarks.js', './lessons.js?v=16', './handicap.js?v=9', './database.js', './profiles.js', './drive-direct.js', './swing-graphics.js?v=14', './swing-metrics.js', './swing-photos.js?v=15', './swing-studio.js?v=11', './app.js?v=18', './app.webmanifest', './assets/hero.jpg', './assets/icon.png', './assets/green79-logo.svg', './assets/icon-192.png'];
+const shell = [offlinePage, './styles.css?v=19', './golf.js?v=12', './club-benchmarks.js', './lessons.js?v=16', './handicap.js?v=9', './database.js', './profiles.js?v=2', './drive-direct.js?v=2', './swing-graphics.js?v=14', './swing-metrics.js', './swing-photos.js?v=16', './swing-studio.js?v=11', './app.js?v=19', './app.webmanifest', './assets/hero.jpg', './assets/icon.png', './assets/green79-logo.svg', './assets/icon-192.png','./assets/swing-stance-terrain.jpg'];
 shell.push(...['driver','iron','putt','sand'].flatMap(p=>Array.from({length:5},(_,i)=>'./assets/swing-'+p+'-'+(i+1)+'.jpg')));
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(cacheName).then(cache=>cache.addAll(shell)).then(()=>self.skipWaiting()));

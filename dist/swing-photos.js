@@ -6,6 +6,19 @@
     putt:{name:'Putt en el green',maker:'Ignacio Pereira',url:'https://www.pexels.com/video/golf-player-putting-on-a-sunny-day-36243907/'},
     sand:{name:'Salida de un búnker cercano · loft del wedge sin identificar',maker:'Gentayangan',url:'https://www.pexels.com/video/golfer-playing-from-sand-trap-on-green-course-37080177/'}
   };
+  const terrainScenes={
+    fairway:['flat','Terreno nivelado con postura de hierro'],
+    up:['up','El terreno sube hacia el objetivo y el pie delantero queda más alto'],
+    down:['down','El terreno baja hacia el objetivo y el pie delantero queda más bajo'],
+    bunker:['sand','Base amplia con ambos pies sobre la arena']
+  };
+  function terrain({club,scene,left}){
+    const reference=terrainScenes[scene.id];
+    if(!reference||(scene.id==='fairway'&&club.group!=='Hierros'))return '';
+    const [frame,label]=reference;
+    return `<div class="stance-terrain-frame${left?' mirrored':''}" data-frame="${frame}" role="img" aria-label="${label}"></div>
+      <p class="stance-photo-note">Ilustración de postura · objetivo ${left?'a la izquierda':'a la derecha'}</p>`;
+  }
   function illustration({club,scene,stance,lesson,left},phase,id){
     const [title]=lesson.phases[phase];
     const cssPhase=['setup','up','down','strike','finish'][phase];
@@ -50,5 +63,5 @@
         </details>`:''}
         <a class="studio-class" href="${classUrl}" target="_blank" rel="noopener noreferrer">Clase de ${name.toLowerCase()} en YouTube</a>`};
   }
-  globalThis.SwingPhotos={choose,illustration};
+  globalThis.SwingPhotos={choose,illustration,terrain};
 })();

@@ -232,3 +232,25 @@ test('Perfiles: usa el puente local cuando falta el cifrado del navegador integr
   await eventually(()=>assert.match(b.rendered(),/title="Juez nativo"/));
   assert.deepEqual(calls,['profileHash']);
 });
+
+test('Perfiles: acepta correo, explica errores y recurre a Android si falla Web Crypto',async()=>{
+  const password='Árbol-Green79!';
+  const host={async request(method,{password,salt}){
+    assert.equal(method,'profileHash');
+    return {hash:pbkdf2Sync(password,Buffer.from(salt,'hex'),600000,32,'sha256').toString('hex')};
+  }};
+  const cryptography={
+    getRandomValues:values=>webcrypto.getRandomValues(values),
+    subtle:{async importKey(){throw new Error('Primitiva no disponible en la vista integrada');}}
+  };
+  const a=device({host,cryptography});
+  assert.match(a.rendered(),/Usuario o correo/);
+  a.register('', 'Jugador',password);
+  await eventually(()=>assert.match(a.element('profile-access-status').textContent,/Escribe tu usuario o correo/));
+  a.register(' Jugador.Golf@Example.test ', 'Jugador por correo',password);
+  await eventually(()=>assert.match(a.rendered(),/title="Jugador por correo"/));
+  a.click('profile-logout');
+  const b=device({stored:a.stored});
+  b.login('jugador.golf@example.test',password);
+  await eventually(()=>assert.match(b.rendered(),/title="Jugador por correo"/));
+});

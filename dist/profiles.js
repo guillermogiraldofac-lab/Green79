@@ -3,23 +3,31 @@
 
   const iterations=600_000;
   const userPattern=/^[a-z0-9][a-z0-9._-]{2,31}$/;
+  const emailPattern=/^[a-z0-9][a-z0-9._+-]*@[a-z0-9-]+(?:\.[a-z0-9-]+)+$/;
   const normalizeUser=value=>String(value??'').trim().toLowerCase();
+  const validUser=value=>typeof value==='string'&&value.length<=254&&(userPattern.test(value)||emailPattern.test(value));
   const profileName=value=>String(value??'').trim();
   const hex=bytes=>Array.from(bytes,byte=>byte.toString(16).padStart(2,'0')).join('');
   const validSecret=(value,length)=>typeof value==='string'&&value.length===length&&/^[0-9a-f]+$/.test(value);
   const storageError=()=>new Error('No se pudo acceder a los perfiles guardados en este dispositivo.');
 
   async function derive(password,salt,host){
-    if(!globalThis.crypto?.subtle){
-      if(!host)throw new Error('Para usar los perfiles, abre Green79 desde la app o desde su dirección segura.');
-      const result=await host.request('profileHash',{password,salt});
-      if(!validSecret(result.hash,64))throw new Error('No se pudo verificar la contraseña.');
-      return result.hash;
+    if(globalThis.crypto?.subtle){
+      try{
+        const material=await crypto.subtle.importKey('raw',new TextEncoder().encode(password),'PBKDF2',false,['deriveBits']);
+        const saltBytes=Uint8Array.from(salt.match(/.{2}/g),byte=>Number.parseInt(byte,16));
+        const bits=await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',iterations,salt:saltBytes},material,256);
+        return hex(new Uint8Array(bits));
+      }catch{
+        if(!host)throw new Error('Tu navegador no pudo proteger la contraseña. Abre Green79 en Chrome o Safari.');
+      }
     }
-    const material=await crypto.subtle.importKey('raw',new TextEncoder().encode(password),'PBKDF2',false,['deriveBits']);
-    const saltBytes=Uint8Array.from(salt.match(/.{2}/g),byte=>Number.parseInt(byte,16));
-    const bits=await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',iterations,salt:saltBytes},material,256);
-    return hex(new Uint8Array(bits));
+    if(host){
+      const result=await host.request('profileHash',{password,salt});
+      if(validSecret(result.hash,64))return result.hash;
+      throw new Error('No se pudo verificar la contraseña. Vuelve a intentarlo.');
+    }
+    throw new Error('Para usar los perfiles, abre Green79 desde la app o desde su dirección segura.');
   }
 
   function sameHash(actual,expected){
@@ -36,7 +44,7 @@
     function read(){
       try{
         const rows=JSON.parse(localStorage.getItem(key)??'[]');
-        if(!Array.isArray(rows)||rows.some(row=>!row||typeof row.username!=='string'||!userPattern.test(row.username)||
+        if(!Array.isArray(rows)||rows.some(row=>!row||!validUser(row.username)||
           typeof row.name!=='string'||!row.name.length||row.name.length>70||
           !validSecret(row.id,32)||!validSecret(row.salt,32)||!validSecret(row.hash,64)||
           typeof row.archive!=='boolean'))throw storageError();
@@ -50,7 +58,7 @@
     }
 
     const publicProfile=({id,username,name,archive})=>({id,username,name,archive});
-    const update=fn=>globalThis.navigator?.locks?.request?navigator.locks.request(key,fn):fn();
+    const update=fn=>!host&&globalThis.navigator?.locks?.request?navigator.locks.request(key,fn):fn();
 
     function start(profile){
       current=profile.id;
@@ -74,7 +82,7 @@
 
     async function register({username,password,name}){
       const user=normalizeUser(username);
-      if(!userPattern.test(user))throw new Error('Usa de 3 a 32 caracteres para el usuario. Puedes usar letras sin tildes, números, punto, guion o guion bajo.');
+      if(!validUser(user))throw new Error('Escribe un correo válido o un usuario de 3 a 32 caracteres, sin espacios ni tildes.');
       const nameValue=validName(name);
       if(typeof password!=='string'||password.length<8||password.length>128||!password.trim()){
         throw new Error('Escribe una contraseña de 8 a 128 caracteres.');

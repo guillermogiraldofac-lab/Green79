@@ -132,12 +132,13 @@
       <div class="app-wordmark"><img src="./assets/green79-logo.svg" alt=""><span>Green<strong>79</strong></span></div>
       <h1>${title}</h1>
       <p class="profile-intro">${registering?'Guarda tus rondas, campos y preferencias en tu propio perfil de este dispositivo.':'Abre tu perfil de Green79 para continuar con tu juego.'}</p>
-      <form id="profile-access" data-mode="${registering?'register':'login'}">
+      <form id="profile-access" novalidate data-mode="${registering?'register':'login'}">
         ${registering?field('Nombre del jugador','<input name="name" autocomplete="name" maxlength="70" required>'):''}
-        ${field('Usuario','<input name="username" autocomplete="username" autocapitalize="none" spellcheck="false" minlength="3" maxlength="32" required>')}
+        ${field('Usuario o correo','<input name="username" autocomplete="username" inputmode="email" autocapitalize="none" spellcheck="false" maxlength="254" required>')}
         ${field('Contraseña',`<input type="password" name="password" autocomplete="${registering?'new-password':'current-password'}" minlength="8" maxlength="128" required>`)}
         ${registering?field('Repite la contraseña','<input type="password" name="confirmation" autocomplete="new-password" minlength="8" maxlength="128" required>'):''}
-        ${registering?'<p class="soft">El primer perfil conserva los registros que ya estén guardados aquí.</p>':''}
+        <label class="profile-password-toggle"><input type="checkbox" id="show-profile-password"> Mostrar contraseña</label>
+        ${registering?'<p class="soft">Usa al menos 8 caracteres en la contraseña. El primer perfil conserva los registros que ya estén guardados aquí.</p>':''}
         <p id="profile-access-status" class="profile-status" role="status">${esc(error)}</p>
         <button class="button primary" type="submit">${registering?'Crear perfil':'Entrar'}</button>
         <button class="button outline" type="button" data-action="${registering?'profile-login':'profile-register'}">${registering?'Ya tengo un perfil':'Crear otro perfil'}</button>
@@ -167,9 +168,11 @@
     const password=data.get('password');
     try{
       const registering=form.dataset.mode==='register';
+      const username=String(data.get('username')??'').trim();
+      if(!username||!password)throw new Error('Escribe tu usuario o correo y tu contraseña.');
       if(registering&&password!==data.get('confirmation'))throw new Error('Las contraseñas no coinciden.');
-      const profile=registering?await profiles.register({name:data.get('name'),username:data.get('username'),password}):
-        await profiles.login(data.get('username'),password);
+      const profile=registering?await profiles.register({name:data.get('name'),username,password}):
+        await profiles.login(username,password);
       openPlayer(profile,true);
     }catch(error){status.textContent=error.message;}
     finally{signingIn=false;submit.disabled=false;}
@@ -413,20 +416,23 @@
       </details>`;
   }
 
-  function stanceMarkup({stance,left,club,scene,lesson}){
+  function stanceMarkup(selection){
+    const {stance,left,club,scene,lesson}=selection;
     const {setup}=lesson;
     const planView=stanceView==='feet';
     const behindBall=['above','below'].includes(scene.id);
     const diagram=planView?SwingGraphics.feet(stance,left):SwingGraphics.contact(scene,club,stance,left);
     const key=planView?[]:SwingGraphics.contactKey(scene,club,stance);
+    const photo=planView?'':SwingPhotos.terrain(selection);
+    const legend=key.length?`<ul class="stance-legend" aria-label="Claves de la ilustración">${key.map(([symbol,label])=>`<li><i class="stance-key stance-key-${symbol}" aria-hidden="true"></i>${label}</li>`).join('')}</ul>`:'';
+    const guide=`<div class="stance-art" data-scene="${scene.id}">${diagram}</div>${legend}`;
     return `<figure class="stance-figure">
       <div class="stance-plate">
         <div class="stance-plate-heading">
           <span>${esc(scene.name)}</span>
-          <small>${planView?'Desde arriba':behindBall?'Desde detrás':'De lado'}</small>
+          <small>${planView?'Desde arriba':photo?'De frente':behindBall?'Desde detrás':'De lado'}</small>
         </div>
-        <div class="stance-art" data-scene="${scene.id}">${diagram}</div>
-        ${key.length?`<ul class="stance-legend" aria-label="Claves de la ilustración">${key.map(([symbol,label])=>`<li><i class="stance-key stance-key-${symbol}" aria-hidden="true"></i>${label}</li>`).join('')}</ul>`:''}
+        ${photo?`${photo}<details class="stance-contact-details"><summary>Ver por dónde entra el palo</summary>${guide}</details>`:guide}
       </div>
       <figcaption>${planView?'La bola se muestra respecto al centro de tu base. Los contornos indican el reparto del apoyo.':setup.terrain}</figcaption>
       </figure>
@@ -1332,6 +1338,12 @@ ${phases[i]} · ${title}`).join('\n\n');
     }
   });
   document.addEventListener('change',e=>{
+    if(e.target.id==='show-profile-password'){
+      for(const input of e.target.form.querySelectorAll('[name="password"],[name="confirmation"]')){
+        input.type=e.target.checked?'text':'password';
+      }
+      return;
+    }
     if(!player||restarting)return;
     if(e.target.id==='bag-reference-profile'){
       if(!benchmarkProfiles.some(profile=>profile.id===e.target.value))return;

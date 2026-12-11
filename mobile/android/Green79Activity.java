@@ -30,12 +30,16 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
+import java.security.GeneralSecurityException;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import javax.crypto.SecretKeyFactory;
+import javax.crypto.spec.PBEKeySpec;
 
 public final class Green79Activity extends Activity {
     private static final String LOCAL_HOST = "appassets.androidplatform.net";
@@ -221,11 +225,43 @@ public final class Green79Activity extends Activity {
                     switch (method) {
                         case "speech": startDictation(id); break;
                         case "saveFile": chooseDestination(id, request); break;
+                        case "profileHash": deriveProfileHash(id, request); break;
                         default: drive.perform(id, method, request);
                     }
                 });
             } catch (JSONException ignored) {}
         }
+    }
+
+    private void deriveProfileHash(int id, JSONObject request) {
+        String password = request.optString("password");
+        String encodedSalt = request.optString("salt");
+        if (password.length() < 8 || password.length() > 128 || !encodedSalt.matches("[a-f0-9]{32}")) {
+            respond(id, "error", "No se pudo verificar la contraseña.");
+            return;
+        }
+        byte[] salt = new byte[16];
+        for (int index = 0; index < salt.length; index++) {
+            salt[index] = (byte) Integer.parseInt(encodedSalt.substring(index * 2, index * 2 + 2), 16);
+        }
+        char[] characters = password.toCharArray();
+        new Thread(() -> {
+            PBEKeySpec spec = new PBEKeySpec(characters, salt, 600_000, 256);
+            try {
+                byte[] hash = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256").generateSecret(spec).getEncoded();
+                StringBuilder text = new StringBuilder(64);
+                for (byte value : hash) {
+                    text.append(Character.forDigit((value & 255) >>> 4, 16));
+                    text.append(Character.forDigit(value & 15, 16));
+                }
+                runOnUiThread(() -> respond(id, "hash", text.toString()));
+            } catch (GeneralSecurityException error) {
+                runOnUiThread(() -> respond(id, "error", "Este Android no pudo proteger la contraseña."));
+            } finally {
+                spec.clearPassword();
+                Arrays.fill(characters, '\0');
+            }
+        }, "Green79-profile").start();
     }
 
     private void startDictation(int id) {

@@ -11,7 +11,7 @@
   const backupTag="appProperties has { key='green79Backup' and value='v1' }";
   const maxBackupSize=4_500_000;
   const validId=id=>typeof id==='string'&&/^[\w-]{8,120}$/.test(id);
-  const folderLink=id=>'https://drive.google.com/drive/folders/'+id;
+  const folderLink=(id,email)=>'https://drive.google.com/drive/folders/'+id+(email?'?authuser='+encodeURIComponent(email):'');
   const expired='Conecta tu Google Drive para continuar.';
   let libraryPromise;
 
@@ -75,7 +75,10 @@
           response=await fetch(url,{...options,credentials:'omit',redirect:'error',
             headers:{...options.headers,Authorization:'Bearer '+active.token}});
         }
-      }catch{throw new Error('Drive no respondió. Revisa tu conexión y vuelve a intentarlo.');}
+      }catch(error){
+        if(host&&error instanceof Error)throw error;
+        throw new Error('Drive no respondió. Revisa tu conexión y vuelve a intentarlo.');
+      }
       if(session!==active)throw new Error(expired);
       if(response.status===401){disconnect();throw new Error('La autorización de Google venció. Vuelve a conectar Drive.');}
       if(response.status===403)throw new Error('Google Drive rechazó la operación. Revisa los permisos de tu cuenta.');
@@ -116,16 +119,20 @@
 
     async function connect(){
       session=null;account=null;
-      const result=await (host?host.request('driveAuthorize'):chooseGoogleAccount(clientId));
-      const expires=Number(result.expires_in);
-      if(!Number.isFinite(expires)||expires<=0)throw new Error(expired);
-      session={token:result.access_token,expires:Date.now()+expires*1000};
       try{
+        const result=await (host?host.request('driveAuthorize'):chooseGoogleAccount(clientId));
+        const expires=Number(result.expires_in);
+        if(!Number.isFinite(expires)||expires<=0)throw new Error(expired);
+        session={token:result.access_token,expires:Date.now()+expires*1000};
         const {user}=await(await request(api+'/about?fields=user(permissionId,emailAddress,displayName)')).json();
         if(!user?.permissionId)throw new Error('Google Drive no confirmó la cuenta.');
-        account={id:user.permissionId,label:user.emailAddress||user.displayName||'Cuenta de Google'};
+        const email=user.emailAddress||'';
+        if(result.selectedAccount&&email&&result.selectedAccount.toLowerCase()!==email.toLowerCase()){
+          throw new Error('Google devolvió una cuenta diferente de la elegida. Vuelve a conectar Drive y confirma el correo.');
+        }
+        account={id:user.permissionId,email,label:email||user.displayName||'Cuenta de Google'};
         const [folder]=await accountTask(folders);
-        return {folderUrl:folderLink(folder.id)};
+        return {folderUrl:folderLink(folder.id,account.email)};
       }catch(error){disconnect();throw error;}
     }
 
@@ -165,7 +172,7 @@
         const paths=await folders();
         const query=copyQuery(paths)+` and appProperties has { key='green79Digest' and value='${digest}' }`;
         const {items}=await files(query,'id,parents','createdTime desc');
-        if(items.length)return {duplicate:true,folderUrl:folderLink(paths.find(x=>items[0].parents?.includes(x.id))?.id??paths[0].id)};
+        if(items.length)return {duplicate:true,folderUrl:folderLink(paths.find(x=>items[0].parents?.includes(x.id))?.id??paths[0].id,account.email)};
         const folder=paths[0];
         const boundary='green79-'+boundaryId;
         const metadata={name:'green79-copia-'+copy.exportedAt.replace(/[:.]/g,'-')+'.json',mimeType:jsonMime,
@@ -175,7 +182,7 @@
           method:'POST',headers:{'Content-Type':'multipart/related; boundary='+boundary},body
         })).json();
         if(!validId(created.id))throw new Error('Drive no confirmó el archivo de la copia.');
-        return {folderUrl:folderLink(folder.id)};
+        return {folderUrl:folderLink(folder.id,account.email)};
       });
     }
 
@@ -194,12 +201,12 @@
             let copy;
             try{copy=Green79Database.parse(JSON.parse(raw));}catch{continue;}
             const parent=paths.find(x=>item.parents?.includes(x.id))??paths[0];
-            if(copy)return {copy,folderUrl:folderLink(parent.id)};
+            if(copy)return {copy,folderUrl:folderLink(parent.id,account.email)};
           }
           next=page.next;
         }while(next);
         if(found)throw new Error('Las copias de Green79 en esta carpeta no se pudieron leer.');
-        return {copy:null,folderUrl:folderLink(paths[0].id)};
+        return {copy:null,folderUrl:folderLink(paths[0].id,account.email)};
       });
     }
 

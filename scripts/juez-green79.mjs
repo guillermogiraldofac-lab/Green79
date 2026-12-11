@@ -334,10 +334,11 @@ test('Asistente: 13 palos por 12 escenarios, 5 fases y archivos accesibles',asyn
   assert.match(b.rendered(),/swing-film-putt\.mp4/);
 });
 
-test('Stance y setup: un diagrama por consulta, terreno diferenciado y club compatible',()=>{
+test('Stance y setup: ilustraciones diferenciadas y un diagrama de contacto por consulta',async()=>{
   const b=browserFixture({route:'guide'});
   const {Golf,SwingGraphics,SwingPhotos,SwingLessons}=b.globals;
   const setupDiagrams=new Set();
+  await access(new URL('./assets/swing-stance-terrain.jpg',dist));
   for(const scene of Golf.scenes){
     const club=Golf.clubs.find(c=>c.id===scene.options[0]);
     const stance=SwingGraphics.stanceFor(club,scene,true);
@@ -352,6 +353,10 @@ test('Stance y setup: un diagrama por consulta, terreno diferenciado y club comp
     assert.match(markup,/Ver postura y apoyo/);
     assert.match(markup,/Cómo colocarte/);
     assert.match(markup,/Claves de la ilustración/);
+    if(['bunker','up','down'].includes(scene.id)){
+      assert.match(markup,new RegExp('data-frame="'+(scene.id==='bunker'?'sand':scene.id)+'"'));
+      assert.match(markup,/Ver por dónde entra el palo/);
+    }
     if(scene.id==='bunker')assert.match(markup,/Arena primero/);
     if(scene.id==='fairbunker')assert.match(markup,/Bola primero/);
     if(scene.id==='fringe')assert.match(markup,/Vuelo y rodada/);
@@ -542,7 +547,9 @@ for(const native of [false,true])test(`Drive directo: dos cuentas y copia recupe
   const first=await open();
   await trigger(first,'direct-connect',/carpeta Green79 está lista/);
   assert.match(first.element('direct-drive-controls').innerHTML,/amigo-uno@example.com/);
-  assert.equal(first.element('direct-drive-folder').href,'https://drive.google.com/drive/folders/amigo-uno-green79');
+  const firstFolder=new URL(first.element('direct-drive-folder').href);
+  assert.equal(firstFolder.pathname,'/drive/folders/amigo-uno-green79');
+  assert.equal(firstFolder.searchParams.get('authuser'),'amigo-uno@example.com');
   first.submit('round-form',{course:'Ronda de prueba',date:'2026-12-07',size:'9'});
   first.click('backup-open');
   await trigger(first,'direct-save',/Copia guardada/);

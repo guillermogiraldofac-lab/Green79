@@ -9,7 +9,10 @@ import android.content.IntentSender;
 import com.google.android.gms.auth.api.identity.AuthorizationRequest;
 import com.google.android.gms.auth.api.identity.AuthorizationResult;
 import com.google.android.gms.auth.api.identity.Identity;
+import com.google.android.gms.common.ConnectionResult;
+import com.google.android.gms.common.GoogleApiAvailability;
 import com.google.android.gms.common.api.ApiException;
+import com.google.android.gms.common.api.CommonStatusCodes;
 import com.google.android.gms.common.api.Scope;
 
 import org.json.JSONException;
@@ -38,6 +41,7 @@ final class NativeDrive {
     private final Receiver receiver;
     private volatile String token;
     private Integer pendingId;
+    private String pendingAccount;
 
     NativeDrive(Activity activity, Receiver receiver) {
         this.activity = activity;
@@ -47,7 +51,11 @@ final class NativeDrive {
     void perform(int id, String method, JSONObject payload) {
         switch (method) {
             case "driveAuthorize": choose(id); break;
-            case "driveDisconnect": token = null; complete(id, "disconnected", true); break;
+            case "driveDisconnect":
+                token = null;
+                if (pendingId != null) fail("Se cerró la conexión con Google.");
+                complete(id, "disconnected", true);
+                break;
             case "driveHash": hash(id, payload.optString("text")); break;
             case "driveRequest": request(id, payload); break;
             default: complete(id, "error", "Esta acción no está disponible.");
@@ -60,6 +68,10 @@ final class NativeDrive {
             return;
         }
         token = null;
+        if (GoogleApiAvailability.getInstance().isGooglePlayServicesAvailable(activity) != ConnectionResult.SUCCESS) {
+            complete(id, "error", "Google Drive necesita los Servicios de Google Play activos y actualizados en este Android.");
+            return;
+        }
         Intent choice = AccountManager.newChooseAccountIntent(null, null, new String[]{"com.google"},
                 null, null, null, null);
         try {
@@ -83,6 +95,7 @@ final class NativeDrive {
                 fail(REQUIRED);
                 return true;
             }
+            pendingAccount = account;
             AuthorizationRequest request = AuthorizationRequest.builder()
                     .setAccount(new Account(account, "com.google"))
                     .setRequestedScopes(Collections.singletonList(new Scope(SCOPE)))
@@ -90,12 +103,13 @@ final class NativeDrive {
                     .build();
             Identity.getAuthorizationClient(activity).authorize(request)
                     .addOnSuccessListener(activity, this::accept)
-                    .addOnFailureListener(activity, error -> fail("Google rechazó la conexión. Comprueba si tu cuenta tiene acceso a Green79."));
+                    .addOnCanceledListener(activity, () -> fail(REQUIRED))
+                    .addOnFailureListener(activity, error -> fail(authorizationError(error)));
         } else {
             try {
                 accept(Identity.getAuthorizationClient(activity).getAuthorizationResultFromIntent(data));
             } catch (ApiException error) {
-                fail(REQUIRED);
+                fail(authorizationError(error));
             }
         }
         return true;
@@ -113,23 +127,48 @@ final class NativeDrive {
             return;
         }
         String access = result.getAccessToken();
-        if (access == null || access.isEmpty() || !result.getGrantedScopes().contains(SCOPE)) {
+        if (access == null || access.isEmpty() || result.getGrantedScopes() == null || !result.getGrantedScopes().contains(SCOPE)) {
             fail(REQUIRED);
             return;
         }
         token = access;
         int id = pendingId;
+        String account = pendingAccount;
         pendingId = null;
+        pendingAccount = null;
         // Google provides a short-lived access token and returns 401 when it expires.
-        complete(id, "expires_in", 2700);
+        try {
+            receiver.receive(id, new JSONObject().put("expires_in", 2700).put("selectedAccount", account));
+        } catch (JSONException error) {
+            token = null;
+            complete(id, "error", REQUIRED);
+        }
     }
 
     private void fail(String message) {
         if (pendingId == null) return;
         int id = pendingId;
         pendingId = null;
+        pendingAccount = null;
         token = null;
         complete(id, "error", message);
+    }
+
+    private static String authorizationError(Exception error) {
+        if (!(error instanceof ApiException)) return REQUIRED;
+        int code = ((ApiException) error).getStatusCode();
+        switch (code) {
+            case CommonStatusCodes.NETWORK_ERROR:
+                return "Google no pudo completar la conexión. Comprueba internet y vuelve a intentarlo.";
+            case CommonStatusCodes.DEVELOPER_ERROR:
+                return "Google rechazó el registro de este APK (código 10). Hace falta revisar la configuración de Green79 en Google Cloud.";
+            case CommonStatusCodes.SIGN_IN_REQUIRED:
+                return "Inicia sesión con tu cuenta de Google en este Android y vuelve a conectar Drive.";
+            case CommonStatusCodes.CANCELED:
+                return REQUIRED;
+            default:
+                return "Google no autorizó la conexión con Drive (código " + code + "). Elige tu cuenta y comprueba el permiso de Green79.";
+        }
     }
 
     private void hash(int id, String text) {
