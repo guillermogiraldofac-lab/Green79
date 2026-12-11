@@ -237,8 +237,12 @@ export default {
       if(request.method==='HEAD')return new Response(null,{headers});
       const id=offline?null:playerId(request);
       const markup=new TextDecoder().decode(Uint8Array.from(atob(item),ch=>ch.charCodeAt(0)));
+      const clientId=offline?null:env?.GREEN79_GOOGLE_CLIENT_ID;
+      const google=typeof clientId==='string'&&/^[a-zA-Z0-9-]+\.apps\.googleusercontent\.com$/.test(clientId)
+        ?`<meta id="green79-google-client" content="${clientId}">`:'';
+      if(google)headers['Cross-Origin-Opener-Policy']='same-origin-allow-popups';
       const profile=id?`<meta id="green79-player" content="${await playerScope(id)}">`:'<meta id="green79-local" content="guest">';
-      return new Response(markup.replace('</head>',`${profile}\n</head>`),{headers});
+      return new Response(markup.replace('</head>',`${profile}${google}\n</head>`),{headers});
     }
     const type=mime[key.split('.').pop()]??'application/octet-stream';
     return new Response(request.method==='HEAD'?null:Uint8Array.from(atob(item),ch=>ch.charCodeAt(0)),{headers:{...privateHeaders,'Content-Type':type}});

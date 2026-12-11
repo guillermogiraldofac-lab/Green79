@@ -31,12 +31,18 @@ if(shared){
   assert.match(guest,/<meta id="green79-local" content="guest">/);
   assert.match(guest,/id="main"/);
   assert.doesNotMatch(guest,/green79-player|Iniciar sesión para jugar/);
+  const googleEnv={GREEN79_GOOGLE_CLIENT_ID:'123456-test.apps.googleusercontent.com'};
+  const configured=await tested.default.fetch(new Request(origin),googleEnv);
+  assert.equal(configured.headers.get('Cross-Origin-Opener-Policy'),'same-origin-allow-popups');
+  assert.match(await configured.text(),/<meta id="green79-google-client" content="123456-test.apps.googleusercontent.com">/);
+  const invalid=await tested.default.fetch(new Request(origin),{GREEN79_GOOGLE_CLIENT_ID:'<img onerror=x>'});
+  assert.doesNotMatch(await invalid.text(),/green79-google-client|onerror=x/);
   const offline=await tested.default.fetch(new Request(origin+'offline.html',{
     headers:{'oai-authenticated-user-id':'juez-A'}
-  }));
+  }),googleEnv);
   const offlineMarkup=await offline.text();
   assert.match(offlineMarkup,/id="green79-local"/);
-  assert.doesNotMatch(offlineMarkup,/green79-player/);
+  assert.doesNotMatch(offlineMarkup,/green79-player|green79-google-client/);
   const guestDrive=await tested.default.fetch(new Request(origin+'api/drive/latest',{method:'POST',headers:{
     origin:'https://green79.example','Content-Type':'application/json'
   },body:'{}'}));

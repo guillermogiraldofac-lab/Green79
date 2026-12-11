@@ -224,7 +224,7 @@
     return `M${x} ${base}q2-12 7-${blade}m-7 ${blade}q-4-11-8-${blade-3}`;
   }).join(' ');
 
-  function contact(scene,club,stance,left){
+  function contact(scene,club,stance,left,motion){
     const id=scene.id;
     if(id==='up'||id==='down')return slope(stance,left);
     if(id==='above'||id==='below')return crossSlope(id==='above');
@@ -272,6 +272,9 @@
         <circle cx="300" cy="${ballY}" r="10" fill="#fff" stroke="#2d533a" stroke-width="2.5"/>
         <path d="M297 ${ballY-3}h.1m5 1h.1m-3 5h.1" stroke="#b4c4b7" stroke-width="2" stroke-linecap="round"/>
         <path d="M300 ${ballY+13}v18" stroke="#345743" stroke-width="2"/>
+        ${motion==='down'||motion==='strike'?`<circle class="swing-clip-marker" r="7" fill="${motion==='down'?'#bb812c':'#fff'}" stroke="#194631" stroke-width="2">
+          <animateMotion path="${motion==='down'?approach:travel}" dur="1.2s" fill="freeze"/>
+        </circle>`:''}
       </g>
       <text x="${left?260:300}" y="${ballY+53}" text-anchor="middle" class="stance-svg-label">Bola</text>
       <text x="${left?534:26}" y="33" text-anchor="${left?'end':'start'}" class="stance-svg-label stance-target ${id==='tree'?'in-canopy':''}">${left?'Objetivo →':'← Objetivo'}</text>
@@ -286,5 +289,31 @@
     return [['ball',movement],['club','Entrada del palo'],['pressure',contact]];
   }
 
-  globalThis.SwingGraphics={stanceFor,feet,slope,contact,contactKey};
+  function swingPose(scene,club,stance,left,finish,type){
+    const short=club.id==='putter'||type==='Chip rodado';
+    const partial=type==='Pitch parcial'||scene.id==='bunker'||scene.id==='tree'||scene.id==='up'||scene.id==='down';
+    const hands=short?[finish?226:330,150]:partial?[finish?226:333,95]:[finish?240:315,65];
+    const clubHead=short?[finish?161:399,185]:partial?[finish?184:379,33]:[finish?355:418,finish?104:45];
+    const y=x=>scene.id==='up'?205+(x-280)*.18:scene.id==='down'?205-(x-280)*.18:205;
+    const base=spreads[stance.width]*.56;
+    const targetFoot=Math.round(280-base),trailFoot=Math.round(280+base);
+    const chest=short?286:finish?261:291;
+    const bend=short?16:8;
+    return `<svg class="feet-illustration" viewBox="0 0 560 248" role="img" aria-label="${finish?'Terminación':'Subida'} · ${club.name} · ${scene.name}. Diagrama de la amplitud y el equilibrio." xmlns="http://www.w3.org/2000/svg">
+      ${landscape(248)}
+      <g transform="${left?'translate(560 0) scale(-1 1)':''}">
+        ${surface(`M0 ${y(0)}L560 ${y(560)}V248H0Z`,stance.terrain==='sand')}
+        <path d="M${targetFoot-14} ${y(targetFoot)}h17M${trailFoot-13} ${y(trailFoot)}h17" stroke="#31574a" stroke-width="8" stroke-linecap="round"/>
+        <path d="M${targetFoot} ${y(targetFoot)-4}L${targetFoot+13} 163 283 136 ${trailFoot-9} 165 ${trailFoot} ${y(trailFoot)-4}" stroke="#21483b" stroke-width="13" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+        <path d="M283 136L${chest} 86" stroke="#397658" stroke-width="25" stroke-linecap="round"/>
+        <circle cx="${chest-bend}" cy="63" r="15" fill="#deaf85" stroke="#674b3a" stroke-width="2"/>
+        <path d="M${chest-11} 89Q${(chest+hands[0])/2-8} ${hands[1]+12} ${hands.join(' ')}M${chest+10} 90Q${(chest+hands[0])/2+14} ${hands[1]+26} ${hands.join(' ')}" stroke="#ad7756" stroke-width="8" stroke-linecap="round" fill="none"/>
+        <path d="M${hands.join(' ')}L${clubHead.join(' ')}" stroke="#334d45" stroke-width="4" stroke-linecap="round"/>
+        <path d="M${clubHead[0]-4} ${clubHead[1]-3}l11 4" stroke="#24443a" stroke-width="${club.group==='Maderas'?10:7}" stroke-linecap="round"/>
+        <circle cx="265" cy="${y(265)-6}" r="5" fill="#fff" stroke="#24443a" stroke-width="2"/>
+      </g>
+      <text x="${left?534:26}" y="33" text-anchor="${left?'end':'start'}" class="stance-svg-label">${left?'Objetivo →':'← Objetivo'}</text>
+    </svg>`;
+  }
+  globalThis.SwingGraphics={stanceFor,feet,slope,contact,contactKey,swingPose};
 })();

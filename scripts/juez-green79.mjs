@@ -12,10 +12,12 @@ const scripts=await Promise.all([...html.matchAll(/<script defer src="\.\/([^"?]
   .map(async ([,name])=>[name,await readFile(new URL(name,dist),'utf8')]));
 const asJSON=value=>JSON.parse(JSON.stringify(value));
 const stateKey='green79-personal-v1';
+const fixtureProfile={id:'a'.repeat(32),username:'jugador',name:'Jugador de prueba',archive:true,salt:'b'.repeat(32),hash:'c'.repeat(64)};
 
-function browserFixture({route='card',stored=new Map(),enableVideo=false,guest=false,install=false}={}){
+function browserFixture({route='card',stored=new Map(),enableVideo=false,guest=false,install=false,googleClientId='',gateway=null,nativeHost=null}={}){
   const handlers=new Map(), blobs=new Map(), downloads=[], elements=new Map();
-  const window={scrollTo(){}};
+  stored.set('green79-profiles-v1',JSON.stringify([fixtureProfile]));
+  const window={scrollTo(){},Green79Host:nativeHost};
   const node=()=>({
     innerHTML:'', dataset:{}, classList:{toggle(){}}, open:false,
     addEventListener(){}, setAttribute(){}, querySelector(){return null;}, querySelectorAll(){return [];},
@@ -44,9 +46,11 @@ function browserFixture({route='card',stored=new Map(),enableVideo=false,guest=f
     return video;
   }
   const doc={
+    documentElement:{classList:{add(){},remove(){}}},
     addEventListener(type,handler){handlers.set(type,handler);},
     getElementById(id){
       if(id==='green79-local')return guest?{content:'guest'}:null;
+      if(id==='green79-google-client')return googleClientId?{content:googleClientId}:null;
       if(id==='guide-film')return enableVideo&&element('main').innerHTML.includes('id="guide-film"')?filmPlayer():null;
       if(['swing-studio','round-form'].includes(id))return null;
       return element(id);
@@ -64,13 +68,15 @@ function browserFixture({route='card',stored=new Map(),enableVideo=false,guest=f
   }
   const globals=createContext({
     window, location:{hash:'#'+route,search:install?'?instalar=1':'',protocol:'https:',hostname:'green79.example'},
-    navigator:{}, document:doc, Blob, File, URL:BlobURL, URLSearchParams, HTMLFormElement:Form,
+    navigator:{}, document:doc, Blob, File, Response, TextEncoder, URL:BlobURL, URLSearchParams, HTMLFormElement:Form,
+    ...gateway,
     FormData:class {
       constructor(form){this.entries=form.entries;}
       get(key){return this.entries[key]??null;}
     },
     crypto, structuredClone, setTimeout(){}, clearTimeout(){},
-    localStorage:{getItem:key=>stored.get(key)??null,setItem:(key,value)=>stored.set(key,value)}
+    localStorage:{getItem:key=>stored.get(key)??null,setItem:(key,value)=>stored.set(key,value)},
+    sessionStorage:{getItem:key=>key==='green79-profiles-v1:session'?fixtureProfile.id:null}
   });
   for(const [name,script] of scripts)runInContext(script,globals,{filename:name});
   const emit=(type,target)=>handlers.get(type)({target,preventDefault(){}});
@@ -302,6 +308,10 @@ test('Asistente: 13 palos por 12 escenarios, 5 fases y archivos accesibles',asyn
         const example=SwingPhotos.choose({club,scene,stance,lesson,left},phase);
         assert.ok(example.film.includes('.mp4'));
         assets.add(example.film);
+        const frame=SwingPhotos.illustration({club,scene,stance,lesson,left},phase,'test');
+        assert.match(frame,/data-motion="(?:setup|up|down|strike|finish)"/);
+        assert.ok(frame.includes(item[0]));
+        if(!example.matches)assert.doesNotMatch(example.stage,/<video/);
       });
     }
   }
@@ -387,7 +397,7 @@ test('Stance y setup: un diagrama por consulta, terreno diferenciado y club comp
   assert.doesNotMatch(b.rendered(),/id="guide-film"/);
 });
 
-test('App pública sin cuenta: instalación y copia portable',async()=>{
+test('App pública sin ChatGPT: instalación y copia portable',async()=>{
   const guest=browserFixture({guest:true,install:true});
   assert.match(guest.rendered(),/data-action="install-app"/);
   assert.match(guest.element('dialog').innerHTML,/Android · Chrome/);
@@ -398,6 +408,167 @@ test('App pública sin cuenta: instalación y copia portable',async()=>{
   const exported=guest.downloads.at(-1);
   assert.match(exported.name,/^green79-base-de-datos-/);
   assert.ok(guest.globals.Green79Database.parse(JSON.parse(await exported.blob.text())));
+});
+
+test('App instalada: guarda una copia local e inicia el dictado desde la app',async()=>{
+  const calls=[];
+  const host={request(method,options){
+    calls.push({method,options});
+    return Promise.resolve(method==='speech'?{text:'Cinco golpes, dos putts'}:{saved:true});
+  }};
+  const b=browserFixture({nativeHost:host});
+  b.submit('round-form',{course:'Campo sin internet',date:'2026-12-07',size:'9'});
+  b.click('backup-open');
+  assert.match(b.element('dialog').innerHTML,/Guardar copia como archivo/);
+  assert.doesNotMatch(b.element('dialog').innerHTML,/backup-prepare|direct-connect/);
+  b.click('backup-download');
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(calls[0].method,'saveFile');
+  const copy=b.globals.Green79Database.parse(JSON.parse(calls[0].options.text));
+  assert.equal(copy.data.rounds[0].course,'Campo sin internet');
+  assert.equal(b.downloads.length,0);
+
+  b.click('voice',undefined,{kind:'score'});
+  const button={}, submit={};
+  Object.assign(b.element('dialog'),{querySelector(selector){
+    if(selector==='[data-action="listen"]')return button;
+    if(selector==='[type="submit"]')return submit;
+    if(selector==='form')return {dataset:{kind:'score'}};
+    return null;
+  }});
+  b.element('voice-text').value='';
+  assert.match(b.element('dialog').innerHTML,/Escuchar/);
+  b.click('listen');
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(calls[1].method,'speech');
+  assert.equal(b.element('voice-text').value,'Cinco golpes, dos putts');
+  assert.equal(button.disabled,false);
+});
+
+for(const native of [false,true])test(`Drive directo: dos cuentas y copia recuperable (${native?'app instalada':'web'})`,async()=>{
+  const scope='https://www.googleapis.com/auth/drive.file';
+  const cloud=new Map();
+  let account='amigo-uno';
+  let denied=false;
+  let expires=false;
+  const google={accounts:{oauth2:{
+    hasGrantedAllScopes(response,value){return response.scope===value;},
+    initTokenClient(options){
+      assert.equal(options.scope,scope);
+      assert.equal(options.include_granted_scopes,false);
+      return {requestAccessToken({prompt}){
+        assert.equal(prompt,'select_account');
+        options.callback({access_token:account,scope:denied?'':scope,expires_in:3600});
+      }};
+    }
+  }}};
+  async function fetch(url,options){
+    const selected=options.headers.Authorization.split(' ')[1];
+    assert.equal(options.credentials,'omit');
+    if(expires)return Response.json({}, {status:401});
+    const {pathname,searchParams}=new URL(url);
+    if(!cloud.has(selected))cloud.set(selected,{folder:'',copies:[]});
+    const storage=cloud.get(selected);
+    if(pathname.endsWith('/about'))return Response.json({user:{permissionId:selected,emailAddress:selected+'@example.com'}});
+    if(pathname.startsWith('/upload/')){
+      const [,metadata,data]=options.body.split(/--green79-[0-9a-f-]+(?:--)?/);
+      const file=JSON.parse(metadata.trim().split('\r\n\r\n')[1]);
+      assert.deepEqual(file.parents,[storage.folder]);
+      assert.equal(file.appProperties.green79Backup,'v1');
+      const entry={id:selected+'-bak-'+storage.copies.length,size:String(data.length),parents:file.parents,digest:file.appProperties.green79Digest,data:JSON.parse(data.trim().split('\r\n\r\n')[1])};
+      storage.copies.unshift(entry);
+      return Response.json({id:entry.id});
+    }
+    if(pathname.endsWith('/files')&&options.method==='POST'){
+      const metadata=JSON.parse(options.body);
+      assert.equal(metadata.name,'Green79');
+      assert.deepEqual(metadata.parents,['root']);
+      assert.equal(metadata.mimeType,'application/vnd.google-apps.folder');
+      assert.equal(storage.folder,'','Reutiliza la carpeta existente');
+      storage.folder=selected+'-green79';
+      return Response.json({id:storage.folder});
+    }
+    const q=searchParams.get('q');
+    if(q?.includes('application/vnd.google-apps.folder')){
+      assert.match(q,/'root' in parents/);
+      return Response.json({files:storage.folder?[{id:storage.folder}]:[]});
+    }
+    if(q){
+      assert.ok(q.includes(storage.folder));
+      const digest=q.match(/key='green79Digest' and value='([a-f0-9]+)'/)?.[1];
+      return Response.json({files:digest?storage.copies.filter(entry=>entry.digest===digest):storage.copies});
+    }
+    assert.equal(searchParams.get('alt'),'media');
+    const file=storage.copies.find(entry=>pathname.endsWith('/'+entry.id));
+    assert.ok(file,'No se debe descargar una copia ajena');
+    return Response.json(file.data);
+  }
+  const flush=()=>new Promise(resolve=>setImmediate(resolve));
+  const open=async()=>{
+    let connected;
+    const nativeHost={driveAvailable:true,async request(method,data){
+      switch(method){
+        case 'driveAuthorize':
+          if(denied)throw new Error('Green79 requiere tu autorización.');
+          connected=account;
+          return {expires_in:3600};
+        case 'driveRequest': {
+          assert.ok(connected);
+          assert.equal(data.Authorization,undefined);
+          const response=await fetch(data.url,{method:data.method,body:data.body,credentials:'omit',headers:{Authorization:'Bearer '+connected}});
+          return {status:response.status,body:await response.text()};
+        }
+        case 'driveHash': {
+          const bytes=new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(data.text)));
+          return {uuid:crypto.randomUUID(),digest:Buffer.from(bytes).toString('hex')};
+        }
+        case 'driveDisconnect': connected=null;return {disconnected:true};
+        default: assert.fail('Acción nativa inesperada '+method);
+      }
+    }};
+    const b=native?browserFixture({nativeHost}):browserFixture({guest:true,googleClientId:'123-test.apps.googleusercontent.com',gateway:{google,fetch}});
+    b.click('backup-open');
+    await flush();
+    return b;
+  };
+  const trigger=async(b,name,expected)=>{
+    b.click(name);
+    for(let i=0;i<30;i++){
+      await flush();
+      if(expected.test(b.element('backup-status').innerHTML))return;
+    }
+    assert.match(b.element('backup-status').innerHTML,expected);
+  };
+  const first=await open();
+  await trigger(first,'direct-connect',/carpeta Green79 está lista/);
+  assert.match(first.element('direct-drive-controls').innerHTML,/amigo-uno@example.com/);
+  assert.equal(first.element('direct-drive-folder').href,'https://drive.google.com/drive/folders/amigo-uno-green79');
+  first.submit('round-form',{course:'Ronda de prueba',date:'2026-12-07',size:'9'});
+  first.click('backup-open');
+  await trigger(first,'direct-save',/Copia guardada/);
+  await trigger(first,'direct-save',/Esta copia ya está guardada/);
+  assert.equal(cloud.get('amigo-uno').copies.length,1);
+
+  account='amigo-dos';
+  const second=await open();
+  denied=true;
+  await trigger(second,'direct-connect',/requiere tu autorización/);
+  assert.equal(cloud.has('amigo-dos'),false);
+  denied=false;
+  await trigger(second,'direct-connect',/carpeta Green79 está lista/);
+  await trigger(second,'direct-read',/Todavía no hay copias/);
+  assert.equal(cloud.get('amigo-dos').copies.length,0);
+
+  const restored=await open();
+  account='amigo-uno';
+  await trigger(restored,'direct-connect',/carpeta Green79 está lista/);
+  await trigger(restored,'direct-read',/1 rondas/);
+  restored.click('backup-restore');
+  assert.equal(restored.state().rounds[0].course,'Ronda de prueba');
+  expires=true;
+  restored.click('backup-open');
+  await trigger(restored,'direct-read',/La autorización de Google venció/);
+  assert.match(restored.element('direct-drive-controls').innerHTML,/Conectar Google Drive/);
 });
 
 test('Guía: clases del terreno y enlaces directos en las cinco fases',()=>{
@@ -471,6 +642,27 @@ test('Video guía: cinco saltos de reproducción y límite de un capítulo',asyn
   b.click('guide-film-play');
   assert.equal(player.dataset.lastChapter,'');
   assert.equal(player.paused,false);
+});
+
+test('Corto ilustrado: reproduce las cinco fases y permite pausar o saltar',()=>{
+  let timer;
+  const b=browserFixture({route:'guide'});
+  b.globals.setTimeout=callback=>{timer=callback;return 1;};
+  b.globals.clearTimeout=()=>{timer=null;};
+  b.click('clip-toggle');
+  assert.equal(b.element('clip-toggle').textContent,'Pausar');
+  for(const name of ['Subida','Bajada','Impacto','Terminación']){
+    timer();
+    assert.match(b.element('clip-position').textContent,new RegExp(name));
+  }
+  timer();
+  assert.equal(b.element('clip-toggle').textContent,'Reproducir');
+  assert.equal(timer,null);
+  b.click('clip-toggle');
+  assert.match(b.element('clip-position').textContent,/Preparación/);
+  b.click('phase','3');
+  assert.equal(timer,null);
+  assert.match(b.element('clip-position').textContent,/Impacto/);
 });
 
 test('Comparador: puntos corporales sintéticos, falta de imagen y apoyo del driver',()=>{

@@ -27,18 +27,26 @@
   const icon=(name,cls='')=>`<svg class="icon ${cls}" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths[name]??''}</svg>`;
   const get = id => document.getElementById(id);
   const main = get('main'), dialog = get('dialog'), toastNode=get('toast');
+  const nativeHost=window.Green79Host;
   const playerScope=get('green79-player')?.content||'';
   const guest=get('green79-local')?.content==='guest';
   const shareable=guest||Boolean(playerScope);
+  const googleClientId=get('green79-google-client')?.content;
+  const nativeDrive=nativeHost?.driveAvailable===true;
+  const directDrive=nativeDrive||googleClientId?Green79Drive.create(googleClientId,nativeDrive?nativeHost:null):null;
+  let driveReady=nativeDrive,directFolderUrl='';
   const standalone=()=>window.matchMedia?.('(display-mode: standalone)')?.matches||navigator.standalone===true;
   let installPrompt=null;
   const key='green79-personal-v1'+(playerScope?':'+playerScope:'');
   const legacyKey='green85-personal-v1';
+  const profiles=Green79Profiles.create(playerScope,nativeHost);
+  let player=null, signingIn=false, restarting=false;
+  const playerKey=()=>player.archive?key:key+':perfil:'+player.id;
   const empty=()=>({schema:1,active:null,selected:null,rounds:[],courses:[],differentials:[],prefs:{unit:'m',hand:'right',bag:{}}});
   let storageProblem=false;
   function readState(){
     try{
-      const raw=localStorage.getItem(key)??(playerScope?null:localStorage.getItem(legacyKey));
+      const raw=localStorage.getItem(playerKey())??(player.archive&&!playerScope?localStorage.getItem(legacyKey):null);
       if(raw) {
         const parsed=JSON.parse(raw);
         if(parsed.schema===1 && Array.isArray(parsed.rounds) && parsed.prefs) return {...empty(),...parsed,courses:Array.isArray(parsed.courses)?parsed.courses:[],differentials:Array.isArray(parsed.differentials)?parsed.differentials:[]};
@@ -47,7 +55,7 @@
     }catch{storageProblem=true;}
     return empty();
   }
-  let state=readState();
+  let state=empty();
   let view='card', sceneId='fairway', guideClub='', phase=0, guideDistance=null, shotExpanded=false, recognition=null, voiceReview=null, toastTimer, toastUndo;
   const nav=[['card','grid','Tarjeta'],['guide','target','Asistente de golpe'],['bag','bag','Mi bolsa'],['progress','chart','Progreso'],['handicap','flag','Campos y hándicap']];
   const headings={card:'Tarjeta de juego',guide:'Asistente de golpe',bag:'Mi bolsa',progress:'Mi progreso',handicap:'Campos y hándicap'};
@@ -76,7 +84,8 @@
   const selectedAttr=value=>value?' selected':'';
   const disabled=value=>value?' disabled':'';
   function persist(){
-    try{localStorage.setItem(key,JSON.stringify(state));storageProblem=false;return true;}
+    if(!player||restarting)return false;
+    try{localStorage.setItem(playerKey(),JSON.stringify(state));storageProblem=false;return true;}
     catch{storageProblem=true;message('El navegador no pudo guardar tus datos.');return false;}
   }
   function message(copy,undo){
@@ -113,6 +122,103 @@
   function numberField(name,value,min,max,step='1',required=false,placeholder='—'){
     return `<input type="number" name="${name}" inputmode="${step==='1'?'numeric':'decimal'}" min="${min}" max="${max}" step="${step}" value="${esc(value??'')}" placeholder="${placeholder}"${required?' required':''}>`;
   }
+  function profileEntry(registering,error=''){
+    document.documentElement.classList.add('profile-locked');
+    stopGuideClip();
+    swingStudio.beforeRender();
+    toastNode.hidden=true;
+    const title=registering?'Crea tu perfil':'Inicia sesión';
+    main.innerHTML=`<section class="profile-entry"><div class="profile-entry-photo"></div><div class="profile-entry-content">
+      <div class="app-wordmark"><img src="./assets/green79-logo.svg" alt=""><span>Green<strong>79</strong></span></div>
+      <h1>${title}</h1>
+      <p class="profile-intro">${registering?'Guarda tus rondas, campos y preferencias en tu propio perfil de este dispositivo.':'Abre tu perfil de Green79 para continuar con tu juego.'}</p>
+      <form id="profile-access" data-mode="${registering?'register':'login'}">
+        ${registering?field('Nombre del jugador','<input name="name" autocomplete="name" maxlength="70" required>'):''}
+        ${field('Usuario','<input name="username" autocomplete="username" autocapitalize="none" spellcheck="false" minlength="3" maxlength="32" required>')}
+        ${field('Contraseña',`<input type="password" name="password" autocomplete="${registering?'new-password':'current-password'}" minlength="8" maxlength="128" required>`)}
+        ${registering?field('Repite la contraseña','<input type="password" name="confirmation" autocomplete="new-password" minlength="8" maxlength="128" required>'):''}
+        ${registering?'<p class="soft">El primer perfil conserva los registros que ya estén guardados aquí.</p>':''}
+        <p id="profile-access-status" class="profile-status" role="status">${esc(error)}</p>
+        <button class="button primary" type="submit">${registering?'Crear perfil':'Entrar'}</button>
+        <button class="button outline" type="button" data-action="${registering?'profile-login':'profile-register'}">${registering?'Ya tengo un perfil':'Crear otro perfil'}</button>
+      </form>
+      <p class="profile-local">Puedes jugar sin conexión. Las copias en Google Drive se conectan desde tu perfil.</p>
+    </div></section>`;
+    main.focus({preventScroll:true});
+  }
+
+  function openPlayer(profile,offerDrive=false){
+    player=profile;
+    state=readState();
+    document.documentElement.classList.remove('profile-locked');
+    render();
+    if(storageProblem)message('Tu navegador no pudo leer los datos guardados.');
+    if(offerDrive&&directDrive)backupDialog(true);
+    else if(shareable&&new URLSearchParams(location.search).has('instalar')&&!standalone())installDialog();
+  }
+
+  async function accessProfile(form,data){
+    if(signingIn)return;
+    signingIn=true;
+    const status=get('profile-access-status');
+    const submit=form.querySelector('[type="submit"]');
+    submit.disabled=true;
+    status.textContent='Abriendo tu perfil…';
+    const password=data.get('password');
+    try{
+      const registering=form.dataset.mode==='register';
+      if(registering&&password!==data.get('confirmation'))throw new Error('Las contraseñas no coinciden.');
+      const profile=registering?await profiles.register({name:data.get('name'),username:data.get('username'),password}):
+        await profiles.login(data.get('username'),password);
+      openPlayer(profile,true);
+    }catch(error){status.textContent=error.message;}
+    finally{signingIn=false;submit.disabled=false;}
+  }
+
+  function playerDialog(){
+    modal('Mi perfil',`<form id="profile-name-form"><div class="modal-body profile-details">
+      ${field('Nombre del jugador',`<input name="name" autocomplete="name" maxlength="70" value="${esc(player.name)}" required>`)}
+      <p class="soft">Usuario <strong>${esc(player.username)}</strong></p>
+      <p id="profile-edit-status" class="profile-status" role="status"></p>
+      <div class="backup-actions">
+        <button type="button" class="button outline" data-action="prefs">Preferencias</button>
+        <button type="button" class="button outline" data-action="backup-open">Copias de seguridad</button>
+        <button type="button" class="button outline" data-action="profile-logout">Cerrar sesión</button>
+      </div>
+      </div>${formFooter('Guardar nombre')}</form>`);
+  }
+
+  async function renamePlayer(form,name){
+    const submit=form.querySelector('[type="submit"]');
+    const status=get('profile-edit-status');
+    const id=player.id;
+    submit.disabled=true;
+    try{
+      const profile=await profiles.rename(id,name);
+      if(restarting||player?.id!==id)return;
+      player=profile;
+      closeDialog();
+      render();
+      message('Nombre del perfil guardado.');
+    }catch(error){status.textContent=error.message;}
+    finally{submit.disabled=false;}
+  }
+
+  function logOutPlayer(){
+    if(backupBusy){message('Espera a que termine la operación con Drive.');return;}
+    restarting=true;
+    profiles.logout();
+    directDrive?.disconnect();
+    stopGuideClip();
+    swingStudio.beforeRender();
+    closeDialog();
+    state=empty();
+    player=null;
+    main.innerHTML='';
+    document.documentElement.classList.add('profile-locked');
+    location.reload();
+  }
+
   function renderNav(){
     get('sidebar').innerHTML=`<a href="#card" data-view="card" class="brand"><img src="./assets/green79-logo.svg" class="brand-mark" alt=""><span>Green<span class="brand-n">79</span><i></i></span></a>
       <div class="nav-label">MI JUEGO</div><nav aria-label="Navegación principal">${nav.map(([id,g,label])=>`<a href="#${id}" data-view="${id}" class="nav-item ${view===id?'active':''}"${view===id?' aria-current="page"':''}>${icon(g)}<span>${label}</span></a>`).join('')}</nav>
@@ -120,11 +226,13 @@
     get('mobile-nav').innerHTML=nav.map(([id,g,label])=>`<a href="#${id}" data-view="${id}" class="${view===id?'active':''}"${view===id?' aria-current="page"':''}>${icon(g)}<span>${id==='guide'?'Asistente':id==='handicap'?'Campos':label}</span></a>`).join('');
   }
   function render(){
+    if(!player||restarting)return;
+    stopGuideClip();
     swingStudio.beforeRender();
     if(guideCaptionUrl){URL.revokeObjectURL(guideCaptionUrl);guideCaptionUrl=null;}
     renderNav();
     const top=`<header class="top"><div class="title-block"><div class="app-wordmark"><img src="./assets/green79-logo.svg" alt=""><span>Green<strong>79</strong></span></div><h1>${headings[view]}</h1><p>${subtitles[view]}</p></div>
-      <div class="top-controls">${view==='card'?`<button class="button outline new-round" data-action="new-round">${icon('plus')} Nueva ronda</button>`:''}<button class="button icon-button profile" data-action="prefs" aria-label="Preferencias" title="Preferencias">${icon('settings')}</button></div></header>`;
+      <div class="top-controls">${view==='card'?`<button class="button outline new-round" data-action="new-round">${icon('plus')} Nueva ronda</button>`:''}<button class="button icon-button profile-avatar" data-action="profile-open" aria-label="Mi perfil" title="${esc(player.name)}">${esc(Array.from(player.name)[0].toUpperCase())}</button></div></header>`;
     const install=shareable&&view==='card'&&!standalone()?`<div class="install-strip">
       <p><strong>Lleva Green79 al campo</strong><span> Abre la app desde tu pantalla de inicio.</span></p>
       <button type="button" class="button outline" data-action="install-app">${icon('download')} Instalar</button></div>`:'';
@@ -287,6 +395,7 @@
         <section class="card technique-section" aria-labelledby="technique-title">
           <div class="section-top"><span class="vignette lime">${icon('activity')}</span><div><h2 id="technique-title" tabindex="-1">Análisis del swing</h2><p>${esc(club.name)} · ${esc(scene.name)}</p></div></div>
           <div class="phase-track" role="group" aria-label="Fases del swing">${phases.map((p,i)=>`<button data-action="phase" data-value="${i}" class="${phase===i?'picked':''}" aria-pressed="${phase===i}">${p}</button>`).join('')}</div>
+          ${guideClipMarkup(selection)}
           ${filmMarkup(selection)}
           <div id="phase-content">${phaseMarkup(selection)}</div>
         </section>
@@ -357,13 +466,44 @@
     get('stance-view').innerHTML=stanceMarkup(guideSelection());
   }
 
-  let guideCaptionUrl=null;
+  let guideCaptionUrl=null,clipTimer=null;
   const chapterSeconds=5;
+  const clipSeconds=4;
+  function guideClipMarkup(selection){
+    return `<section class="guide-clip" aria-label="Corto ilustrado en cinco fases">
+      <div class="guide-film-header"><div><strong>Corto ilustrado</strong><small id="clip-position">${phase+1} de ${phases.length} · ${phases[phase]}</small></div>
+      <button type="button" class="button primary" id="clip-toggle" data-action="clip-toggle" aria-pressed="false">Reproducir</button></div>
+      <div id="clip-phase">${SwingPhotos.illustration(selection,phase,'guide-clip')}</div>
+    </section>`;
+  }
+  function stopGuideClip(){
+    if(clipTimer===null)return;
+    clearTimeout(clipTimer);
+    clipTimer=null;
+    const button=get('clip-toggle');
+    if(button){button.textContent='Reproducir';button.setAttribute('aria-pressed','false');}
+  }
+  function scheduleClipFrame(){
+    clipTimer=setTimeout(()=>{
+      if(phase===phases.length-1){stopGuideClip();return;}
+      selectPhase(phase+1);
+      scheduleClipFrame();
+    },clipSeconds*1000);
+  }
+  function toggleGuideClip(){
+    if(clipTimer!==null){stopGuideClip();return;}
+    get('guide-film')?.pause();
+    const button=get('clip-toggle');
+    button.textContent='Pausar';
+    button.setAttribute('aria-pressed','true');
+    if(phase===phases.length-1)selectPhase(0);
+    scheduleClipFrame();
+  }
   function filmMarkup(selection){
     const reference=SwingPhotos.choose(selection,0);
     if(!reference.matches)return '';
     return `<div class="guide-film">
-      <div class="guide-film-header"><div><strong>Demostración en cinco fases</strong><small id="film-chapter">${phases[phase]} · ${timecode(phase*chapterSeconds)}</small></div>
+      <div class="guide-film-header"><div><strong>Fotogramas de referencia</strong><small id="film-chapter">${phases[phase]} · ${timecode(phase*chapterSeconds)}</small></div>
         <button type="button" class="button primary" data-action="guide-film-play">${icon('play')} Ver video</button></div>
       <p class="guide-film-context">${esc(reference.example)}</p>
       <video id="guide-film" class="${reference.mirrored?'mirrored':''}" playsinline controls preload="metadata" src="${reference.film}" aria-label="${reference.example} en cinco fases"></video>
@@ -382,6 +522,7 @@ ${phases[i]} · ${title}`).join('\n\n');
     const track=document.createElement('track');
     track.kind='captions';track.label='Español';track.srclang='es';track.src=guideCaptionUrl;track.default=!guideSelection().left;
     player.append(track);
+    player.addEventListener('play',stopGuideClip);
     player.addEventListener('loadedmetadata',()=>{
       if(player!==get('guide-film'))return;
       if(phase>0 && player.currentTime===0)player.currentTime=phase*chapterSeconds;
@@ -399,6 +540,7 @@ ${phases[i]} · ${title}`).join('\n\n');
     });
   }
   function playGuideFilm(chapterOnly=false){
+    stopGuideClip();
     const player=get('guide-film');
     if(!player)return;
     player.dataset.lastChapter=chapterOnly?String(phase):'';
@@ -406,6 +548,7 @@ ${phases[i]} · ${title}`).join('\n\n');
     void player.play().catch(()=>{player.focus();});
   }
   function stopPlaying(){
+    stopGuideClip();
     get('guide-film')?.pause();
   }
   function updatePhase(){
@@ -416,6 +559,9 @@ ${phases[i]} · ${title}`).join('\n\n');
     }
     const chapter=get('film-chapter');
     const detail=get('phase-content');
+    const clip=get('clip-phase'),position=get('clip-position');
+    if(clip)clip.innerHTML=SwingPhotos.illustration(selection,phase,'guide-clip');
+    if(position)position.textContent=`${phase+1} de ${phases.length} · ${phases[phase]}`;
     if(chapter)chapter.textContent=phases[phase]+' · '+timecode(phase*chapterSeconds);
     if(detail)detail.innerHTML=phaseMarkup(selection);
     swingStudio.syncPhase();
@@ -613,10 +759,7 @@ ${phases[i]} · ${title}`).join('\n\n');
     const c=courseById(id);
     if(!c)return;
     const name=(c.name+'-'+c.tee).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
-    const url=URL.createObjectURL(new Blob([Handicap.courseFile(c)],{type:'application/json'}));
-    const a=document.createElement('a');
-    a.href=url;a.download='green79-campo-'+(name||'golf')+'.json';a.click();
-    setTimeout(()=>URL.revokeObjectURL(url),1000);
+    downloadFile(new File([Handicap.courseFile(c)],'green79-campo-'+(name||'golf')+'.json',{type:'application/json'}));
   }
   async function courseImport(file){
     if(!file)return;
@@ -680,14 +823,93 @@ ${phases[i]} · ${title}`).join('\n\n');
   });
 
   let pendingCopy=null, backupBusy=false;
-  function backupDialog(){
+
+  function driveControls(){
+    if(!directDrive)return '';
+    const account=directDrive.currentAccount();
+    return account?`<p class="direct-drive-account"><strong>Cuenta conectada</strong> ${esc(account)}</p>
+      <div class="backup-actions">
+        <button type="button" class="button primary" data-action="direct-save"${disabled(backupBusy)}>${icon('download')} Guardar copia en Drive</button>
+        <button type="button" class="button outline" data-action="direct-read"${disabled(backupBusy)}>Recuperar de Drive</button>
+        <button type="button" class="button outline" data-action="direct-disconnect"${disabled(backupBusy)}>Cambiar cuenta</button>
+      </div>`:`<div class="backup-actions">
+        <button type="button" class="button primary" data-action="direct-connect"${disabled(!driveReady||backupBusy)}>Conectar Google Drive</button>
+      </div>`;
+  }
+
+  function backupDialog(onboarding=false){
     pendingCopy=null;
-    modal('Copias de seguridad',`<div class="modal-body backup-panel">
-      ${guest?`<p class="soft">Tus datos se guardan en este dispositivo. Comparte una copia con Drive o descárgala y súbela a tu carpeta Green79. Para recuperar, abre el archivo que guardaste.</p>`:`<p class="soft">Green79 guarda tus rondas, campos y preferencias en la cuenta de Google Drive que autorices.</p>
-        <div class="backup-actions"><button class="button primary" data-action="backup-save">${icon('download')} Guardar copia en Drive</button><button class="button outline" data-action="backup-read">Recuperar de Drive</button><button class="button outline" data-action="backup-prepare">Preparar mi carpeta</button><a id="my-drive-folder" class="button outline" target="_blank" rel="noopener noreferrer" hidden>Abrir mi carpeta Green79</a></div>`}
-      <div class="backup-actions">${guest&&navigator.share?'<button type="button" class="button primary" data-action="backup-share">Compartir copia</button>':''}<button class="button outline" data-action="backup-download">Descargar copia</button><button class="button outline" data-action="backup-file">Abrir una copia</button></div>
+    modal(onboarding?'Conecta tu Google Drive':'Copias de seguridad',`<div class="modal-body backup-panel">
+      ${directDrive?`<section class="direct-drive" aria-label="Google Drive">
+        <p>Conecta tu cuenta personal de Google. Green79 preparará su carpeta en Mi unidad y podrás guardar y recuperar tus copias desde aquí.</p>
+        <div id="direct-drive-controls">${driveControls()}</div>
+        <a id="direct-drive-folder" class="button outline" target="_blank" rel="noopener noreferrer"${directDrive.currentAccount()&&directFolderUrl?` href="${esc(directFolderUrl)}"`:' hidden'}>Abrir mi carpeta Green79</a>
+      </section>`:''}
+      <div id="backup-status" aria-live="polite"></div>
+      ${nativeHost&&!nativeDrive?'<p class="soft">Tus datos se guardan en la app. Puedes guardar una copia con el selector de archivos del celular y abrirla después.</p>':''}
+      ${guest&&!directDrive?`<p class="soft">Tus datos se guardan en este dispositivo. Comparte una copia con Drive o descárgala y súbela a tu carpeta Green79. Para recuperar, abre el archivo que guardaste.</p>`:''}
+      ${guest||nativeHost||!player.archive?'':`${directDrive?'<details class="legacy-drive"><summary>Copias guardadas con la conexión anterior</summary>':'<p class="soft">Green79 guarda tus rondas, campos y preferencias en la cuenta de Google Drive que autorices.</p>'}
+        <div class="backup-actions"><button class="button ${directDrive?'outline':'primary'}" data-action="backup-save">${icon('download')} Guardar copia en Drive</button><button class="button outline" data-action="backup-read">Recuperar de Drive</button><button class="button outline" data-action="backup-prepare">Preparar mi carpeta</button><a id="my-drive-folder" class="button outline" target="_blank" rel="noopener noreferrer" hidden>Abrir mi carpeta Green79</a></div>
+        ${directDrive?'</details>':''}`}
+      <div class="backup-actions">${guest&&navigator.share?'<button type="button" class="button outline" data-action="backup-share">Compartir copia como archivo</button>':''}<button class="button outline" data-action="backup-download">${nativeHost?'Guardar copia como archivo':'Descargar copia'}</button><button class="button outline" data-action="backup-file">Abrir una copia</button></div>
       <input type="file" id="backup-file" accept=".json,application/json" hidden>
-      <div id="backup-status" aria-live="polite"></div></div><div class="modal-actions"><button class="button outline" data-action="close">Cerrar</button></div>`);
+      ${directDrive?'<a class="soft" href="./privacidad.html" target="_blank" rel="noopener noreferrer">Privacidad de la conexión con Google</a>':''}
+      </div><div class="modal-actions"><button class="button outline" data-action="close">${onboarding?'Ahora no':'Cerrar'}</button></div>`);
+    if(!directDrive||nativeDrive)return;
+    const controls=get('direct-drive-controls');
+    const driveReadyOnOpen=driveReady;
+    if(!driveReadyOnOpen)backupNotice('Cargando la conexión con Google…');
+    Green79Drive.load().then(()=>{
+      driveReady=true;
+      if(controls!==get('direct-drive-controls'))return;
+      controls.innerHTML=driveControls();
+      if(!backupBusy&&!driveReadyOnOpen)get('backup-status').innerHTML='';
+    }).catch(error=>{
+      if(controls===get('direct-drive-controls'))backupNotice(error.message);
+    });
+  }
+
+  async function directBackup(action){
+    if(!directDrive||!driveReady||backupBusy)return;
+    const controls=get('direct-drive-controls');
+    const folder=get('direct-drive-folder');
+    if(action==='disconnect'){
+      directDrive.disconnect();
+      directFolderUrl='';
+      if(folder)folder.hidden=true;
+      pendingCopy=null;
+      controls.innerHTML=driveControls();
+      backupNotice('Elige la cuenta de Google que quieras usar.');
+      return;
+    }
+    const connecting=action==='connect';
+    const saving=action==='save';
+    pendingCopy=null;
+    backupBusy=true;
+    if(connecting){
+      directFolderUrl='';
+      if(folder)folder.hidden=true;
+    }
+    controls.innerHTML=driveControls();
+    backupNotice(connecting?'Elige tu cuenta de Google para preparar la carpeta Green79.':saving?'Guardando la copia en tu Google Drive…':'Buscando la última copia en tu Google Drive…');
+    try{
+      const result=await (connecting?directDrive.connect():saving?directDrive.save(Green79Database.snapshot(state)):directDrive.latest());
+      if(result.folderUrl)directFolderUrl=result.folderUrl;
+      if(controls!==get('direct-drive-controls'))return;
+      if(folder&&result.folderUrl){folder.href=result.folderUrl;folder.hidden=false;}
+      if(connecting)backupNotice('Tu carpeta Green79 está lista.');
+      else if(saving)backupNotice(result.duplicate?'Esta copia ya está guardada en tu carpeta Green79.':'Copia guardada en tu carpeta Green79.');
+      else if(result.copy)showRecovery(result.copy);
+      else backupNotice('Todavía no hay copias de Green79 guardadas en esta cuenta.');
+    }catch(error){
+      if(controls!==get('direct-drive-controls'))return;
+      if(folder&&!directDrive.currentAccount())folder.hidden=true;
+      backupNotice(error.message);
+    }finally{
+      backupBusy=false;
+      const current=get('direct-drive-controls');
+      if(current)current.innerHTML=driveControls();
+    }
   }
   function backupNotice(title,path){
     const panel=get('backup-status');
@@ -705,7 +927,7 @@ ${phases[i]} · ${title}`).join('\n\n');
       <button type="button" class="button primary" data-action="backup-restore">Recuperar registros</button></div>`;
   }
   async function requestBackup(action){
-    if(backupBusy)return;
+    if(backupBusy||!player?.archive)return;
     if(location.protocol==='file:'||['localhost','127.0.0.1'].includes(location.hostname)){
       backupNotice('Abre Green79 en su sitio web para guardar o recuperar desde Drive. Aquí puedes descargar o abrir una copia local.');return;
     }
@@ -741,6 +963,15 @@ ${phases[i]} · ${title}`).join('\n\n');
     return new File([JSON.stringify(Green79Database.snapshot(state),null,2)],'green79-base-de-datos-'+dateKey()+'.json',{type:'application/json'});
   }
   function downloadBackup(file=backupFile()){
+    downloadFile(file);
+  }
+  function downloadFile(file){
+    if(nativeHost){
+      void file.text().then(text=>nativeHost.request('saveFile',{name:file.name,type:file.type,text}))
+        .then(result=>{if(result.saved)message('Archivo guardado.');})
+        .catch(error=>message(error.message||'No se pudo guardar el archivo.'));
+      return;
+    }
     const url=URL.createObjectURL(file);
     const a=document.createElement('a');
     a.href=url;a.download=file.name;a.click();
@@ -871,24 +1102,41 @@ ${phases[i]} · ${title}`).join('\n\n');
   const examples={score:'Hoyo uno, cinco golpes, dos putts. Palos: driver, hierro siete, pitch, putter, putter.',shot:'Hoyo uno, golpe uno, driver, vuelo doscientos metros, desde el tee.'};
   function voice(kind){
     voiceReview=null;
-    const canListen=Boolean(window.SpeechRecognition||window.webkitSpeechRecognition);
+    const canListen=Boolean(nativeHost||window.SpeechRecognition||window.webkitSpeechRecognition);
     modal(kind==='score'?'Dictar marcador':'Dictar golpe',`<form id="voice-form" data-kind="${kind}"><div class="modal-body">
       <p class="soft">Ejemplo: “${examples[kind]}”</p>
-      <div class="voice-tools">${canListen?`<button type="button" class="button voice-button" data-action="listen" data-kind="${kind}">${icon('mic')} Escuchar</button>`:''}<span id="voice-status" role="status">${canListen?'Puedes editar la transcripción. El reconocimiento usa el servicio de voz de tu navegador.':'Usa el micrófono de tu teclado o escribe la frase.'}</span></div>
+      <div class="voice-tools">${canListen?`<button type="button" class="button voice-button" data-action="listen" data-kind="${kind}">${icon('mic')} Escuchar</button>`:''}<span id="voice-status" role="status">${canListen?'Puedes editar la transcripción antes de guardarla.':'Usa el micrófono de tu teclado o escribe la frase.'}</span></div>
       ${field('Dictado',`<textarea id="voice-text" name="transcript" rows="3" maxlength="700" placeholder="Habla o escribe aquí" required></textarea>`)}
       <div id="voice-fields" aria-live="polite"></div></div>
       <div class="modal-actions"><button type="button" class="button outline" data-action="close">Cancelar</button><button type="submit" class="button primary">${kind==='score'?'Revisar marcador':'Revisar golpe'}</button></div></form>`);
-    if(canListen)listen();
+    if(canListen&&!nativeHost)listen();
   }
   function listen(){
     const button=dialog.querySelector('[data-action="listen"]');
     const status=get('voice-status'), area=get('voice-text');
+    const existing=area.value.trim();
+    function acceptTranscript(transcript){
+      area.value=[existing,transcript].filter(Boolean).join(' · ').slice(0,700);
+      voiceReview=null;get('voice-fields').innerHTML='';
+      dialog.querySelector('[type="submit"]').textContent=dialog.querySelector('form').dataset.kind==='score'?'Revisar marcador':'Revisar golpe';
+    }
+    if(nativeHost){
+      button.disabled=true;
+      status.textContent='Escuchando…';
+      void nativeHost.request('speech').then(result=>{
+        if(get('voice-text')!==area||!dialog.open)return;
+        if(result.text)acceptTranscript(result.text);
+        status.textContent=result.text?'Revisa la transcripción.':'Puedes volver a intentar o escribir.';
+      }).catch(error=>{
+        if(get('voice-status')===status)status.textContent=error.message||'Puedes usar el dictado de tu teclado.';
+      }).finally(()=>{button.disabled=false;});
+      return;
+    }
     if(recognition){
       try{recognition.stop();}catch{} return;
     }
     const Recognition=window.SpeechRecognition||window.webkitSpeechRecognition;
     const run=new Recognition();
-    const existing=area.value.trim();
     recognition=run;run.lang='es-CO';run.interimResults=true;run.maxAlternatives=1;
     run.onstart=()=>{
       if(recognition!==run)return;
@@ -896,9 +1144,7 @@ ${phases[i]} · ${title}`).join('\n\n');
     };
     run.onresult=e=>{
       if(recognition!==run)return;
-      area.value=[existing,Array.from(e.results,x=>x[0].transcript).join(' ')].filter(Boolean).join(' · ');
-      voiceReview=null;get('voice-fields').innerHTML='';
-      dialog.querySelector('[type="submit"]').textContent=dialog.querySelector('form').dataset.kind==='score'?'Revisar marcador':'Revisar golpe';
+      acceptTranscript(Array.from(e.results,x=>x[0].transcript).join(' '));
     };
     run.onerror=e=>{
       if(recognition!==run)return;
@@ -963,6 +1209,11 @@ ${phases[i]} · ${title}`).join('\n\n');
     if(!(form instanceof HTMLFormElement))return;
     event.preventDefault();
     const d=new FormData(form);
+    if(!player){
+      if(!restarting&&form.id==='profile-access')void accessProfile(form,d);
+      return;
+    }
+    if(form.id==='profile-name-form'){void renamePlayer(form,d.get('name'));return;}
     if(form.id==='round-form'){
       const profile=courseById(d.get('profile'));
       const course=profile?.name??String(d.get('course')).trim();
@@ -1062,13 +1313,11 @@ ${phases[i]} · ${title}`).join('\n\n');
       const neutralized=typeof v==='string'&&/^\s*[=+@-]/.test(value)?"'"+value:value;
       return '"'+neutralized.replaceAll('"','""')+'"';
     };
-    const blob=new Blob(['\ufeff'+rows.map(row=>row.map(csvCell).join(';')).join('\r\n')],{type:'text/csv;charset=utf-8'});
-    const url=URL.createObjectURL(blob);
-    const anchor=document.createElement('a');
-    anchor.href=url;anchor.download='green79-rondas-'+dateKey()+'.csv';anchor.click();
-    setTimeout(()=>URL.revokeObjectURL(url),1000);
+    const csv='\ufeff'+rows.map(row=>row.map(csvCell).join(';')).join('\r\n');
+    downloadFile(new File([csv],'green79-rondas-'+dateKey()+'.csv',{type:'text/csv;charset=utf-8'}));
   }
   document.addEventListener('input',e=>{
+    if(!player||restarting)return;
     const input=e.target;
     if(input.matches('[data-score]')){
       if(!input.validity.valid)return;
@@ -1083,6 +1332,7 @@ ${phases[i]} · ${title}`).join('\n\n');
     }
   });
   document.addEventListener('change',e=>{
+    if(!player||restarting)return;
     if(e.target.id==='bag-reference-profile'){
       if(!benchmarkProfiles.some(profile=>profile.id===e.target.value))return;
       bagProfile=e.target.value;render();get('bag-reference-profile').focus({preventScroll:true});return;
@@ -1114,15 +1364,24 @@ ${phases[i]} · ${title}`).join('\n\n');
   document.addEventListener('click',e=>{
     const button=e.target.closest('[data-view],[data-action]');
     if(!button||button.disabled)return;
+    const a=button.dataset.action;
+    if(!player||restarting){
+      if(!signingIn&&!restarting&&(a==='profile-login'||a==='profile-register'))profileEntry(a==='profile-register');
+      return;
+    }
     if(button.dataset.view){e.preventDefault();go(button.dataset.view);return;}
     const v=button.dataset.value;
-    const a=button.dataset.action;
     if(a==='close'){closeDialog();return;}
+    if(a==='profile-open'){playerDialog();return;}
+    if(a==='profile-logout'){logOutPlayer();return;}
     if(a==='prefs'){preferences();return;}
     if(a==='install-app'){installDialog();return;}
     if(a==='install-now'){void installNow();return;}
     if(a==='backup-open'){backupDialog();return;}
     if(a==='backup-share'){void shareBackup();return;}
+    if(['direct-connect','direct-save','direct-read','direct-disconnect'].includes(a)){
+      void directBackup(a.slice(7));return;
+    }
     if(a==='backup-save'||a==='backup-read'||a==='backup-prepare'){void requestBackup(a==='backup-save'?'save':a==='backup-prepare'?'prepare':'latest');return;}
     if(a==='backup-download'){downloadBackup();return;}
     if(a==='backup-file'){get('backup-file')?.click();return;}
@@ -1213,7 +1472,8 @@ ${phases[i]} · ${title}`).join('\n\n');
     if(a==='guide-club'){guideClub=v;sceneId=practiceScene(v);phase=0;stanceView='terrain';go('guide');return;}
     if(a==='bag-edit'){bagEditor(v);return;}
     if(a==='stance-view'){changeStance(v);return;}
-    if(a==='phase'){selectPhase(Number(v));playGuideFilm(true);return;}
+    if(a==='phase'){stopGuideClip();selectPhase(Number(v));playGuideFilm(true);return;}
+    if(a==='clip-toggle'){toggleGuideClip();return;}
     if(a==='guide-film-play'){playGuideFilm();return;}
     if(a==='export'){exportData();return;}
     if(a==='open-round'){
@@ -1223,10 +1483,12 @@ ${phases[i]} · ${title}`).join('\n\n');
   });
   const startupView=(location.hash||'').slice(1);
   if(Object.hasOwn(headings,startupView))view=startupView;
-  render();
-  if(storageProblem)message('Tu navegador no pudo leer los datos guardados.');
-  if(shareable&&new URLSearchParams(location.search).has('instalar')&&!standalone())installDialog();
-  if(!playerScope&&'serviceWorker' in navigator && location.protocol!=='file:'){
+  try{
+    const profile=profiles.active();
+    if(profile)openPlayer(profile);
+    else profileEntry(!profiles.hasProfiles());
+  }catch(error){profileEntry(false,error.message);}
+  if(!nativeHost&&!playerScope&&'serviceWorker' in navigator && location.protocol!=='file:'){
     navigator.serviceWorker.register(guest?'./sw.js?public=1':'./sw.js').catch(()=>{});
   }
 })();
