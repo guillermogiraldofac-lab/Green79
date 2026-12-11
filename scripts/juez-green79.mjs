@@ -456,6 +456,7 @@ for(const native of [false,true])test(`Drive directo: dos cuentas y copia recupe
   let account='amigo-uno';
   let denied=false;
   let expires=false;
+  let accountMismatch=false;
   const google={accounts:{oauth2:{
     hasGrantedAllScopes(response,value){return response.scope===value;},
     initTokenClient(options){
@@ -516,7 +517,7 @@ for(const native of [false,true])test(`Drive directo: dos cuentas y copia recupe
         case 'driveAuthorize':
           if(denied)throw new Error('Green79 requiere tu autorización.');
           connected=account;
-          return {expires_in:3600};
+          return {expires_in:3600,selectedAccount:(accountMismatch?'otra-cuenta':account)+'@example.com'};
         case 'driveRequest': {
           assert.ok(connected);
           assert.equal(data.Authorization,undefined);
@@ -562,6 +563,13 @@ for(const native of [false,true])test(`Drive directo: dos cuentas y copia recupe
   await trigger(second,'direct-connect',/requiere tu autorización/);
   assert.equal(cloud.has('amigo-dos'),false);
   denied=false;
+  if(native){
+    accountMismatch=true;
+    await trigger(second,'direct-connect',/cuenta diferente de la elegida/);
+    assert.equal(cloud.get('amigo-dos').folder,'');
+    assert.match(second.element('direct-drive-controls').innerHTML,/Conectar Google Drive/);
+    accountMismatch=false;
+  }
   await trigger(second,'direct-connect',/carpeta Green79 está lista/);
   await trigger(second,'direct-read',/Todavía no hay copias/);
   assert.equal(cloud.get('amigo-dos').copies.length,0);
