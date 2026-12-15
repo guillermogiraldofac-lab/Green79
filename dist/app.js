@@ -30,9 +30,9 @@
   const currentTheme=()=>{try{return localStorage.getItem(themeKey)||'auto';}catch{return 'auto';}};
   function applyTheme(theme=currentTheme()){
     const root=document.documentElement;
-    if(theme==='light'||theme==='dark')root.dataset.theme=theme;else delete root.dataset.theme;
+    if(root?.dataset){if(theme==='light'||theme==='dark')root.dataset.theme=theme;else delete root.dataset.theme;}
     const dark=theme==='dark'||(theme!=='light'&&window.matchMedia?.('(prefers-color-scheme: dark)').matches);
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content',dark?'#0B1F18':'#0E2A20');
+    document.querySelector?.('meta[name="theme-color"]')?.setAttribute('content',dark?'#0B1F18':'#0E2A20');
   }
   applyTheme();
   window.matchMedia?.('(prefers-color-scheme: dark)').addEventListener?.('change',()=>applyTheme());
