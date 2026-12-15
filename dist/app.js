@@ -504,11 +504,37 @@
   function timecode(seconds){
     return Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0');
   }
+  const clipWindow=video=>{
+    const own=state.prefs.clips?.[video.id];
+    return own?{start:own.start,end:own.end??undefined,own:true}:{start:video.start??0,end:video.end,own:false};
+  };
+  function clipPlayer(video){
+    const w=clipWindow(video);
+    const params=new URLSearchParams({start:String(w.start||0),rel:'0',playsinline:'1',modestbranding:'1',autoplay:'1',hl:'es-419'});
+    if(w.end)params.set('end',String(w.end));
+    return `<div class="clip-frame"><iframe src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(video.id)}?${params}" title="${esc(video.topic??video.title)} · ${esc(video.teacher)}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen loading="lazy"></iframe></div>`;
+  }
+  function clipDialog(video){
+    const w=clipWindow(video);
+    modal('Ajustar recorte',`<form id="clip-form" data-id="${esc(video.id)}"><div class="modal-body">
+      <p><strong>${esc(video.topic??video.title)}</strong><br><span class="soft">${esc(video.teacher)}</span></p>
+      <div class="form-grid">${field('Inicio (min:seg)',`<input name="start" inputmode="numeric" pattern="\\d{1,3}:[0-5]\\d" placeholder="0:00" value="${timecode(w.start||0)}" required>`)}
+      ${field('Fin (min:seg, opcional)',`<input name="end" inputmode="numeric" pattern="\\d{1,3}:[0-5]\\d" placeholder="—" value="${w.end?timecode(w.end):''}">`)}</div>
+      <p class="soft">El recorte se reproduce con el reproductor oficial de YouTube, desde el inicio hasta el fin que indiques. Se guarda en tu perfil y en tus copias.</p></div>
+      ${formFooter('Guardar recorte',w.own?'<button type="button" class="button outline" data-action="clip-reset" data-value="'+esc(video.id)+'">Usar recorte sugerido</button>':'')}</form>`);
+  }
+  let clipVideo=null;
   function videoLink(video,label='Ver en YouTube'){
     return `<a class="video-external" target="_blank" rel="noopener noreferrer" href="${esc(SwingLessons.videoUrl(video))}">${label}</a>`;
   }
+  function clipLabel(video){
+    const w=clipWindow(video);
+    if(!w.start&&!w.end)return '';
+    return `<span class="video-time">${w.own?'Tu recorte':'Recorte'} ${timecode(w.start||0)}${w.end?' – '+timecode(w.end):''}</span>`;
+  }
   function phaseMarkup(selection){
     const {lesson}=selection;
+    clipVideo=lesson.phases[phase][3];
     const [title,cue,verify,video]=lesson.phases[phase];
     const chapter=video.start===undefined?'':`<span class="video-time">Desde ${timecode(video.start)}</span>`;
     return `${SwingPhotos.choose(selection,phase).picture}
@@ -516,9 +542,9 @@
       <p>${esc(cue)}</p>${phase===0?`<button type="button" class="button outline phase-setup-link" data-action="stance-jump">Ver postura y apoyo</button>`:''}
       <p class="phase-check">${icon('check')} <span><strong>Qué observar</strong> ${verify}</span></p></div>
       <div id="lesson-media" class="lesson-media">
-        <span class="lesson-playmark" aria-hidden="true">${icon('play')}</span>
-        <div class="lesson-credit"><strong>${esc(video.topic??video.title)}</strong><small>${esc(video.teacher)} ${chapter}</small></div>
-        <div class="video-actions">${videoLink(video)}</div>
+        <button type="button" class="lesson-playmark" data-action="clip-play" aria-label="Reproducir el recorte aquí">${icon('play')}</button>
+        <div class="lesson-credit"><strong>${esc(video.topic??video.title)}</strong><small>${esc(video.teacher)} ${clipLabel(video)||chapter}</small></div>
+        <div class="video-actions"><button type="button" class="button outline small" data-action="clip-edit">Ajustar recorte</button>${videoLink(video,'Abrir en YouTube')}</div>
       </div>`;
   }
   function changeStance(id){
@@ -1288,6 +1314,13 @@ ${phases[i]} · ${title}`).join('\n\n');
       r.indexAtPlay=readNum(d,'indexAtPlay');
       state.rounds.push(r);state.active=r.id;state.selected=r.id;shotExpanded=false;
       persist();closeDialog();go('card');return;
+    }else if(form.id==='clip-form'){
+      const secs=value=>{const m=/^(\d{1,3}):([0-5]\d)$/.exec(String(value??'').trim());return m?Number(m[1])*60+Number(m[2]):null;};
+      const start=secs(d.get('start')),end=String(d.get('end')??'').trim()?secs(d.get('end')):null;
+      if(start===null){form.elements.start.focus();return;}
+      if(end!==null&&end<=start){message('El fin del recorte debe ser posterior al inicio.');form.elements.end.focus();return;}
+      state.prefs.clips??={};
+      state.prefs.clips[form.dataset.id]={start,end};
     }else if(form.id==='companion-form'){
       const name=String(d.get('name')??'').trim().slice(0,60);
       if(!name){form.elements.name.focus();return;}
@@ -1500,6 +1533,13 @@ ${phases[i]} · ${title}`).join('\n\n');
     if(a==='hole-details'){detailsDialog();return;}
     if(a==='hole'||a==='table-hole'){closeDialog();switchHole(Number(v));return;}
     if(a==='prev-hole'||a==='next-hole'){switchHole(activeHole().num+(a==='prev-hole'?-1:1));return;}
+    if(a==='clip-play'&&clipVideo){
+      const media=get('lesson-media');
+      if(media&&!media.querySelector('iframe')){media.classList.add('playing');media.insertAdjacentHTML('afterbegin',clipPlayer(clipVideo));media.querySelector('.lesson-playmark')?.remove();}
+      return;
+    }
+    if(a==='clip-edit'&&clipVideo){clipDialog(clipVideo);return;}
+    if(a==='clip-reset'){if(state.prefs.clips)delete state.prefs.clips[v];persist();closeDialog();render();return;}
     if(a==='player-add'){companionDialog();return;}
     if(a==='player-edit'){companionDialog(v);return;}
     if(a==='player-remove'){

@@ -26,6 +26,7 @@ shutil.copyfile(repo / "mobile" / "host.js", output / "host.js")
 html = re.sub(r'^.*<link rel="manifest".*\n', "", html, flags=re.MULTILINE)
 policy = ("default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; "
           "img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self'; "
+          "frame-src https://www.youtube-nocookie.com; "
           "base-uri 'none'; form-action 'self'")
 html = html.replace(
     "<head>", f'<head>\n  <meta http-equiv="Content-Security-Policy" content="{policy}">',

@@ -76,6 +76,7 @@ public final class Green79Activity extends Activity {
             public boolean shouldOverrideUrlLoading(WebView webView, WebResourceRequest request) {
                 Uri url = request.getUrl();
                 if (isLocal(url)) return false;
+                if (!request.isForMainFrame() && isVideoEmbed(url)) return false;
                 if (request.isForMainFrame() && request.hasGesture() && "https".equals(url.getScheme())) {
                     try {
                         startActivity(new Intent(Intent.ACTION_VIEW, url).addCategory(Intent.CATEGORY_BROWSABLE));
@@ -88,8 +89,10 @@ public final class Green79Activity extends Activity {
 
             @Override
             public WebResourceResponse shouldInterceptRequest(WebView webView, WebResourceRequest request) {
-                return isLocal(request.getUrl()) ? localResponse(request)
-                        : emptyResponse(403, "Forbidden", Collections.emptyMap());
+                if (isLocal(request.getUrl())) return localResponse(request);
+                // The official YouTube player loads inside an iframe; let the WebView fetch it directly.
+                if (isVideoEmbed(request.getUrl())) return null;
+                return emptyResponse(403, "Forbidden", Collections.emptyMap());
             }
         });
         page.setWebChromeClient(new WebChromeClient() {
@@ -142,6 +145,19 @@ public final class Green79Activity extends Activity {
         setContentView(layout);
         layout.requestApplyInsets();
         if (savedState == null || page.restoreState(savedState) == null) page.loadUrl(LOCAL_URL);
+    }
+
+    private static final String[] VIDEO_HOSTS = {"youtube-nocookie.com", "youtube.com", "ytimg.com",
+            "googlevideo.com", "ggpht.com", "gstatic.com", "google.com"};
+
+    /** Hosts used by the official YouTube embedded player (www.youtube-nocookie.com/embed). */
+    private static boolean isVideoEmbed(Uri url) {
+        String host = url.getHost();
+        if (!"https".equals(url.getScheme()) || host == null) return false;
+        for (String allowed : VIDEO_HOSTS) {
+            if (host.equals(allowed) || host.endsWith("." + allowed)) return true;
+        }
+        return false;
     }
 
     private static boolean isLocal(Uri url) {

@@ -513,3 +513,11 @@ dialog::backdrop{background:color-mix(in srgb,var(--fairway-deep) 55%,transparen
 .leaderboard .under{color:var(--emerald)}.leaderboard .over{color:var(--clay)}.leaderboard .empty{color:var(--line-strong)}
 .button.danger{color:var(--clay);border-color:var(--clay)}
 @media(max-width:600px){.quick-shot-form{grid-template-columns:1fr}.quick-shot-form .button{width:100%}.companions-head{flex-wrap:wrap}}
+
+/* Recortes de YouTube con el reproductor oficial */
+button.lesson-playmark{border:0;cursor:pointer}
+.lesson-media.playing{display:block}
+.clip-frame{position:relative;width:100%;aspect-ratio:16/9;border-radius:var(--radius-md);overflow:hidden;background:var(--fairway-deep);margin-bottom:10px}
+.clip-frame iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.video-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.phase-analysis p,.guide-copy p{color:var(--ink)}

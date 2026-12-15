@@ -21,7 +21,7 @@
     return {
       format:'green79-backup',version:1,exportedAt:new Date().toISOString(),
       data:{rounds:state.rounds,courses:state.courses,differentials:state.differentials,
-        prefs:{unit:state.prefs.unit,hand:state.prefs.hand,bag:state.prefs.bag}}
+        prefs:{unit:state.prefs.unit,hand:state.prefs.hand,bag:state.prefs.bag,clips:state.prefs.clips??{}}}
     };
   }
   function parse(value){
@@ -33,7 +33,8 @@
     if(!object(prefs.bag))return null;
     const bag=Object.fromEntries(Object.entries(prefs.bag).filter(([key,v])=>/^(driver|m[35]|i[5-9]|pw|gw|w56|sw|putter)$/.test(key)&&n(v,0,650)));
     const exportedAt=label(value.exportedAt,32)&&Number.isFinite(new Date(value.exportedAt).getTime())?value.exportedAt:null;
-    return {format:'green79-backup',version:1,exportedAt,data:{rounds,courses,differentials,prefs:{unit,hand,bag}}};
+    const clips=object(prefs.clips)?Object.fromEntries(Object.entries(prefs.clips).filter(([key,v])=>/^[\w-]{11}$/.test(key)&&object(v)&&n(v.start,0,36000,true)&&optional(v.end,e=>n(e,1,36000,true)&&e>v.start)).slice(0,200).map(([key,v])=>[key,{start:v.start,end:v.end??null}])):{};
+    return {format:'green79-backup',version:1,exportedAt,data:{rounds,courses,differentials,prefs:{unit,hand,bag,clips}}};
   }
   function merge(state,copy){
     const add=(array,newEntries)=>{
@@ -50,8 +51,14 @@
     const localEmpty=!state.rounds.length&&!state.courses.length&&!state.differentials.length&&!Object.keys(state.prefs.bag).length;
     const count=add(state.rounds,copy.data.rounds)+add(state.courses,copy.data.courses)+add(state.differentials,copy.data.differentials);
     if(localEmpty)state.prefs=copy.data.prefs;
-    else for(const [key,value] of Object.entries(copy.data.prefs.bag)){
-      if(!Object.hasOwn(state.prefs.bag,key))state.prefs.bag[key]=value;
+    else{
+      for(const [key,value] of Object.entries(copy.data.prefs.bag)){
+        if(!Object.hasOwn(state.prefs.bag,key))state.prefs.bag[key]=value;
+      }
+      state.prefs.clips??={};
+      for(const [key,value] of Object.entries(copy.data.prefs.clips??{})){
+        if(!Object.hasOwn(state.prefs.clips,key))state.prefs.clips[key]=value;
+      }
     }
     return count;
   }

@@ -148,10 +148,20 @@ final class Green79Controller: UIViewController, WKNavigationDelegate, WKUIDeleg
             decisionHandler(.allow)
             return
         }
+        if let frame = action.targetFrame, !frame.isMainFrame, Self.isVideoEmbed(action.request.url) {
+            decisionHandler(.allow)
+            return
+        }
         if action.navigationType == .linkActivated, let url = action.request.url, url.scheme == "https" {
             UIApplication.shared.open(url)
         }
         decisionHandler(.cancel)
+    }
+
+    /// Hosts used by the official YouTube embedded player (www.youtube-nocookie.com/embed).
+    private static func isVideoEmbed(_ url: URL?) -> Bool {
+        guard let url, url.scheme == "https", let host = url.host?.lowercased() else { return false }
+        return ["youtube-nocookie.com", "youtube.com", "google.com"].contains { host == $0 || host.hasSuffix("." + $0) }
     }
 
     func webView(_ webView: WKWebView, createWebViewWith configuration: WKWebViewConfiguration,
