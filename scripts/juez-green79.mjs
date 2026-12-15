@@ -457,13 +457,18 @@ for(const native of [false,true])test(`Drive directo: dos cuentas y copia recupe
   let denied=false;
   let expires=false;
   let accountMismatch=false;
+  let silentRequests=0, restoreRequests=0;
   const google={accounts:{oauth2:{
     hasGrantedAllScopes(response,value){return response.scope===value;},
     initTokenClient(options){
       assert.equal(options.scope,scope);
       assert.equal(options.include_granted_scopes,false);
       return {requestAccessToken({prompt}){
-        assert.equal(prompt,'select_account');
+        // Without a remembered account Google shows the account picker; with one, Green79 asks
+        // silently (prompt '') for that same account.
+        if(options.login_hint)assert.equal(prompt,'');
+        else assert.equal(prompt,'select_account');
+        silentRequests+=prompt===''?1:0;
         options.callback({access_token:account,scope:denied?'':scope,expires_in:3600});
       }};
     }
@@ -529,6 +534,11 @@ for(const native of [false,true])test(`Drive directo: dos cuentas y copia recupe
           return {uuid:crypto.randomUUID(),digest:Buffer.from(bytes).toString('hex')};
         }
         case 'driveDisconnect': connected=null;return {disconnected:true};
+        case 'driveRestore':
+          // Silent renewal after a 401: same account, but this mock keeps answering 401.
+          assert.equal(data.account,account+'@example.com');
+          restoreRequests++;
+          return {restored:true,expires_in:3600,selectedAccount:data.account};
         default: assert.fail('Acción nativa inesperada '+method);
       }
     }};
@@ -539,7 +549,8 @@ for(const native of [false,true])test(`Drive directo: dos cuentas y copia recupe
   };
   const trigger=async(b,name,expected)=>{
     b.click(name);
-    for(let i=0;i<30;i++){
+    // SHA-256 runs on the thread pool, so a fixed number of turns was flaky; wait up to 3 s.
+    for(const until=Date.now()+3000;Date.now()<until;){
       await flush();
       if(expected.test(b.element('backup-status').innerHTML))return;
     }
@@ -548,6 +559,13 @@ for(const native of [false,true])test(`Drive directo: dos cuentas y copia recupe
   const first=await open();
   await trigger(first,'direct-connect',/carpeta Green79 está lista/);
   assert.match(first.element('direct-drive-controls').innerHTML,/amigo-uno@example.com/);
+  const synced=first.element('direct-drive-controls').innerHTML;
+  assert.match(synced,/id="drive-autosync" checked/);
+  assert.match(synced,/data-action="direct-sync"/);
+  assert.match(synced,/data-action="direct-sheet"[^>]*>Abrir hoja de cálculo/);
+  assert.match(synced,/Compartir con tu entrenador/);
+  assert.equal(first.stored.get(stateKey+':cuenta-google'),'amigo-uno@example.com','Solo se recuerda el correo de la cuenta');
+  assert.ok(![...first.stored.values()].some(value=>String(value).includes(native?'tok':'amigo-uno"')),'No se guarda ningún token');
   const firstFolder=new URL(first.element('direct-drive-folder').href);
   assert.equal(firstFolder.pathname,'/drive/folders/amigo-uno-green79');
   assert.equal(firstFolder.searchParams.get('authuser'),'amigo-uno@example.com');
@@ -583,6 +601,7 @@ for(const native of [false,true])test(`Drive directo: dos cuentas y copia recupe
   expires=true;
   restored.click('backup-open');
   await trigger(restored,'direct-read',/La autorización de Google venció/);
+  assert.equal(native?restoreRequests:silentRequests,1,'Antes de pedir reconexión intenta renovar el token en silencio');
   assert.match(restored.element('direct-drive-controls').innerHTML,/Conectar Google Drive/);
 });
 

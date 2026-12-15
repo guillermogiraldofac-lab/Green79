@@ -50,7 +50,7 @@
       <div class="studio-body" hidden>
         <div class="studio-columns">
           <div>
-            <div class="studio-caption"><strong>Tu video</strong><span class="studio-filename"></span></div>
+            <div class="studio-caption"><strong>Tu video</strong><span class="studio-filename"></span><button type="button" class="button outline" data-studio="drive" hidden>Guardar en Drive</button></div>
             <div class="studio-viewer"><video playsinline controls preload="metadata" aria-label="Tu video de swing"></video><svg class="studio-overlay" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" hidden></svg></div>
           </div>
           <div class="studio-reference"></div>
@@ -77,7 +77,7 @@
     const marks=Array(swingPhases.length).fill(null), poses=Array(swingPhases.length).fill(null);
     let referenceKey;
     let section,player,clip=null,previewUrl=null,stream=null,recording=null,requestId=0,analysisId=0,busy=false;
-    let angle='face',direction='auto',overlay=true,playhead=0,recordedDuration=null;
+    let angle='face',direction='auto',overlay=true,playhead=0,recordedDuration=null,uploading=false;
     const query=s=>section?.querySelector(s);
     const nowPhase=()=>config.phase();
     const clipDuration=()=>Number.isFinite(player?.duration)?player.duration:recordedDuration;
@@ -208,6 +208,7 @@
       if(action==='upload'){query('#swing-file')?.click();return;}
       if(action==='native'){query('#swing-camera-file')?.click();return;}
       if(action==='record'){void record();return;}
+      if(action==='drive'){void saveToDrive();return;}
       if(!clip||stream||!player||!Number.isFinite(clipDuration()))return;
       if(action==='back'||action==='forward'){
         player.pause();
@@ -225,6 +226,23 @@
         refresh();return;
       }
       if(action==='analyze')void analyze();
+    }
+    // Optional hook: config.backupVideo(file, meta, onProgress) saves the clip in Google Drive.
+    async function saveToDrive(){
+      if(!clip||stream||uploading||typeof config.backupVideo!=='function')return;
+      const file=clip;
+      uploading=true;refresh();
+      status('Guardando el video en Google Drive…');
+      try{
+        const result=await config.backupVideo(file,{phase:swingPhases[nowPhase()]},fraction=>{
+          if(uploading&&file===clip)status('Guardando el video en Google Drive… '+Math.round(fraction*100)+' %');
+        });
+        if(file===clip)status(result?.message??'Video guardado en Google Drive.');
+      }catch(error){
+        if(file===clip)status(error?.message||'No se pudo guardar el video en Google Drive.');
+      }finally{
+        uploading=false;refresh();
+      }
     }
     function input(event){
       if(!event.target.matches('.studio-range')||!player)return;
@@ -265,6 +283,10 @@
       query('.studio-filename').textContent=capturing?'Grabación en curso':clip?.name??'';
       query('[data-studio="record"]').textContent=capturing?'Detener grabación':'Grabar swing';
       query('[data-studio="upload"]').disabled=capturing;
+      const driveButton=query('[data-studio="drive"]');
+      driveButton.hidden=typeof config.backupVideo!=='function'||!clip||capturing;
+      driveButton.disabled=uploading;
+      driveButton.textContent=uploading?'Guardando…':'Guardar en Drive';
       if(!visible)return;
       const referenceIndex=nowPhase();
       const selected=config.reference(referenceIndex);

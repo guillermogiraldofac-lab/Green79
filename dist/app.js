@@ -43,7 +43,13 @@
   const shareable=guest||Boolean(playerScope);
   const googleClientId=get('green79-google-client')?.content;
   const nativeDrive=nativeHost?.driveAvailable===true;
-  const directDrive=nativeDrive||googleClientId?Green79Drive.create(googleClientId,nativeDrive?nativeHost:null):null;
+  // Only the Google account e-mail is remembered, per profile, to reconnect without the account picker.
+  const driveMemory={
+    get:()=>player?localStorage.getItem(playerKey()+':cuenta-google'):null,
+    set:email=>{if(player)localStorage.setItem(playerKey()+':cuenta-google',email);},
+    clear:()=>{if(player)localStorage.removeItem(playerKey()+':cuenta-google');}
+  };
+  const directDrive=nativeDrive||googleClientId?Green79Drive.create(googleClientId,nativeDrive?nativeHost:null,{memory:driveMemory}):null;
   let driveReady=nativeDrive,directFolderUrl='';
   const standalone=()=>window.matchMedia?.('(display-mode: standalone)')?.matches||navigator.standalone===true;
   let installPrompt=null;
@@ -95,7 +101,7 @@
   const disabled=value=>value?' disabled':'';
   function persist(){
     if(!player||restarting)return false;
-    try{localStorage.setItem(playerKey(),JSON.stringify(state));storageProblem=false;return true;}
+    try{localStorage.setItem(playerKey(),JSON.stringify(state));storageProblem=false;driveSync?.notifyChange(state);return true;}
     catch{storageProblem=true;message('El navegador no pudo guardar tus datos.');return false;}
   }
   function message(copy,undo){
@@ -164,6 +170,7 @@
     document.documentElement.classList.remove('profile-locked');
     render();
     if(storageProblem)message('Tu navegador no pudo leer los datos guardados.');
+    void restoreDrive();
     if(offerDrive&&directDrive)backupDialog(true);
     else if(shareable&&new URLSearchParams(location.search).has('instalar')&&!standalone())installDialog();
   }
@@ -221,7 +228,7 @@
     if(backupBusy){message('Espera a que termine la operación con Drive.');return;}
     restarting=true;
     profiles.logout();
-    directDrive?.disconnect();
+    directDrive?.disconnect(false);
     stopGuideClip();
     swingStudio.beforeRender();
     closeDialog();
@@ -414,7 +421,8 @@
     return data.sort((a,b)=>Math.abs(a.distance-guideDistance)-Math.abs(b.distance-guideDistance))[0]??null;
   }
   const {swingPhases:phases,phaseTerms}=SwingLessons;
-  const swingStudio=SwingStudio.create({phase:()=>phase,selectPhase,reference:index=>SwingPhotos.choose(guideSelection(),index)});
+  const swingStudio=SwingStudio.create({phase:()=>phase,selectPhase,reference:index=>SwingPhotos.choose(guideSelection(),index),
+    backupVideo:directDrive?backupSwingVideo:undefined});
   const stanceViews={terrain:'Terreno y contacto',feet:'Pies y bola'};
   let stanceView='terrain';
 
@@ -911,6 +919,67 @@ ${phases[i]} · ${title}`).join('\n\n');
   });
 
   let pendingCopy=null, backupBusy=false;
+  // Google Sheets workbook, coach sharing, swing videos and automatic backup (drive-sync.js).
+  const driveSync=directDrive&&globalThis.Green79Sync?Green79Sync.use(Green79Sync.create({drive:directDrive,
+    playerName:()=>player?.name||'Jugador',storage:localStorage,storageKey:()=>player?playerKey():'green79'})):null;
+  let coachShares=null, coachOpen=false, coachDraft='', coachRole='reader';
+  driveSync?.on(status=>{
+    const line=get('drive-sync-status');
+    if(line)line.textContent=Green79Sync.describe(status);
+    const link=get('drive-sheet-link');
+    if(link&&status.workbookUrl&&link.dataset?.action==='direct-sheet'){
+      const anchor=document.createElement('a');
+      Object.assign(anchor,{id:'drive-sheet-link',className:'button outline',href:status.workbookUrl,target:'_blank',rel:'noopener noreferrer',textContent:'Abrir hoja de cálculo'});
+      link.replaceWith(anchor);
+    }
+  });
+  directDrive?.onChange(()=>{
+    const controls=get('direct-drive-controls');
+    if(controls&&!backupBusy)controls.innerHTML=driveControls();
+    if(!directDrive.currentAccount())coachShares=null;
+  });
+
+  async function restoreDrive(){
+    if(!directDrive)return;
+    try{
+      const result=await directDrive.restore();
+      if(result?.folderUrl)directFolderUrl=result.folderUrl;
+      if(result)driveSync?.notifyChange(state);
+    }catch{}
+  }
+
+  function backupSwingVideo(file,meta,onProgress){
+    if(!driveSync||!directDrive.currentAccount())return Promise.reject(new Error('Conecta Google Drive en Copias de seguridad para guardar tus videos.'));
+    const club=guideSelection().club?.id;
+    return driveSync.uploadVideo(file,{...meta,club},onProgress)
+      .then(saved=>({...saved,message:'Video guardado en Green79 · Videos de swing.'}));
+  }
+
+  function driveSyncControls(){
+    if(!driveSync)return '';
+    const sheet=driveSync.workbookUrl();
+    const shares=coachShares===null?'<p class="soft">Comparte tu hoja de cálculo y tus videos de swing con tu entrenador.</p>':
+      coachShares.length?`<ul class="coach-shares">${coachShares.map(share=>`<li><span>${esc(share.name?share.name+' · '+share.email:share.email)} · ${share.role==='commenter'?'Puede comentar':'Solo lectura'}</span> <button type="button" class="button outline" data-action="direct-uncoach" data-value="${esc(share.id)}"${disabled(backupBusy)}>Quitar acceso</button></li>`).join('')}</ul>`:
+      '<p class="soft">Todavía no compartes tu registro con nadie.</p>';
+    return `<section class="drive-sync" aria-label="Hoja de cálculo y copia automática">
+        <label class="profile-password-toggle"><input type="checkbox" id="drive-autosync"${driveSync.auto()?' checked':''}> Copia y hoja de cálculo automáticas</label>
+        <p id="drive-sync-status" class="soft" aria-live="polite">${esc(Green79Sync.describe(driveSync.status()))}</p>
+        <div class="backup-actions">
+          <button type="button" class="button outline" data-action="direct-sync"${disabled(backupBusy)}>Sincronizar ahora</button>
+          ${sheet?`<a id="drive-sheet-link" class="button outline" href="${esc(sheet)}" target="_blank" rel="noopener noreferrer">Abrir hoja de cálculo</a>`:
+            `<button type="button" id="drive-sheet-link" class="button outline" data-action="direct-sheet"${disabled(backupBusy)}>Abrir hoja de cálculo</button>`}
+        </div>
+      </section>
+      <details class="legacy-drive coach-share"${coachOpen?' open':''}><summary>Compartir con tu entrenador</summary>
+        ${field('Correo de tu entrenador','<input type="email" id="coach-email" autocomplete="off" inputmode="email" autocapitalize="none" spellcheck="false" maxlength="254" value="${esc(coachDraft)}">')}
+        ${field('Permiso',`<select id="coach-role"><option value="reader">Solo lectura</option><option value="commenter"${selectedAttr(coachRole==='commenter')}>Puede comentar</option></select>`)}
+        <div class="backup-actions">
+          <button type="button" class="button primary" data-action="direct-coach"${disabled(backupBusy)}>Compartir</button>
+          <button type="button" class="button outline" data-action="direct-coaches"${disabled(backupBusy)}>Ver accesos</button>
+        </div>
+        ${shares}
+      </details>`;
+  }
 
   function driveControls(){
     if(!directDrive)return '';
@@ -920,7 +989,7 @@ ${phases[i]} · ${title}`).join('\n\n');
         <button type="button" class="button primary" data-action="direct-save"${disabled(backupBusy)}>${icon('download')} Guardar copia en Drive</button>
         <button type="button" class="button outline" data-action="direct-read"${disabled(backupBusy)}>Recuperar de Drive</button>
         <button type="button" class="button outline" data-action="direct-disconnect"${disabled(backupBusy)}>Cambiar cuenta</button>
-      </div>`:`<div class="backup-actions">
+      </div>${driveSyncControls()}`:`<div class="backup-actions">
         <button type="button" class="button primary" data-action="direct-connect"${disabled(!driveReady||backupBusy)}>Conectar Google Drive</button>
       </div>`;
   }
@@ -957,7 +1026,38 @@ ${phases[i]} · ${title}`).join('\n\n');
     });
   }
 
-  async function directBackup(action){
+  async function driveExtras(action,value){
+    const controls=get('direct-drive-controls');
+    if(!driveSync||!controls||backupBusy||!directDrive.currentAccount())return;
+    const email=get('coach-email')?.value??'', role=get('coach-role')?.value==='commenter'?'commenter':'reader';
+    coachDraft=email;coachRole=role;
+    if(['coach','uncoach','coaches'].includes(action))coachOpen=true;
+    backupBusy=true;
+    controls.innerHTML=driveControls();
+    backupNotice(action==='sync'?'Sincronizando tu copia y tu hoja de cálculo…':action==='sheet'?'Preparando tu hoja de cálculo en Drive…':
+      action==='coach'?'Compartiendo tu registro…':action==='uncoach'?'Quitando el acceso…':'Buscando los accesos compartidos…');
+    try{
+      if(action==='sync'){await driveSync.flush(state);backupNotice('Tu copia y tu hoja de cálculo están al día.');}
+      else if(action==='sheet'){await driveSync.ensureWorkbook();backupNotice('Tu hoja de cálculo está lista. Toca Abrir hoja de cálculo.');}
+      else if(action==='coach'){
+        const share=await driveSync.shareWithCoach(email,role);
+        coachDraft='';
+        backupNotice('Compartiste tu registro con '+share.email+'. Google le enviará un correo.');
+      }else if(action==='uncoach'){await driveSync.removeShare(value);backupNotice('Quitaste el acceso.');}
+      if(action==='coach'||action==='uncoach'||action==='coaches'){
+        coachShares=await driveSync.listShares();
+        if(action==='coaches')backupNotice(coachShares.length?'Estos son los accesos compartidos.':'Todavía no compartes tu registro con nadie.');
+      }
+    }catch(error){backupNotice(error.message);}
+    finally{
+      backupBusy=false;
+      const current=get('direct-drive-controls');
+      if(current)current.innerHTML=driveControls();
+    }
+  }
+
+  async function directBackup(action,value){
+    if(['sync','sheet','coach','uncoach','coaches'].includes(action)){await driveExtras(action,value);return;}
     if(!directDrive||!driveReady||backupBusy)return;
     const controls=get('direct-drive-controls');
     const folder=get('direct-drive-folder');
@@ -1457,6 +1557,7 @@ ${phases[i]} · ${title}`).join('\n\n');
       bagProfile=e.target.value;render();get('bag-reference-profile').focus({preventScroll:true});return;
     }
     if(e.target.id==='backup-file'){const file=e.target.files[0];e.target.value='';void openBackup(file);return;}
+    if(e.target.id==='drive-autosync'){driveSync?.setAuto(e.target.checked);if(e.target.checked)driveSync?.notifyChange(state);return;}
     if(e.target.id==='course-file'){const file=e.target.files[0];e.target.value='';void courseImport(file);return;}
     if(e.target.id==='course-size'){
       const data=new FormData(e.target.form);
@@ -1498,8 +1599,8 @@ ${phases[i]} · ${title}`).join('\n\n');
     if(a==='install-now'){void installNow();return;}
     if(a==='backup-open'){backupDialog();return;}
     if(a==='backup-share'){void shareBackup();return;}
-    if(['direct-connect','direct-save','direct-read','direct-disconnect'].includes(a)){
-      void directBackup(a.slice(7));return;
+    if(['direct-connect','direct-save','direct-read','direct-disconnect','direct-sync','direct-sheet','direct-coach','direct-uncoach','direct-coaches'].includes(a)){
+      void directBackup(a.slice(7),v);return;
     }
     if(a==='backup-save'||a==='backup-read'||a==='backup-prepare'){void requestBackup(a==='backup-save'?'save':a==='backup-prepare'?'prepare':'latest');return;}
     if(a==='backup-download'){downloadBackup();return;}

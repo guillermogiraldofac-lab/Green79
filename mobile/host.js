@@ -3,16 +3,25 @@
   const bridge=window.Green79Android??window.webkit?.messageHandlers?.green79;
   if(!bridge)return;
   const pending=new Map();
+  // Native calls that can wait on Google or the network. Ordinary Drive requests use the
+  // native timeouts (15 s to connect, 20 s to read).
+  const deadlines={profileHash:20_000,driveAuthorize:180_000,driveRestore:30_000,driveStatus:10_000,driveUpload:150_000};
+  const timeouts={
+    profileHash:'La verificación de la contraseña tardó demasiado. Intenta de nuevo.',
+    driveAuthorize:'La autorización de Google tardó demasiado. Cierra el selector y vuelve a conectar Drive.',
+    driveRestore:'Google no respondió a tiempo. Vuelve a conectar Drive.',
+    driveStatus:'La app no respondió. Intenta de nuevo.',
+    driveUpload:'La subida del video tardó demasiado. Revisa tu conexión y vuelve a intentarlo.'
+  };
   let sequence=0;
 
   function request(method,options={}){
     return new Promise((resolve,reject)=>{
       const id=++sequence;
-      const deadline=method==='profileHash'?20_000:method==='driveAuthorize'?180_000:0;
+      const deadline=deadlines[method]??0;
       const timer=deadline?setTimeout(()=>{
         if(!pending.delete(id))return;
-        reject(new Error(method==='profileHash'?'La verificación de la contraseña tardó demasiado. Intenta de nuevo.':
-          'La autorización de Google tardó demasiado. Cierra el selector y vuelve a conectar Drive.'));
+        reject(new Error(timeouts[method]));
       },deadline):null;
       pending.set(id,{resolve,reject,timer});
       try{
