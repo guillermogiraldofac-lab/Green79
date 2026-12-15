@@ -13,6 +13,9 @@
   const courseSnapshot=p=>object(p)&&Array.isArray(p.holes)&&numberOfHoles(p.holes.length)&&p.holes.every(h=>object(h)&&n(h.par,3,6,true)&&optional(h.si,v=>n(v,1,p.holes.length,true)));
   const round=r=>object(r)&&id(r.id)&&label(r.course,90)&&isDate(r.date)&&numberOfHoles(r.size)&&n(r.current??1,1,r.size,true)&&
     Array.isArray(r.holes)&&r.holes.length===r.size&&optional(r.courseProfile,p=>courseSnapshot(p)&&p.holes.length===r.size)&&r.holes.every(h=>object(h)&&n(h.par,3,6,true)&&Array.isArray(h.shots)&&optional(h.strokes,v=>n(v,1,99,true))&&h.shots.every(s=>object(s)&&id(s.id)&&label(s.club,20)));
+  const score=(s,size)=>object(s)&&Object.keys(s).length<=size&&Object.entries(s).every(([k,v])=>/^\d{1,2}$/.test(k)&&Number(k)>=1&&Number(k)<=size&&object(v)&&optional(v.strokes,x=>n(x,1,99,true))&&optional(v.putts,x=>n(x,0,99,true))&&optional(v.penalties,x=>n(x,0,99,true)));
+  const companion=(c,size)=>object(c)&&id(c.id)&&label(c.name,60)&&c.name.trim().length>0&&optional(c.hcp,v=>n(v,-10,54))&&score(c.scores??{},size);
+  const players=r=>r.players===undefined||(Array.isArray(r.players)&&r.players.length<=7&&r.players.every(c=>companion(c,r.size)));
   const differential=d=>object(d)&&id(d.id)&&label(d.name,100)&&isDate(d.date)&&n(d.value,-60,150);
   function snapshot(state){
     return {
@@ -24,7 +27,7 @@
   function parse(value){
     if(!object(value)||value.format!=='green79-backup'||value.version!==1||!object(value.data))return null;
     const {rounds,courses,differentials,prefs}=value.data;
-    if(!Array.isArray(rounds)||!rounds.every(round)||!Array.isArray(courses)||!courses.every(course)||
+    if(!Array.isArray(rounds)||!rounds.every(r=>round(r)&&players(r))||!Array.isArray(courses)||!courses.every(course)||
         !Array.isArray(differentials)||!differentials.every(differential)||!object(prefs))return null;
     const unit=prefs.unit==='yd'?'yd':'m',hand=prefs.hand==='left'?'left':'right';
     if(!object(prefs.bag))return null;

@@ -283,6 +283,7 @@
           <div><span class="metric-label">Green en regulación</span><div class="segmented">${choice('gir','yes','Sí',h.gir,locked)}${choice('gir','no','No',h.gir,locked)}</div></div>
         </div>
         ${clubSequence(h,locked)}
+        ${r||!locked?companionsMarkup(r,h,locked):''}
         <div class="save-row">${locked?`<span class="readonly-label">${icon('check')} Ronda finalizada</span>`:`<button class="button voice-button mobile-dictate" data-action="voice" data-kind="score" aria-label="Dictar este hoyo">${icon('mic')} Dictar</button><button class="button primary" data-action="save-hole">${icon('check')} ${h.num===total?'Guardar hoyo':'Guardar y avanzar'}</button>`}</div>
         <button class="detail-toggle" data-action="toggle-shots" aria-expanded="${shotExpanded}">${icon('layers')} <span>Detalles de los golpes</span><span class="count">${h.shots.length}</span>${icon(shotExpanded?'close':'down')}</button>
         ${shotExpanded?shotList(h,locked):''}
@@ -301,6 +302,7 @@
       </div>
       <section class="card summary-card">
         <div class="section-top"><span class="vignette">${icon('activity')}</span><div><h2>Resumen de ronda</h2><p>${sum.played} de ${total} hoyos guardados</p></div></div>
+        ${leaderboard(r)}
         <div class="stats-grid">${stat(sum.played?sum.strokes:'—','Golpes')}${stat(sum.played?signed(sum.delta):'—','Sobre par')}${stat(sum.putting?sum.putts:'—','Putts')}${stat(percentage(sum.fir,sum.fairways),'Fairways')}${stat(percentage(sum.gir,sum.greens),'Green en regulación')}</div>
         ${r?`<div class="summary-actions"><button class="button outline" data-action="card-table">Ver tarjeta</button>${!locked&&sum.played?'<button class="button outline" data-action="finish">Finalizar ronda</button>':''}</div>`:''}
       </section>
@@ -321,6 +323,49 @@
       <div class="mini-lines"></div><div class="mini-axis"></div><div class="mini-foot mf1"></div><div class="mini-foot mf2"></div><div class="mini-line"></div><div class="mini-ball"></div><span>POSICIÓN DE LA BOLA</span></div>`;
   }
 
+  const companionsOf=r=>Array.isArray(r?.players)?r.players:[];
+  function companionTotals(r,c){
+    let strokes=0,par=0,played=0,putts=0;
+    for(const h of r.holes){const s=c.scores?.[h.num];if(s?.strokes){strokes+=s.strokes;par+=h.par;played++;putts+=s.putts??0;}}
+    return {strokes,par,played,putts,delta:strokes-par};
+  }
+  function leaderboard(r){
+    if(!r||!companionsOf(r).length)return '';
+    const me=summarize(r.holes);
+    const rows=[{name:player.name+' (tú)',played:me.played,strokes:me.strokes,delta:me.delta,me:true},...companionsOf(r).map(c=>({name:c.name,...companionTotals(r,c)}))]
+      .sort((a,b)=>(b.played?0:1)-(a.played?0:1)||a.delta-b.delta||a.strokes-b.strokes);
+    return `<div class="leaderboard" aria-label="Clasificación de la ronda"><h3>Clasificación</h3><ol>${rows.map(x=>`<li class="${x.me?'me':''}"><span>${esc(x.name)}</span><small>${x.played} ${x.played===1?'hoyo':'hoyos'}</small><strong class="${x.played?x.delta<0?'under':x.delta>0?'over':'':'empty'}">${x.played?signed(x.delta):'—'}</strong><em>${x.played?x.strokes:'—'}</em></li>`).join('')}</ol></div>`;
+  }
+  function companionsMarkup(r,h,locked){
+    const list=companionsOf(r);
+    return `<section class="companions" aria-labelledby="companions-title">
+      <div class="companions-head"><h3 id="companions-title">Compañeros de juego</h3>${locked?'':`<button type="button" class="button outline small" data-action="player-add"${disabled(list.length>=7)}>${icon('plus')} Añadir jugador</button>`}</div>
+      ${list.length?`<ul class="companion-list">${list.map(c=>{const s=c.scores?.[h.num]??{};const tot=companionTotals(r,c);return `<li class="companion">
+        <button type="button" class="companion-name" data-action="player-edit" data-value="${esc(c.id)}"${disabled(locked)}><strong>${esc(c.name)}</strong><small>${tot.played?signed(tot.delta)+' · '+tot.played+(tot.played===1?' hoyo':' hoyos'):'Sin hoyos registrados'}</small></button>
+        <div class="stepper compact" role="group" aria-label="Golpes de ${esc(c.name)} en el hoyo ${h.num}">
+          <button class="step" data-action="cstep" data-player="${esc(c.id)}" data-delta="-1" aria-label="Restar un golpe a ${esc(c.name)}"${disabled(locked)}>${icon('minus')}</button>
+          <input type="number" inputmode="numeric" min="1" max="99" placeholder="—" data-companion="${esc(c.id)}" aria-label="Golpes de ${esc(c.name)}" value="${s.strokes??''}"${disabled(locked)}>
+          <button class="step" data-action="cstep" data-player="${esc(c.id)}" data-delta="1" aria-label="Sumar un golpe a ${esc(c.name)}"${disabled(locked)}>${icon('plus')}</button>
+        </div></li>`;}).join('')}</ul>`:`<p class="soft companions-empty">Lleva también el marcador de quienes juegan contigo. Cada jugador se guarda solo en esta ronda.</p>`}
+    </section>`;
+  }
+  function setCompanionStrokes(id,value){
+    const r=ensureRound();
+    if(!isEditable(r))return;
+    const c=companionsOf(r).find(x=>x.id===id);if(!c)return;
+    const num=r.holes[r.current-1].num;
+    c.scores??={};
+    if(value===null)delete c.scores[num];else c.scores[num]={...(c.scores[num]??{}),strokes:value};
+    persist();
+  }
+  function companionDialog(id=''){
+    const r=selected(),c=companionsOf(r).find(x=>x.id===id);
+    modal(c?'Editar jugador':'Añadir jugador',`<form id="companion-form" data-id="${esc(id)}"><div class="modal-body"><div class="form-grid">
+      ${field('Nombre',`<input name="name" maxlength="60" required autocomplete="off" value="${esc(c?.name??'')}">`)}
+      ${field('Índice de hándicap (opcional)',`<input name="hcp" type="number" inputmode="decimal" step=".1" min="-10" max="54" value="${c?.hcp??''}">`)}
+      </div><p class="soft">Anota los golpes de este jugador en cada hoyo desde la tarjeta. Aparece en la clasificación y en la hoja de cálculo de la ronda.</p></div>
+      ${formFooter(c?'Guardar jugador':'Añadir jugador',c?'<button type="button" class="button outline danger" data-action="player-remove" data-value="'+esc(c.id)+'">Quitar de la ronda</button>':'')}</form>`);
+  }
   const shotName=index=>index===0?'Salida':'Golpe '+(index+1);
   function shotCoverage(h){
     if(h.strokes===null)return h.shots.length?h.shots.length+' golpes registrados':'';
@@ -1088,8 +1133,8 @@ ${phases[i]} · ${title}`).join('\n\n');
     if(!r)return;
     const sum=summarize(r.holes);
     modal('Tarjeta · '+esc(r.course),`<div class="modal-body"><p class="soft">${esc(prettyDate(r.date))} · ${sum.played}/${r.size} hoyos guardados</p>
-    <div class="table-wrap"><table><thead><tr><th>Hoyo</th><th>Par</th><th>Golpes</th><th>Putts</th><th>Penal.</th><th>Fairway</th><th>Green</th><th>Palos en orden</th></tr></thead><tbody>
-    ${r.holes.map(h=>`<tr><th scope="row"><button class="table-hole" data-action="table-hole" data-value="${h.num}">${pad(h.num)}</button></th><td>${h.par}</td><td>${h.saved?h.strokes:'—'}</td><td>${h.saved?h.putts??'—':'—'}</td><td>${h.saved?h.penalties:'—'}</td><td>${h.saved?fairways[h.fir]??'—':'—'}</td><td>${h.saved?girs[h.gir]??'—':'—'}</td><td>${h.shots.length?h.shots.map(x=>clubById(x.club)?.short??'—').join(' · '):'—'}</td></tr>`).join('')}
+    <div class="table-wrap"><table><thead><tr><th>Hoyo</th><th>Par</th><th>Golpes</th><th>Putts</th><th>Penal.</th><th>Fairway</th><th>Green</th><th>Palos en orden</th>${companionsOf(r).map(c=>`<th>${esc(c.name)}</th>`).join('')}</tr></thead><tbody>
+    ${r.holes.map(h=>`<tr><th scope="row"><button class="table-hole" data-action="table-hole" data-value="${h.num}">${pad(h.num)}</button></th><td>${h.par}</td><td>${h.saved?h.strokes:'—'}</td><td>${h.saved?h.putts??'—':'—'}</td><td>${h.saved?h.penalties:'—'}</td><td>${h.saved?fairways[h.fir]??'—':'—'}</td><td>${h.saved?girs[h.gir]??'—':'—'}</td><td>${h.shots.length?h.shots.map(x=>clubById(x.club)?.short??'—').join(' · '):'—'}</td>${companionsOf(r).map(c=>`<td>${c.scores?.[h.num]?.strokes??'—'}</td>`).join('')}</tr>`).join('')}
     </tbody></table></div></div><div class="modal-actions">${r.complete?'<button class="button outline" data-action="reopen">Reabrir ronda</button>':''}<button class="button primary" data-action="close">Cerrar tarjeta</button></div>`,true);
   }
   function saveHole(){
@@ -1243,6 +1288,15 @@ ${phases[i]} · ${title}`).join('\n\n');
       r.indexAtPlay=readNum(d,'indexAtPlay');
       state.rounds.push(r);state.active=r.id;state.selected=r.id;shotExpanded=false;
       persist();closeDialog();go('card');return;
+    }else if(form.id==='companion-form'){
+      const name=String(d.get('name')??'').trim().slice(0,60);
+      if(!name){form.elements.name.focus();return;}
+      const hcp=readNum(d,'hcp');
+      const r=ensureRound();
+      r.players??=[];
+      const existing=r.players.find(x=>x.id===form.dataset.id);
+      if(existing){existing.name=name;existing.hcp=hcp;}
+      else if(r.players.length<7)r.players.push({id:uid(),name,hcp,scores:{}});
     }else if(form.id==='course-form'){
       const profile=Handicap.normalizeCourse({id:form.dataset.id,name:d.get('name'),tee:d.get('tee'),rating:readNum(d,'rating'),slope:readNum(d,'slope'),holes:courseHoles(d,Number(d.get('size')))});
       if(!profile){
@@ -1340,6 +1394,11 @@ ${phases[i]} · ${title}`).join('\n\n');
   document.addEventListener('input',e=>{
     if(!player||restarting)return;
     const input=e.target;
+    if(input.matches('[data-companion]')){
+      if(!input.validity.valid)return;
+      setCompanionStrokes(input.dataset.companion,input.value===''?null:Number(input.value));
+      return;
+    }
     if(input.matches('[data-score]')){
       if(!input.validity.valid)return;
       updateHole(input.dataset.score,input.value===''?(input.dataset.score==='penalties'?0:null):Number(input.value));
@@ -1441,6 +1500,25 @@ ${phases[i]} · ${title}`).join('\n\n');
     if(a==='hole-details'){detailsDialog();return;}
     if(a==='hole'||a==='table-hole'){closeDialog();switchHole(Number(v));return;}
     if(a==='prev-hole'||a==='next-hole'){switchHole(activeHole().num+(a==='prev-hole'?-1:1));return;}
+    if(a==='player-add'){companionDialog();return;}
+    if(a==='player-edit'){companionDialog(v);return;}
+    if(a==='player-remove'){
+      const r=selected();if(!r||!isEditable(r))return;
+      const c=companionsOf(r).find(x=>x.id===v);if(!c)return;
+      const index=r.players.indexOf(c);r.players.splice(index,1);
+      persist();closeDialog();render();
+      message(c.name+' salió de la ronda.',()=>{r.players.splice(index,0,c);persist();render();});
+      return;
+    }
+    if(a==='cstep'){
+      const r=selected(),c=companionsOf(r).find(x=>x.id===button.dataset.player);if(!c)return;
+      const h=activeHole(),cur=c.scores?.[h.num]?.strokes??null,delta=Number(button.dataset.delta);
+      const val=cur===null?(delta===1?h.par:null):Math.min(99,Math.max(1,cur+delta));
+      if(val===null)return;
+      setCompanionStrokes(c.id,val);
+      const input=main.querySelector('[data-companion="'+CSS.escape(c.id)+'"]');if(input)input.value=val;
+      return;
+    }
     if(a==='step'){
       const k=button.dataset.field,delta=Number(button.dataset.delta),h=activeHole();
       const min=k==='strokes'?1:0;
