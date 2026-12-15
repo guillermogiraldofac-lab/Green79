@@ -3,7 +3,7 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-feature android:name="android.hardware.camera.any" android:required="false" />
-    <application android:label="Green79" android:icon="@drawable/green79"
+    <application android:label="Green79" android:icon="@mipmap/green79_icon"
         android:theme="@android:style/Theme.DeviceDefault.Light.NoActionBar"
         android:allowBackup="false" android:usesCleartextTraffic="false">
         <activity android:name=".Green79Activity" android:exported="true"

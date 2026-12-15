@@ -8,8 +8,7 @@ target="$tmp/Green79"
 mkdir -p "$target/Assets.xcassets/AppIcon.appiconset"
 cp -R "$repo/mobile/ios/"* "$target/"
 python3 "$repo/mobile/stage-app.py" "$target/Web"
-/usr/bin/sips -s format jpeg -s formatOptions best -z 1024 1024 "$repo/dist/assets/icon.png" --out "$tmp/opaque.jpg" >/dev/null
-/usr/bin/sips -s format png "$tmp/opaque.jpg" --out "$target/Assets.xcassets/AppIcon.appiconset/Green79.png" >/dev/null
+cp "$repo/mobile/ios/AppIcon-1024.png" "$target/Assets.xcassets/AppIcon.appiconset/Green79.png"
 cat > "$target/Assets.xcassets/Contents.json" <<'JSON'
 {"info":{"author":"xcode","version":1}}
 JSON

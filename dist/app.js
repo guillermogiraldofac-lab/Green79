@@ -26,6 +26,16 @@
   };
   const icon=(name,cls='')=>`<svg class="icon ${cls}" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths[name]??''}</svg>`;
   const get = id => document.getElementById(id);
+  const themeKey='green79-theme';
+  const currentTheme=()=>{try{return localStorage.getItem(themeKey)||'auto';}catch{return 'auto';}};
+  function applyTheme(theme=currentTheme()){
+    const root=document.documentElement;
+    if(theme==='light'||theme==='dark')root.dataset.theme=theme;else delete root.dataset.theme;
+    const dark=theme==='dark'||(theme!=='light'&&window.matchMedia?.('(prefers-color-scheme: dark)').matches);
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content',dark?'#0B1F18':'#0E2A20');
+  }
+  applyTheme();
+  window.matchMedia?.('(prefers-color-scheme: dark)').addEventListener?.('change',()=>applyTheme());
   const main = get('main'), dialog = get('dialog'), toastNode=get('toast');
   const nativeHost=window.Green79Host;
   const playerScope=get('green79-player')?.content||'';
@@ -243,7 +253,8 @@
     if(view==='guide'){swingStudio.mount(get('swing-studio'));mountGuideFilm();}
   }
   function stat(value,label,hint=''){
-    return `<div class="stat"><span class="stat-value">${value}</span><span class="stat-label">${label}</span>${hint?`<small>${hint}</small>`:''}</div>`;
+    const cls=value==='—'?' empty':/^−/.test(String(value))?' under':/^\+/.test(String(value))?' over':'';
+    return `<div class="stat"><span class="stat-value${cls}">${value}</span><span class="stat-label">${label}</span>${hint?`<small>${hint}</small>`:''}</div>`;
   }
   function percentage(value,total){return total ? Math.round(100*value/total)+'%' : '—';}
   function cardPage(){
@@ -1061,6 +1072,7 @@ ${phases[i]} · ${title}`).join('\n\n');
     modal('Preferencias',`<form id="prefs-form"><div class="modal-body"><div class="form-grid">
       ${field('Unidad de distancia',`<select name="unit"><option value="m"${selectedAttr(localUnit()==='m')}>Metros</option><option value="yd"${selectedAttr(localUnit()==='yd')}>Yardas</option></select>`)}
       ${field('Lateralidad',`<select name="hand"><option value="right"${selectedAttr(state.prefs.hand==='right')}>Diestro</option><option value="left"${selectedAttr(state.prefs.hand==='left')}>Zurdo</option></select>`)}
+      ${field('Apariencia',`<select name="theme"><option value="auto"${selectedAttr(currentTheme()==='auto')}>Según el teléfono</option><option value="light"${selectedAttr(currentTheme()==='light')}>Claro</option><option value="dark"${selectedAttr(currentTheme()==='dark')}>Oscuro</option></select>`)}
       </div><p class="soft">Las rondas se guardan en este navegador. Puedes descargar la tarjeta y el registro de golpes como archivo CSV.</p>
       <button type="button" class="button outline" data-action="export">${icon('download')} Descargar mis datos</button><button type="button" class="button outline" data-action="backup-open">Copias de seguridad</button>
       ${shareable?'<button type="button" class="button outline" data-action="install-app">Instalar Green79</button>':''}
@@ -1261,6 +1273,9 @@ ${phases[i]} · ${title}`).join('\n\n');
       Object.assign(h,{par,distance:toMeters(readNum(d,'distance')),fir:par===3?'na':String(d.get('fir')),gir:String(d.get('gir')),sand:String(d.get('sand')),firstPutt:toMeters(readNum(d,'firstPutt')),notes:String(d.get('notes')).trim()});
     }else if(form.id==='prefs-form'){
       state.prefs.unit=d.get('unit');state.prefs.hand=d.get('hand');
+      const theme=['auto','light','dark'].includes(d.get('theme'))?d.get('theme'):'auto';
+      try{localStorage.setItem(themeKey,theme);}catch{}
+      applyTheme(theme);
     }else if(form.id==='bag-form'){
       const value=toMeters(readNum(d,'distance'));
       if(value===null)delete state.prefs.bag[form.dataset.id];

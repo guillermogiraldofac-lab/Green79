@@ -60,7 +60,7 @@ public final class Green79Activity extends Activity {
     protected void onCreate(Bundle savedState) {
         super.onCreate(savedState);
         FrameLayout layout = new FrameLayout(this);
-        layout.setBackgroundColor(0xff10281f);
+        layout.setBackgroundColor(0xff0e2a20);
         layout.setOnApplyWindowInsetsListener((view, insets) -> {
             view.setPadding(insets.getSystemWindowInsetLeft(), insets.getSystemWindowInsetTop(),
                     insets.getSystemWindowInsetRight(), insets.getSystemWindowInsetBottom());

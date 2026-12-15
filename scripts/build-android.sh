@@ -13,12 +13,12 @@ java="$GREEN79_JDK_DIR/bin/java"
 tmp="$(mktemp -d "${TMPDIR:-/tmp}/green79-apk.XXXXXXXX")"
 trap 'rm -rf "$tmp"' EXIT
 
-mkdir -p "$tmp/src/main/res/drawable" "$tmp/src/main/assets" "$tmp/src/main/java/app/green79/golf"
+mkdir -p "$tmp/src/main/res" "$tmp/src/main/assets" "$tmp/src/main/java/app/green79/golf"
 cp "$repo"/mobile/android/{settings.gradle,build.gradle,gradle.properties} "$tmp/"
 cp "$repo/mobile/android/AndroidManifest.xml" "$tmp/src/main/"
 cp "$repo"/mobile/android/*.java "$tmp/src/main/java/app/green79/golf/"
 printf 'sdk.dir=%s\n' "$GREEN79_ANDROID_SDK" > "$tmp/local.properties"
-cp "$repo/dist/assets/icon-192.png" "$tmp/src/main/res/drawable/green79.png"
+cp -R "$repo/mobile/android/res/." "$tmp/src/main/res/"
 python3 "$repo/mobile/stage-app.py" "$tmp/src/main/assets/web"
 JAVA_HOME="$GREEN79_JDK_DIR" "$GREEN79_GRADLE" --no-daemon --console=plain \
     -g "${GREEN79_GRADLE_CACHE:-$tmp/gradle-cache}" -p "$tmp" assembleRelease
