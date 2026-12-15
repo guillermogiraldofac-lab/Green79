@@ -10,7 +10,8 @@ output = Path(sys.argv[1])
 output.mkdir(parents=True, exist_ok=True)
 html = (dist / "index.html").read_text(encoding="utf-8")
 sources = re.findall(r'<script defer src="\./([^"?]+)', html)
-sources += ["styles.css", "privacidad.html"]
+sources += re.findall(r'<link rel="stylesheet" href="\./([^"?]+)', html)
+sources += ["privacidad.html"]
 for name in sources:
     shutil.copyfile(dist / name, output / name)
 

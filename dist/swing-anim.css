@@ -1,0 +1,81 @@
+/* Green79 · Animaciones técnicas del swing. Tokens del manual de marca (brand/tokens.json). */
+.g79-anim,.g79-svg{
+  --g79-stage:#E9F0E6;--g79-card:#FFFFFF;--g79-surface:#F4F6EF;--g79-line:#C9D6C5;
+  --g79-ink:#0E2A20;--g79-ink-muted:#4E6358;--g79-joint:#0E2A20;--g79-shaft:#0E2A20;
+  --g79-emerald:#1F6B4A;--g79-body-far:#5B9479;--g79-lime:#C6F25E;--g79-lime-case:#0E2A20;--g79-on-lime:#0E2A20;
+  --g79-water:#2B6592;--g79-clay:#A8452A;--g79-sand:#7A6A44;--g79-sand-fill:#E6DBBE;--g79-ground:#DCE6D3;--g79-ball:#FFFFFF;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]) .g79-anim,:root:not([data-theme="light"]) .g79-svg{
+    --g79-stage:#17392F;--g79-card:#12302A;--g79-surface:#0B1F18;--g79-line:#24463A;
+    --g79-ink:#F1F4EC;--g79-ink-muted:#A9BDB1;--g79-joint:#F1F4EC;--g79-shaft:#D5DED8;
+    --g79-emerald:#57C08C;--g79-body-far:#3A8A65;--g79-lime-case:#0B1F18;
+    --g79-water:#7DB4E0;--g79-clay:#F08A66;--g79-sand:#D8C79C;--g79-sand-fill:#3A3F2C;--g79-ground:#1E4335;--g79-ball:#F4F6EF;
+  }
+}
+:root[data-theme="dark"] .g79-anim,:root[data-theme="dark"] .g79-svg{
+  --g79-stage:#17392F;--g79-card:#12302A;--g79-surface:#0B1F18;--g79-line:#24463A;
+  --g79-ink:#F1F4EC;--g79-ink-muted:#A9BDB1;--g79-joint:#F1F4EC;--g79-shaft:#D5DED8;
+  --g79-emerald:#57C08C;--g79-body-far:#3A8A65;--g79-lime-case:#0B1F18;
+  --g79-water:#7DB4E0;--g79-clay:#F08A66;--g79-sand:#D8C79C;--g79-sand-fill:#3A3F2C;--g79-ground:#1E4335;--g79-ball:#F4F6EF;
+}
+
+.g79-anim{
+  display:grid;gap:12px;color:var(--g79-ink);
+  font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;font-size:14px;line-height:20px;
+}
+.g79-anim *{box-sizing:border-box}
+.g79-anim p{margin:0;color:var(--g79-ink)}
+.g79-anim button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.g79-anim button:focus-visible{outline:3px solid var(--g79-water);outline-offset:2px}
+
+.g79-anim__top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.g79-anim__title{display:grid;min-width:0}
+.g79-anim__title strong{font-family:"Barlow Semi Condensed","Arial Narrow",system-ui,sans-serif;font-size:22px;line-height:26px;font-weight:700}
+.g79-anim__title span{color:var(--g79-ink-muted);font-size:13px;line-height:18px}
+.g79-anim__seg{display:inline-flex;padding:3px;border-radius:999px;background:var(--g79-stage);border:1px solid var(--g79-line)}
+.g79-anim__seg button{border:0;background:transparent;border-radius:999px;padding:6px 12px;min-height:36px;font-size:13px;font-weight:600;color:var(--g79-ink-muted)}
+.g79-anim__seg button[aria-pressed="true"]{background:var(--g79-card);color:var(--g79-ink);box-shadow:0 1px 2px rgba(14,42,32,.12)}
+
+.g79-anim__stage{border-radius:14px;overflow:hidden;background:var(--g79-stage);border:1px solid var(--g79-line);line-height:0}
+.g79-anim__stage svg,.g79-svg{display:block;width:100%;height:auto}
+
+.g79-anim__legend{display:flex;flex-wrap:wrap;gap:4px 14px;margin:-4px 0 0;padding:0;list-style:none;font-size:12px;line-height:16px;color:var(--g79-ink-muted)}
+.g79-anim__legend li{display:inline-flex;align-items:center;gap:6px}
+.g79-anim__legend li[hidden]{display:none}
+.g79-key{display:inline-block;width:18px;height:4px;border-radius:4px}
+.g79-key--lime{background:var(--g79-lime);box-shadow:0 0 0 1.5px var(--g79-lime-case)}
+.g79-key--water{background:repeating-linear-gradient(90deg,var(--g79-water) 0 5px,transparent 5px 8px)}
+.g79-key--clay{background:repeating-linear-gradient(90deg,var(--g79-clay) 0 5px,transparent 5px 8px)}
+
+.g79-anim__phases{display:flex;gap:6px}
+.g79-chip{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:40px;min-height:40px;padding:0 10px;
+  border-radius:999px;border:1px solid var(--g79-line);background:var(--g79-card);font-size:13px;font-weight:600;transition:background .2s,flex-grow .2s}
+.g79-chip b{font-family:"Barlow Semi Condensed","Arial Narrow",system-ui,sans-serif;font-size:16px;font-weight:700;font-variant-numeric:tabular-nums}
+.g79-chip span{display:none;white-space:nowrap}
+.g79-anim .g79-chip.is-active{flex:1 1 auto;background:var(--g79-lime);border-color:var(--g79-lime);color:var(--g79-on-lime)}
+.g79-chip.is-active span{display:inline}
+
+.g79-anim__controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.g79-anim .g79-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;min-width:44px;padding:0 12px;border-radius:14px;
+  border:1px solid var(--g79-line);background:var(--g79-card);font-size:14px;font-weight:600}
+.g79-btn svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.g79-btn svg .g79-icon-fill{fill:currentColor;stroke:none}
+.g79-anim .g79-btn--icon{padding:0}
+.g79-anim .g79-btn--play{background:var(--g79-ink);border-color:var(--g79-ink);color:var(--g79-surface);min-width:52px}
+.g79-anim .g79-btn--speed{font-variant-numeric:tabular-nums;min-width:50px;padding:0 8px}
+.g79-anim .g79-btn--error{margin-left:auto;padding:0 10px;font-size:13px}
+.g79-anim .g79-btn--error[aria-pressed="true"]{border-color:var(--g79-clay);color:var(--g79-clay);box-shadow:inset 0 0 0 1px var(--g79-clay)}
+
+.g79-anim__text{display:grid;gap:6px;padding:12px 14px;border-radius:14px;background:var(--g79-stage)}
+.g79-anim .g79-anim__phase{font-size:12px;line-height:16px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--g79-ink-muted)}
+.g79-anim__idea{font-size:17px;line-height:24px;font-weight:600}
+.g79-anim__check,.g79-anim__error{display:flex;gap:8px;align-items:baseline;font-size:14px;line-height:20px}
+.g79-anim__error[hidden]{display:none}
+.g79-anim__tag{flex:0 0 auto;font-size:12px;line-height:16px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--g79-water)}
+.g79-anim__tag--clay{color:var(--g79-clay)}
+.g79-anim__error span:last-child{color:var(--g79-ink)}
+.g79-anim .g79-anim__note{font-size:14px;line-height:20px;color:var(--g79-ink-muted);padding:0 2px}
+.g79-anim__note strong{color:var(--g79-ink)}
+
+@media (prefers-reduced-motion:reduce){.g79-chip{transition:none}}

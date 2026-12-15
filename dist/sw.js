@@ -1,7 +1,7 @@
 const publicApp = new URL(self.location.href).searchParams.has('public');
-const cacheName = 'green79-app-v21';
+const cacheName = 'green79-app-v22';
 const offlinePage = publicApp ? './offline.html' : './index.html';
-const shell = [offlinePage, './styles.css?v=20', './golf.js?v=12', './club-benchmarks.js', './lessons.js?v=16', './handicap.js?v=9', './database.js', './profiles.js?v=2', './drive-direct.js?v=3', './drive-sync.js?v=1', './swing-graphics.js?v=14', './swing-metrics.js', './swing-photos.js?v=16', './swing-studio.js?v=12', './app.js?v=21', './app.webmanifest', './assets/hero.jpg', './assets/icon.png', './assets/green79-logo.svg', './assets/icon-192.png','./fonts/BarlowSemiCondensed-600.woff2','./fonts/BarlowSemiCondensed-700.woff2','./fonts/Inter-var.woff2','./assets/swing-stance-terrain.jpg'];
+const shell = [offlinePage, './styles.css?v=21', './golf.js?v=12', './club-benchmarks.js', './lessons.js?v=16', './handicap.js?v=9', './database.js', './profiles.js?v=2', './drive-direct.js?v=3', './drive-sync.js?v=1', './swing-graphics.js?v=14', './swing-anim.js?v=1', './swing-anim.css?v=1', './swing-metrics.js', './swing-photos.js?v=16', './swing-studio.js?v=12', './app.js?v=22', './app.webmanifest', './assets/hero.jpg', './assets/icon.png', './assets/green79-logo.svg', './assets/icon-192.png','./fonts/BarlowSemiCondensed-600.woff2','./fonts/BarlowSemiCondensed-700.woff2','./fonts/Inter-var.woff2','./assets/swing-stance-terrain.jpg'];
 shell.push(...['driver','iron','putt','sand'].flatMap(p=>Array.from({length:5},(_,i)=>'./assets/swing-'+p+'-'+(i+1)+'.jpg')));
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(cacheName).then(cache=>cache.addAll(shell)).then(()=>self.skipWaiting()));

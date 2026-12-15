@@ -257,7 +257,8 @@
       <p><strong>Lleva Green79 al campo</strong><span> Abre la app desde tu pantalla de inicio.</span></p>
       <button type="button" class="button outline" data-action="install-app">${icon('download')} Instalar</button></div>`:'';
     main.innerHTML=`<div class="content">${top}${install}${({card:cardPage,guide:guidePage,bag:bagPage,progress:progressPage,handicap:handicapPage}[view])()}</div>`;
-    if(view==='guide'){swingStudio.mount(get('swing-studio'));mountGuideFilm();}
+    if(view==='guide'){swingStudio.mount(get('swing-studio'));mountGuideFilm();mountSwingAnim();}
+    else{swingAnim?.destroy();swingAnim=null;}
   }
   function stat(value,label,hint=''){
     const cls=value==='—'?' empty':/^−/.test(String(value))?' under':/^\+/.test(String(value))?' over':'';
@@ -428,6 +429,17 @@
 
   const practiceScene=id=>id==='driver'?'tee':id==='putter'?'green':id==='sw'?'bunker':'fairway';
   let guideChanged='';
+  // Animated technical illustration (swing-anim.js) for the selected club and scenario.
+  let swingAnim=null;
+  function mountSwingAnim(){
+    const host=get('swing-anim');
+    if(!host||!globalThis.SwingAnim)return;
+    const {club,scene,left}=guideSelection();
+    swingAnim?.destroy();
+    // The guide stays usable even if the animation cannot start (old WebView, minimal DOM).
+    try{swingAnim=SwingAnim.render(host,{club:club.id,scene:scene.id,hand:left?'left':'right',phase});}
+    catch(error){swingAnim=null;console.warn('Green79: animación no disponible',error);}
+  }
   function guideSelection(){
     const scene=sceneById(sceneId), recommended=suggestion(scene);
     const club=clubById(guideClub||recommended?.club.id||scene.options[0]);
@@ -462,6 +474,7 @@
         <section class="card technique-section" aria-labelledby="technique-title">
           <div class="section-top"><span class="vignette lime">${icon('activity')}</span><div><h2 id="technique-title" tabindex="-1">Análisis del swing</h2><p>${esc(club.name)} · ${esc(scene.name)}</p></div></div>
           <div class="phase-track" role="group" aria-label="Fases del swing">${phases.map((p,i)=>`<button data-action="phase" data-value="${i}" class="${phase===i?'picked':''}" aria-pressed="${phase===i}">${p}</button>`).join('')}</div>
+          <div id="swing-anim" class="swing-anim-host"></div>
           ${guideClipMarkup(selection)}
           ${filmMarkup(selection)}
           <div id="phase-content">${phaseMarkup(selection)}</div>
@@ -665,6 +678,7 @@ ${phases[i]} · ${title}`).join('\n\n');
   function selectPhase(index){
     if(!Number.isInteger(index)||index<0||index>=phases.length)return;
     phase=index;
+    if(swingAnim&&swingAnim.phase!==index)swingAnim.setPhase(index);
     const player=get('guide-film');
     if(player && player.readyState>=1)player.currentTime=phase*chapterSeconds;
     updatePhase();

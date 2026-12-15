@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="es-CO">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Green79 · Galería de animaciones del swing</title>
+  <link rel="stylesheet" href="./swing-anim.css?v=1">
+  <script defer src="./swing-anim.js?v=1"></script>
+  <style>
+    :root{color-scheme:light dark;--bg:#F4F6EF;--card:#fff;--ink:#0E2A20;--muted:#4E6358;--line:#DDE5DA}
+    @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0B1F18;--card:#12302A;--ink:#F1F4EC;--muted:#A9BDB1;--line:#24463A}}
+    :root[data-theme="dark"]{--bg:#0B1F18;--card:#12302A;--ink:#F1F4EC;--muted:#A9BDB1;--line:#24463A}
+    body{margin:0;background:var(--bg);color:var(--ink);font:16px/24px Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
+    main{max-width:1180px;margin:0 auto;padding:16px}
+    h1{font:700 32px/36px "Barlow Semi Condensed","Arial Narrow",system-ui,sans-serif;margin:8px 0}
+    h2{font:600 24px/28px "Barlow Semi Condensed","Arial Narrow",system-ui,sans-serif;margin:32px 0 8px}
+    h3{font-size:15px;line-height:20px;margin:0 0 6px}
+    p{color:var(--muted);margin:0 0 12px}
+    .controls{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:end;margin:12px 0}
+    label{display:grid;gap:2px;font-size:13px;color:var(--muted)}
+    select,button.theme{font:inherit;min-height:40px;padding:0 10px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+    .player{max-width:400px;background:var(--card);border:1px solid var(--line);border-radius:22px;padding:16px}
+    .row{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;margin-bottom:12px}
+    .strip{display:grid;grid-template-columns:repeat(5,minmax(150px,1fr));gap:8px;overflow-x:auto}
+    .strip figure{margin:0;border-radius:10px;overflow:hidden;border:1px solid var(--line)}
+    .strip figcaption{font-size:12px;line-height:16px;padding:4px 8px;color:var(--muted)}
+  </style>
+</head>
+<body>
+<main>
+  <h1>Animaciones técnicas del swing</h1>
+  <p>Revisión de <code>SwingAnim</code>: todos los palos, fases y escenarios. Lima: cabeza del palo y su trayectoria. Agua: referencias. Arcilla: error común. Arena: terreno.</p>
+  <div class="controls">
+    <label>Palo<select id="club"></select></label>
+    <label>Escenario<select id="scene"></select></label>
+    <label>Mano<select id="hand"><option value="right">Diestro</option><option value="left">Zurdo</option></select></label>
+    <label>Tema<select id="theme"><option value="">Sistema</option><option value="light">Claro</option><option value="dark">Oscuro</option></select></label>
+  </div>
+  <div class="player" id="player"></div>
+  <h2>Palos · cinco fases</h2>
+  <div id="clubs"></div>
+  <h2>Escenarios · cinco fases</h2>
+  <div id="scenes"></div>
+</main>
+<script>
+document.addEventListener('DOMContentLoaded',()=>{
+  const A=globalThis.SwingAnim;
+  const params=new URLSearchParams(location.search);
+  const $=id=>document.getElementById(id);
+  const fill=(sel,obj,value)=>{sel.innerHTML=Object.entries(obj).map(([id,n])=>`<option value="${id}"${id===value?' selected':''}>${n}</option>`).join('');};
+  fill($('club'),A.clubs,params.get('club')||'i7');
+  fill($('scene'),A.scenes,params.get('scene')||'fairway');
+  if(params.get('hand'))$('hand').value=params.get('hand');
+  if(params.get('theme')){$('theme').value=params.get('theme');document.documentElement.dataset.theme=params.get('theme');}
+  const player=A.render($('player'),{club:$('club').value,scene:$('scene').value,hand:$('hand').value,view:params.get('view')||undefined,phase:+(params.get('phase')||0)});
+  if(params.get('error'))document.querySelector('[data-act="error"]').click();
+  const upd=()=>player.update({club:$('club').value,scene:$('scene').value,hand:$('hand').value});
+  ['club','scene','hand'].forEach(id=>$(id).addEventListener('change',upd));
+  $('theme').addEventListener('change',e=>{if(e.target.value)document.documentElement.dataset.theme=e.target.value;else delete document.documentElement.dataset.theme;});
+  if(params.get('only')==='player')return;
+  const strip=(title,club,scene,view)=>`<div class="row"><h3>${title}</h3><div class="strip">${A.phases.map((p,i)=>`<figure>${A.still(club,scene,i,view,{hand:$('hand').value})}<figcaption>${i+1} · ${p}</figcaption></figure>`).join('')}</div></div>`;
+  const clubs=['driver','m3','i6','i9','pw','putter'];
+  $('clubs').innerHTML=clubs.map(c=>strip(A.clubs[c]+' · de frente',c,c==='driver'?'tee':c==='putter'?'green':'fairway','face-on')+strip(A.clubs[c]+' · desde atrás',c,c==='driver'?'tee':c==='putter'?'green':'fairway','down-the-line')).join('');
+  const scen=[['sw','bunker','face-on'],['i7','fairbunker','face-on'],['i7','up','face-on'],['i7','down','face-on'],['i8','above','down-the-line'],['i8','below','down-the-line'],['i8','rough','face-on'],['i6','tree','face-on'],['pw','fringe','face-on'],['putter','fringe','face-on'],['i7','tee','face-on']];
+  $('scenes').innerHTML=scen.map(([c,s,v])=>strip(A.scenes[s]+' · '+A.clubs[c],c,s,v)).join('');
+});
+</script>
+</body>
+</html>
