@@ -2,6 +2,8 @@ plugins {
     id 'com.android.application' version '8.9.2'
 }
 
+def prueba = System.getenv('GREEN79_PRUEBA') == '1'
+
 android {
     namespace 'app.green79.golf'
     compileSdk 35
@@ -13,6 +15,8 @@ android {
         targetSdk 35
         versionCode 5
         versionName '2.3'
+        if (prueba) applicationIdSuffix '.prueba'
+        manifestPlaceholders = [appLabel: prueba ? 'Green79 Prueba' : 'Green79']
     }
 }
 dependencies {
