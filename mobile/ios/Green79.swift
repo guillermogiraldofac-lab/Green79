@@ -36,7 +36,7 @@ final class BundledPages: NSObject, WKURLSchemeHandler {
     private let mime = [
         "html": "text/html; charset=utf-8", "js": "application/javascript; charset=utf-8",
         "css": "text/css; charset=utf-8", "svg": "image/svg+xml",
-        "png": "image/png", "jpg": "image/jpeg", "mp4": "video/mp4"
+        "png": "image/png", "jpg": "image/jpeg", "mp4": "video/mp4", "woff2": "font/woff2"
     ]
 
     func webView(_ webView: WKWebView, start task: WKURLSchemeTask) {

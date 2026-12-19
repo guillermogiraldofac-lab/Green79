@@ -23,10 +23,15 @@ for asset in (dist / "assets").iterdir():
     }:
         shutil.copyfile(asset, assets / asset.name)
 
+fonts = output / "fonts"
+fonts.mkdir(exist_ok=True)
+for font in (dist / "fonts").glob("*.woff2"):
+    shutil.copyfile(font, fonts / font.name)
+
 shutil.copyfile(repo / "mobile" / "host.js", output / "host.js")
 html = re.sub(r'^.*<link rel="manifest".*\n', "", html, flags=re.MULTILINE)
 policy = ("default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; "
-          "img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self'; "
+          "img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self'; connect-src 'self'; "
           "frame-src https://www.youtube-nocookie.com; "
           "base-uri 'none'; form-action 'self'")
 html = html.replace(

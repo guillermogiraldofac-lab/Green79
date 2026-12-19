@@ -170,6 +170,7 @@ public final class Green79Activity extends Activity {
         if (!ASSET.matcher(name).matches()) return emptyResponse(404, "Not Found", Collections.emptyMap());
         String extension = name.substring(name.lastIndexOf('.') + 1);
         String mime = extension.equals("js") ? "application/javascript"
+                : extension.equals("woff2") ? "font/woff2"
                 : MimeTypeMap.getSingleton().getMimeTypeFromExtension(extension);
         if (mime == null) mime = "application/octet-stream";
         String encoding = mime.startsWith("text/") || extension.equals("js") ? "UTF-8" : null;
