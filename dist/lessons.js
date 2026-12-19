@@ -188,8 +188,8 @@
   }
 
 
-  const swingPhases=['Preparación','Subida','Bajada','Impacto','Terminación'];
-  const phaseTerms=['Stance y setup','Backswing','Downswing','Contacto','Follow-through'];
+  const swingPhases=['Preparación','Subida','Parte alta','Impacto','Terminación'];
+  const phaseTerms=['Stance y setup','Backswing','Top y transición','Contacto','Follow-through'];
   const gripNotes={
     driver:'Apoya el mango en los dedos con presión ligera; alinea la cara antes de completar el agarre.',
     m3:'Toma el grip con presión suave. Si necesitas control, baja un poco las manos sobre el mango.',

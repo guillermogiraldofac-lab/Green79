@@ -659,7 +659,7 @@ test('Postura en pendientes: posición de la bola, apoyo e ilustración coherent
 test('Video guía: cinco saltos de reproducción y límite de un capítulo',async()=>{
   const b=browserFixture({route:'guide',enableVideo:true});
   const player=b.element('guide-film');
-  const phases=['Preparación','Subida','Bajada','Impacto','Terminación'];
+  const phases=['Preparación','Subida','Parte alta','Impacto','Terminación'];
   const subtitles=await b.blobs.get(player.tracks.at(-1).src).text();
   for(const [index,name] of phases.entries()){
     assert.match(subtitles,new RegExp(name));
@@ -685,7 +685,7 @@ test('Corto ilustrado: reproduce las cinco fases y permite pausar o saltar',()=>
   b.globals.clearTimeout=()=>{timer=null;};
   b.click('clip-toggle');
   assert.equal(b.element('clip-toggle').textContent,'Pausar');
-  for(const name of ['Subida','Bajada','Impacto','Terminación']){
+  for(const name of ['Subida','Parte alta','Impacto','Terminación']){
     timer();
     assert.match(b.element('clip-position').textContent,new RegExp(name));
   }
