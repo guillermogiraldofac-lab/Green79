@@ -42,7 +42,7 @@ jobs:
             echo "::error::GREEN79_GOOGLE_CLIENT_ID no tiene el formato de un client ID de Google."
             exit 1
           fi
-          sed -i "s#<head>#<head>\n  <meta id=\"green79-google-client\" content=\"$CLIENT_ID\">#" _site/index.html
+          sed -i "s#<meta charset=\"utf-8\">#&\n  <meta id=\"green79-google-client\" content=\"$CLIENT_ID\">#" _site/index.html
           grep -c 'green79-google-client' _site/index.html
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
