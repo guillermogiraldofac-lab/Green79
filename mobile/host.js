@@ -25,7 +25,7 @@
       },deadline):null;
       pending.set(id,{resolve,reject,timer});
       try{
-        bridge.postMessage(JSON.stringify({id,method,...options}));
+        bridge.postMessage(JSON.stringify({...options,id,method}));
       }catch(error){
         pending.delete(id);
         if(timer!==null)clearTimeout(timer);

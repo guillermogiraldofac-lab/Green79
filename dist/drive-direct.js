@@ -153,7 +153,7 @@
 
     async function raw(url,options){
       if(host){
-        const result=await host.request('driveRequest',{url,method:options.method??'GET',
+        const result=await host.request('driveRequest',{url,httpMethod:options.method??'GET',
           contentType:options.headers?.['Content-Type']??'',body:options.body??''});
         const headers=result.location?{Location:result.location}:undefined;
         return new Response(result.body||null,{status:result.status,headers});

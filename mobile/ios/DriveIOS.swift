@@ -178,7 +178,7 @@ final class DriveIOS: NSObject, URLSessionTaskDelegate {
     // MARK: - Requests
 
     private func send(_ payload: [String: Any], finish: @escaping ([String: Any]) -> Void) {
-        let method = (payload["method"] as? String) ?? ""
+        let method = (payload["httpMethod"] as? String) ?? ""
         let mime = (payload["contentType"] as? String) ?? ""
         let body = Data(((payload["body"] as? String) ?? "").utf8)
         guard accessToken != nil else {

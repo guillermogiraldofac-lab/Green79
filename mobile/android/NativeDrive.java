@@ -325,7 +325,7 @@ final class NativeDrive {
             complete(id, "error", "Conecta tu cuenta de Google Drive.");
             return;
         }
-        String method = payload.optString("method");
+        String method = payload.optString("httpMethod");
         String contentType = payload.optString("contentType");
         byte[] body = payload.optString("body").getBytes(StandardCharsets.UTF_8);
         URI uri = parse(payload.optString("url"));

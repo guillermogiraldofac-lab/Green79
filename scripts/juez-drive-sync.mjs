@@ -215,7 +215,7 @@ function world({native=false}={}){
     hostCalls.push({method,data});
     // GREEN79_BRIDGE_LOG=archivo guarda cada petición del puente para revisar las listas nativas.
     if(process.env.GREEN79_BRIDGE_LOG&&(method==='driveRequest'||method==='driveUpload')){
-      appendFileSync(process.env.GREEN79_BRIDGE_LOG,[method,data.method??'PUT',data.url,data.contentType??'',
+      appendFileSync(process.env.GREEN79_BRIDGE_LOG,[method,data.httpMethod??'PUT',data.url,data.contentType??'',
         method==='driveUpload'?data.contentRange:'',method==='driveUpload'?Buffer.from(data.data,'base64').length:Buffer.byteLength(data.body??'')].join('\t')+'\n');
     }
     switch(method){
@@ -228,7 +228,7 @@ function world({native=false}={}){
       }
       case 'driveRequest': {
         assert.ok(data.body.length<=4_600_000);
-        const response=await google.handle(data.url,{method:data.method,body:data.body||undefined,
+        const response=await google.handle(data.url,{method:data.httpMethod,body:data.body||undefined,
           headers:{Authorization:'Bearer '+nativeToken,...(data.contentType?{'Content-Type':data.contentType}:{})}});
         return {status:response.status,body:await response.text(),location:response.headers.get('Location')??undefined};
       }
@@ -451,4 +451,18 @@ test('Copia automática: espera 20 s, sube la copia JSON y sincroniza solo lo qu
   assert.equal(statuses.at(-1),'off');
   w.sync.notifyChange(state);
   assert.equal(statuses.at(-1),'off');
+});
+
+test('Puente nativo: el método HTTP no reemplaza el nombre de la operación',async()=>{
+  const {readFileSync:read}=await import('node:fs');
+  const {runInNewContext}=await import('node:vm');
+  const sent=[];
+  const window={Green79Android:{postMessage:body=>sent.push(JSON.parse(body)),supportsDrive:()=>true}};
+  runInNewContext(read(new URL('../mobile/host.js',import.meta.url),'utf8'),{window,setTimeout,clearTimeout});
+  void window.Green79Host.request('driveRequest',{url:'https://www.googleapis.com/drive/v3/files',httpMethod:'GET',method:'GET',id:99});
+  assert.equal(sent[0].method,'driveRequest');
+  assert.equal(sent[0].httpMethod,'GET');
+  assert.equal(sent[0].id,1);
+  const source=read(new URL('../dist/drive-direct.js',import.meta.url),'utf8');
+  assert.match(source,/host\.request\('driveRequest',\{url,httpMethod:/);
 });

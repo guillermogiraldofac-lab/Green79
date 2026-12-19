@@ -1,0 +1,38 @@
+# Publica la versión web de Green79 (carpeta dist) en GitHub Pages.
+# Requiere activar Pages con origen «GitHub Actions» en Settings › Pages.
+name: Publicar web en GitHub Pages
+
+on:
+  push:
+    branches: [main, claude/rediseno-marca-drive]
+    paths: ['dist/**', '.github/workflows/pages.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Preparar sitio (sin el servidor del worker)
+        run: |
+          mkdir _site
+          rsync -a --exclude 'server/' dist/ _site/
+          touch _site/.nojekyll
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - id: deployment
+        uses: actions/deploy-pages@v4

@@ -526,7 +526,7 @@ for(const native of [false,true])test(`Drive directo: dos cuentas y copia recupe
         case 'driveRequest': {
           assert.ok(connected);
           assert.equal(data.Authorization,undefined);
-          const response=await fetch(data.url,{method:data.method,body:data.body,credentials:'omit',headers:{Authorization:'Bearer '+connected}});
+          const response=await fetch(data.url,{method:data.httpMethod,body:data.body,credentials:'omit',headers:{Authorization:'Bearer '+connected}});
           return {status:response.status,body:await response.text()};
         }
         case 'driveHash': {
