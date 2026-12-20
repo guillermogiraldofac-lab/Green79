@@ -598,55 +598,95 @@
   }
 
   /* ---------- Cámaras ---------- */
+  // Cámara orbital: az = giro alrededor del jugador (0 de frente, 90 línea de tiro, 180 por detrás,
+  // 270 desde el objetivo) y el = altura de la cámara sobre el horizonte (0–85°).
+  const VIEWS={
+    'face-on':{az:0,el:4,name:'De frente'},
+    'down-the-line':{az:90,el:5,name:'Línea de tiro'},
+    'behind':{az:180,el:8,name:'Por detrás'},
+    'target':{az:270,el:6,name:'Desde el objetivo'},
+    'top':{az:20,el:78,name:'Cenital'}
+  };
+  const wrap=a=>((a%360)+360)%360;
+  function toCam(view){
+    if(typeof view==='string'&&VIEWS[view])return {az:VIEWS[view].az,el:VIEWS[view].el};
+    if(view&&typeof view==='object'&&Number.isFinite(+view.az))
+      return {az:wrap(+view.az),el:clamp(Number.isFinite(+view.el)?+view.el:6,0,85)};
+    return {az:0,el:4};
+  }
+  function viewName(view){
+    const c=toCam(view);
+    for(const [k,v] of Object.entries(VIEWS))if(Math.abs(v.az-c.az)<.5&&Math.abs(v.el-c.el)<.5)return k;
+    return 'custom';
+  }
   function camera(setup,view){
-    const dtl=view==='down-the-line';
-    const b=setup.ad.ball;
-    // Cámara en perspectiva suave: detrás de las manos (línea de juego) o frente al jugador.
-    const yaw=(dtl?0:2)*DEG, pitch=(dtl?5:4)*DEG;
-    let F=dtl?[1,0,0]:[0,0,-1], R=dtl?[0,0,1]:[1,0,0];
-    F=rot(F,Y,yaw);R=rot(R,Y,yaw);
-    const U=norm(add(mul(Y,Math.cos(pitch)),mul(F,Math.sin(pitch))));
+    const c=toCam(view), a=c.az*DEG, p=c.el*DEG, b=setup.ad.ball;
+    const F=[Math.sin(a),0,-Math.cos(a)], R=[Math.cos(a),0,Math.sin(a)];
+    const U=norm(add(mul(Y,Math.cos(p)),mul(F,Math.sin(p))));
     const F2=norm(cross(U,R));
-    const dist=dtl?5.2:6.5;
-    const target=dtl?[0,.95,b[2]*.78]:[.05,.95,.1];
+    const dist=6.2, target=[0,.92,b[2]*.42];
     const pos=sub(target,mul(F2,dist));
-    return {R,U,F:F2,pos,dist};
+    return {R,U,F:F2,pos,dist,az:c.az,el:c.el,
+      side:Math.abs(Math.sin(a))>.7,front:Math.cos(a)>=.7&&c.el<55,top:c.el>=55};
   }
 
   /* ---------- Escena 2D ---------- */
-  const W=360,H=300;
+  const W=360,H=300,NEAR=.45;
+  // Escala fija por altura de cámara: la figura no cambia de tamaño mientras se gira.
+  function frameScale(setup,el,rawWith){
+    const key=Math.round(el/5);
+    setup.frames??={};
+    if(setup.frames[key])return setup.frames[key];
+    const n=setup.keys.length-1, pts=[setup.ad.ball];
+    for(let i=0;i<=n*3;i++){
+      const p=poseAt(setup,i/3);
+      pts.push(p.head,add(p.head,[0,BODY.headRy,0]),p.LS,p.TS,p.LE,p.TE,p.G,p.butt,p.hosel,p.tip,p.lf.toe,p.tf.toe,p.lf.heel,p.tf.heel);
+    }
+    let best=150;
+    for(let az=0;az<360;az+=30){
+      const cm=camera(setup,{az,el:key*5});
+      let mx=1e-3,my=1e-3;
+      pts.forEach(q=>{const r=rawWith(cm,q);mx=Math.max(mx,Math.abs(r[0]));my=Math.max(my,Math.abs(r[1]));});
+      best=Math.min(best,(W/2-14)/mx,((H-14)/2-10)/my);
+    }
+    return setup.frames[key]=best;
+  }
   function makeProjector(setup,view){
     const cam=camera(setup,view);
     const c=Math.cos(setup.slope),s=Math.sin(setup.slope);
     const world=p=>setup.slope?[p[0]*c-p[1]*s,p[0]*s+p[1]*c,p[2]]:p;
-    const raw=p=>{
-      const q=sub(world(p),cam.pos), dz=Math.max(dot(q,cam.F),.3);
-      return [dot(q,cam.R)/dz*cam.dist,dot(q,cam.U)/dz*cam.dist,-dz];
+    const rawWith=(cm,p)=>{
+      const q=sub(world(p),cm.pos), dz=Math.max(dot(q,cm.F),.3);
+      return [dot(q,cm.R)/dz*cm.dist,dot(q,cm.U)/dz*cm.dist,-dz];
     };
-    // encuadre: cubre todas las poses de la animación
-    let minX=1e9,maxX=-1e9,minY=1e9,maxY=-1e9;
-    const take=p=>{const r=raw(p);minX=Math.min(minX,r[0]);maxX=Math.max(maxX,r[0]);minY=Math.min(minY,r[1]);maxY=Math.max(maxY,r[1]);};
-    const n=setup.keys.length-1;
-    for(let i=0;i<=n*4;i++){
-      const p=poseAt(setup,i/4);
-      [p.head,p.LS,p.TS,p.LE,p.TE,p.G,p.butt,p.hosel,p.tip,p.lf.toe,p.tf.toe,p.lf.heel,p.tf.heel].forEach(take);
-      take(add(p.head,[0,BODY.headRy,0]));
-    }
-    take(setup.ad.ball);
-    if(view==='face-on'){
-      setup.flight.pts.forEach(take);
-      const e=setup.flight.pts[setup.flight.pts.length-1];take([e[0]+.25,e[1],e[2]]);
-      if(setup.scene==='tree')take([1.3,2.25,setup.ad.ball[2]+.3]);
-    }else{
-      take([0,0,-.15]);take([0,0,setup.ad.ball[2]+.35]);
-    }
-    const pad=16;
-    const sw=(W-2*pad)/(maxX-minX), sh=(H-2*pad-14)/(maxY-minY);
-    const scale=Math.min(sw,sh,150);
-    const cx=(minX+maxX)/2, cy=(minY+maxY)/2;
-    const ox=W/2-cx*scale, oy=(H-14)/2+cy*scale+2;
+    const raw=p=>rawWith(cam,p);
+    const depth=p=>dot(sub(world(p),cam.pos),cam.F);
+    const scale=frameScale(setup,cam.el,rawWith);
+    const ox=W/2, oy=(H-14)/2+2;
     const proj=p=>{const r=raw(p);return [ox+r[0]*scale,oy-r[1]*scale,r[2]];};
-    return {proj,scale,raw,cam,world,view};
+    const mixP=(A,B,t)=>[lerp(A[0],B[0],t),lerp(A[1],B[1],t),lerp(A[2],B[2],t)];
+    // Recorte contra el plano cercano: lo que queda detrás de la cámara no se dibuja.
+    const clipPoly=pts=>{
+      const out=[];
+      for(let i=0;i<pts.length;i++){
+        const A=pts[i],B=pts[(i+1)%pts.length],da=depth(A)-NEAR,db=depth(B)-NEAR;
+        if(da>=0)out.push(A);
+        if((da>=0)!==(db>=0))out.push(mixP(A,B,da/(da-db)));
+      }
+      return out;
+    };
+    const clipLine=pts=>{
+      const out=[];
+      for(let i=0;i<pts.length;i++){
+        const d=depth(pts[i])-NEAR;
+        if(d>=0){out.push(pts[i]);continue;}
+        if(out.length){const A=pts[i-1],da=depth(A)-NEAR;out.push(mixP(A,pts[i],da/(da-d)));}
+        break;
+      }
+      return out;
+    };
+    const visible=p=>depth(p)>=NEAR;
+    return {proj,scale,raw,cam,world,view:cam,depth,clipPoly,clipLine,visible,side:cam.side,front:cam.front,top:cam.top};
   }
 
   const f1=x=>Math.round(x*10)/10;
@@ -724,53 +764,59 @@
 
   /* ---------- Terreno, referencias y vuelo ---------- */
   function groundY(setup,x,z){return setup.cfg.crossK*z;}
-  function terrain(setup,pr,view){
+  function terrain(setup,pr){
     const {scene}=setup;
     const sand=scene==='bunker'||scene==='fairbunker';
     const gy=(x,z)=>groundY(setup,x,z);
-    const dtl=view==='down-the-line';
-    const box=dtl?[[-2.6,-9],[90,-9],[90,9],[-2.6,9]]:[[-7,-1.1],[7,-1.1],[7,4.5],[-7,4.5]];
-    const quad=box.map(([x,z])=>pr.proj([x,gy(x,z),z]));
-    // relleno del terreno hasta el borde inferior de la lámina
-    const far=dtl?[quad[1],quad[2]]:[quad[0],quad[1]];
-    let out=`<path class="${sand?'g79-sand':'g79-ground'}" d="M${quad.map(pt).join('L')}Z"/>`;
-    if(!dtl)out+=`<path class="g79-ground-line" d="M${pt(far[0])}L${pt(far[1])}"/>`;
-    if(dtl&&setup.cfg.crossK){
+    const side=pr.side;
+    const quad=box=>pr.clipPoly(box.map(([x,z])=>[x,gy(x,z),z])).map(q=>pr.proj(q));
+    const poly=(cls,box)=>{const q=quad(box);return q.length>2?`<path class="${cls}" d="M${q.map(pt).join('L')}Z"/>`:'';};
+    // césped amplio con horizonte y, en arena, un parche de búnker alrededor del jugador
+    let out=poly('g79-ground',[[-40,-30],[170,-30],[170,30],[-40,30]]);
+    if(sand)out+=poly('g79-sand',scene==='bunker'?[[-2.6,-1.6],[1.6,-1.6],[1.6,2.2],[-2.6,2.2]]:[[-3.2,-2],[9,-2],[9,2.6],[-3.2,2.6]]);
+    if(side&&setup.cfg.crossK){
       // perfil de la ladera entre los pies y la bola
       const prof=[-1.2,-.6,0,.4,.8,1.2,1.8].map(z=>pr.proj([.05,gy(0,z),z]));
       const ba=prof.concat([[prof[prof.length-1][0],H+20],[prof[0][0],H+20]]);
       out+=`<path class="${sand?'g79-sand':'g79-ground'} g79-slope-fill" d="M${ba.map(pt).join('L')}Z"/><path class="g79-ground-line g79-profile" d="M${prof.map(pt).join('L')}"/>`;
     }
     // sombra bajo los pies
-    const sh=[[-.42,-.22],[.42,-.22],[.42,.3],[-.42,.3]];
     const c=pr.proj([0,0,.04]), rx=Math.abs(pr.proj([.4,0,.04])[0]-pr.proj([-.4,0,.04])[0])/2;
-    out+=`<ellipse class="g79-shadow" cx="${f1(c[0])}" cy="${f1(c[1])}" rx="${f1(dtl?rx+.25*pr.scale:rx)}" ry="${f1(Math.max(.06*pr.scale,4))}"/>`;
+    const rz=Math.abs(pr.proj([0,0,.34])[0]-pr.proj([0,0,-.26])[0])/2;
+    out+=`<ellipse class="g79-shadow" cx="${f1(c[0])}" cy="${f1(c[1])}" rx="${f1(Math.max(rx,rz,.2*pr.scale))}" ry="${f1(Math.max(.06*pr.scale,4))}"/>`;
     if(sand){
       let dots='';
       for(let i=0;i<90;i++){
-        const x=-2.4+((i*37)%97)/97*(dtl?9:4.8), z=-1+((i*53)%89)/89*(dtl?3:2.6);
-        const p=pr.proj([x,gy(x,z),z]);
-        dots+=`M${pt(p)}h.1`;
+        const x=-2.4+((i*37)%97)/97*(scene==='bunker'?3.9:9), z=-1+((i*53)%89)/89*3;
+        const q=[x,gy(x,z),z];
+        if(!pr.visible(q))continue;
+        dots+=`M${pt(pr.proj(q))}h.1`;
       }
       out+=`<path class="g79-sand-dots" d="${dots}"/>`;
       // labio del búnker hacia el objetivo
-      const b=setup.ad.ball, lx=b[0]+(scene==='bunker'?.9:1.1), h=scene==='bunker'?.36:.22;
-      if(!dtl){
-        const lip=[];
-        for(let i=0;i<=10;i++){const t=i/10;lip.push(pr.proj([lx+t*.5,h*Math.sin(t*Math.PI/2),b[2]+.4]));}
-        lip.push(pr.proj([lx+3,h,b[2]+.4]),pr.proj([lx+3,0,b[2]+.4]));
-        out+=`<path class="g79-lip" d="M${lip.map(pt).join('L')}Z"/>`;
+      const b=setup.ad.ball, h=scene==='bunker'?.36:.22;
+      if(pr.front){
+        const lx=b[0]+(scene==='bunker'?.9:1.1), lip=[];
+        for(let i=0;i<=10;i++){const t=i/10;lip.push([lx+t*.5,h*Math.sin(t*Math.PI/2),b[2]+.4]);}
+        lip.push([lx+3,h,b[2]+.4],[lx+3,0,b[2]+.4]);
+        const q=pr.clipPoly(lip).map(v=>pr.proj(v));
+        if(q.length>2)out+=`<path class="g79-lip" d="M${q.map(pt).join('L')}Z"/>`;
       }else{
-        const X0=scene==='bunker'?6:9;
-        const lip=[[X0,0,-4],[X0,0,4],[X0+.6,h*2,4],[X0+.6,h*2,-4]].map(q=>pr.proj(q));
-        out+=`<path class="g79-lip" d="M${lip.map(pt).join('L')}Z"/>`;
+        const X0=scene==='bunker'?1.6:9;
+        const q=pr.clipPoly([[X0,0,-1.6],[X0,0,2.6],[X0+.5,h*2,2.6],[X0+.5,h*2,-1.6]]).map(v=>pr.proj(v));
+        if(q.length>2)out+=`<path class="g79-lip" d="M${q.map(pt).join('L')}Z"/>`;
       }
     }
     if(scene==='green'||scene==='fringe'){
-      const fl=dtl?setup.flight.far:setup.flight.pts, end=fl[fl.length-1];
-      const hole=pr.proj([end[0]+(dtl?.4:.12),end[1]-BALL_R,end[2]]);
-      const hr=Math.abs(pr.proj([end[0],0,end[2]+.054])[0]-pr.proj([end[0],0,end[2]-.054])[0]);
-      out+=`<ellipse class="g79-hole" cx="${f1(hole[0])}" cy="${f1(hole[1])}" rx="${f1(Math.max(dtl?hr:.07*pr.scale,4))}" ry="${f1(Math.max(dtl?hr*.35:.02*pr.scale,2))}"/>`;
+      const fl=side?setup.flight.far:setup.flight.pts, end=fl[fl.length-1];
+      const hp=[end[0]+(side?.4:.12),end[1]-BALL_R,end[2]];
+      if(pr.visible(hp)){
+        const hole=pr.proj(hp);
+        const hx=Math.abs(pr.proj([hp[0]+.054,hp[1],hp[2]])[0]-pr.proj([hp[0]-.054,hp[1],hp[2]])[0]);
+        const hz=Math.abs(pr.proj([hp[0],hp[1],hp[2]+.054])[0]-pr.proj([hp[0],hp[1],hp[2]-.054])[0]);
+        const hr=Math.max(hx,hz);
+        out+=`<ellipse class="g79-hole" cx="${f1(hole[0])}" cy="${f1(hole[1])}" rx="${f1(Math.max(hr,4))}" ry="${f1(Math.max(hr*(pr.top?.9:.35),2))}"/>`;
+      }
     }
     return out;
   }
@@ -796,28 +842,29 @@
     }
     return out;
   }
-  function references(setup,pr,view,poseAddress){
+  function references(setup,pr,poseAddress){
     const b=setup.ad.ball;
     let out='';
     // línea de objetivo sobre el terreno
     const gz=groundY(setup,0,b[2]);
-    if(view==='face-on'){
-      const t0=pr.proj([b[0]-.6,gz,b[2]]), t1=pr.proj([b[0]+1.7,gz,b[2]]);
-      out+=`<path class="g79-ref" d="M${pt(t0)}L${pt(t1)}" marker-end="url(#g79-arrow-ref)"/>`;
-    }else{
-      const pts=[0,2,5,12,40].map(x=>pr.proj([b[0]+x,gz,b[2]]));
-      out+=`<path class="g79-ref" d="M${pts.map(pt).join('L')}" marker-end="url(#g79-arrow-ref)"/>`;
-    }
+    const line=(pr.side||!pr.front?[-.6,0,2,5,12,40]:[-.6,1.7]).map(x=>[b[0]+x,gz,b[2]]);
+    const tl=pr.clipLine(line).map(q=>pr.proj(q));
+    if(tl.length>1)out+=`<path class="g79-ref" d="M${tl.map(pt).join('L')}" marker-end="url(#g79-arrow-ref)"/>`;
     // columna en la preparación (referencia fija)
     const sp0=add(poseAddress.P,mul(poseAddress.a,-.12)), sp1=add(poseAddress.S,mul(poseAddress.a,.34));
     out+=`<path class="g79-ref g79-ref-spine" d="M${pt(pr.proj(sp0))}L${pt(pr.proj(sp1))}"/>`;
-    if(view==='down-the-line'){
+    if(pr.side){
       const hd=setup.ad.Hd, dir=norm(sub(hd,setup.ad.hosel));
       const p0=sub(setup.ad.hosel,mul(dir,.1)), p1=add(hd,mul(dir,.75));
       out+=`<path class="g79-ref" d="M${pt(pr.proj(p0))}L${pt(pr.proj(p1))}"/>`;
-    }else{
+    }else if(!pr.top){
       const top=pr.proj([b[0],1.05,b[2]]),bot=pr.proj([b[0],0,b[2]]);
       out+=`<path class="g79-ref g79-ref-faint" d="M${pt(bot)}L${pt(top)}"/>`;
+    }
+    if(pr.top){
+      // línea de pies, paralela a la línea de objetivo
+      const pf=pr.clipLine([[-.7,0,-.02],[.9,0,-.02]]).map(q=>pr.proj(q));
+      if(pf.length>1)out+=`<path class="g79-ref g79-ref-faint" d="M${pf.map(pt).join('L')}"/>`;
     }
     if(setup.slope){
       // hombros paralelos a la pendiente
@@ -828,7 +875,7 @@
   }
   function ballAndFlight(setup,pr,k,showFlight){
     const b=setup.ad.ball, imp=setup.phaseKeys[3], fin=setup.phaseKeys[4];
-    const fl=pr.view==='down-the-line'?setup.flight.far:setup.flight.pts;
+    const fl=pr.side?setup.flight.far:setup.flight.pts;
     const prog=clamp((k-imp)/((fin-imp)*.9),0,1);
     const eased=1-Math.pow(1-prog,2);
     let out='';
@@ -841,11 +888,12 @@
     if(showFlight&&prog>0){
       const idx=eased*(fl.length-1), i=Math.floor(idx), t=idx-i;
       pos=i>=fl.length-1?fl[fl.length-1]:[lerp(fl[i][0],fl[i+1][0],t),lerp(fl[i][1],fl[i+1][1],t),lerp(fl[i][2],fl[i+1][2],t)];
-      const upto=fl.slice(0,i+1).concat([pos]).map(p=>pr.proj(p));
-      out+=`<path class="g79-flight" d="M${upto.map(pt).join('L')}"${prog>=1?' marker-end="url(#g79-arrow-flight)"':''}/>`;
+      const upto=pr.clipLine(fl.slice(0,i+1).concat([pos])).map(p=>pr.proj(p));
+      if(upto.length>1)out+=`<path class="g79-flight" d="M${upto.map(pt).join('L')}"${prog>=1?' marker-end="url(#g79-arrow-flight)"':''}/>`;
     }
+    if(!pr.visible(pos))return out;
     const bp=pr.proj(pos);
-    const shrink=pr.view==='down-the-line'?clamp((pr.proj(b)[2])/bp[2],.35,1):1;
+    const shrink=clamp((pr.proj(b)[2])/bp[2],.35,1);
     out+=`<circle class="g79-ball" cx="${f1(bp[0])}" cy="${f1(bp[1])}" r="${f1(Math.max(r*shrink,2.4))}"/>`;
     // salpicadura de arena
     if(setup.style==='bunker'&&k>imp-.15){
@@ -940,9 +988,9 @@
     const left=setup.left;
     const phase=opts.phase;
     let g='';
-    g+=terrain(setup,pr,view);
+    g+=terrain(setup,pr);
     g+=decorations(setup,pr,false);
-    if(opts.refs!==false)g+=references(setup,pr,view,addr);
+    if(opts.refs!==false)g+=references(setup,pr,addr);
     g+=traceSvg(setup,pr,k);
     g+=ballAndFlight(setup,pr,k,true);
     g+=figure(setup,pose,pr,'body');
@@ -952,32 +1000,35 @@
       const gp=poseAt(setup,key,setup.errors[phase][1]);
       g+=`<g class="g79-ghost-layer">${figure(setup,gp,pr,'ghost')}</g>`;
     }
-    if(setup.style==='bunker'&&phase!==undefined&&phase<=1&&view==='face-on')g+=insetOpenFace(left);
+    if(setup.style==='bunker'&&phase!==undefined&&phase<=1&&pr.front)g+=insetOpenFace(left);
     const mirror=left?` transform="matrix(-1 0 0 1 ${W} 0)"`:'';
     let labels='';
     if(opts.labels!==false){
       const b=setup.ad.ball;
       const gz=groundY(setup,0,b[2]);
-      if(view==='face-on'){
-        const tp=pr.proj([b[0]+1.7,gz,b[2]]);
-        const x=left?W-tp[0]:tp[0];
-        labels+=`<text class="g79-label g79-label-ref" x="${f1(clamp(x,40,W-40))}" y="${f1(Math.min(tp[1]+22,H-8))}" text-anchor="middle">Objetivo</text>`;
-      }else{
-        const tp=pr.proj([b[0]+5,gz,b[2]]);
-        const x=left?W-tp[0]:tp[0];
-        labels+=`<text class="g79-label g79-label-ref" x="${f1(clamp(x+(left?-10:10),40,W-40))}" y="${f1(tp[1]+4)}" text-anchor="${left?'end':'start'}">Objetivo</text>`;
+      const tq=[b[0]+(pr.front?1.7:5),gz,b[2]];
+      if(pr.visible(tq)){
+        const tp=pr.proj(tq);
+        const x=clamp(left?W-tp[0]:tp[0],40,W-40), y=clamp(tp[1]+(pr.front?22:-8),14,H-8);
+        if(tp[0]>-40&&tp[0]<W+40&&tp[1]>-20&&tp[1]<H+20)
+          labels+=`<text class="g79-label g79-label-ref" x="${f1(x)}" y="${f1(y)}" text-anchor="middle">Objetivo</text>`;
       }
-      if(setup.style==='bunker'&&phase!==undefined&&phase<=1&&view==='face-on')
+      if(setup.style==='bunker'&&phase!==undefined&&phase<=1&&pr.front)
         labels+=`<text class="g79-label" x="${left?W-60:60}" y="94" text-anchor="middle">Cara abierta</text>`;
     }
     return `${SVG_STYLE}${DEFS}<rect class="g79-bg" width="${W}" height="${H}" rx="0"/><g${mirror}>${g}</g>${labels}`;
   }
 
   /* ---------- Etiquetas accesibles ---------- */
-  const VIEW_NAMES={'face-on':'De frente','down-the-line':'Desde atrás'};
+  const describeView=view=>{
+    const name=viewName(view);
+    if(name!=='custom')return VIEWS[name].name.toLowerCase();
+    const c=toCam(view);
+    return `girada ${Math.round(c.az)}° y a ${Math.round(c.el)}° de altura`;
+  };
   function ariaLabel(setup,view,phase,error){
     const t=setup.texts[phase];
-    return `${setup.club.name}, ${SCENES[setup.scene].toLowerCase()}, vista ${VIEW_NAMES[view].toLowerCase()}${setup.left?', zurdo':''}. Fase ${phase+1} de 5, ${PHASES[phase]}: ${t[0]} Control: ${t[1]}${error?' Error común en arcilla: '+setup.errors[phase][0]:''}`;
+    return `${setup.club.name}, ${SCENES[setup.scene].toLowerCase()}, vista ${describeView(view)}${setup.left?', zurdo':''}. Fase ${phase+1} de 5, ${PHASES[phase]}: ${t[0]} Control: ${t[1]}${error?' Error común en arcilla: '+setup.errors[phase][0]:''}`;
   }
   const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 
@@ -986,7 +1037,7 @@
   function still(club,scene,phase=0,view,opts={}){
     const sc=resolveScene(scene);
     const setup=buildSetup(club,sc,opts.hand);
-    const v=view==='down-the-line'||view==='face-on'?view:defaultView(sc);
+    const v=(typeof view==='string'&&VIEWS[view])||(view&&typeof view==='object')?toCam(view):toCam(defaultView(sc));
     const ph=clamp(phase|0,0,4);
     const k=setup.phaseKeys[ph];
     return `<svg class="g79-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(ariaLabel(setup,v,ph,opts.error))}">${sceneSvg(setup,v,k,{phase:ph,labels:opts.labels===true,error:!!opts.error})}</svg>`;
@@ -1007,23 +1058,28 @@
     if(!container)throw new Error('SwingAnim.render: falta el contenedor');
     const st={
       club:options.club??'i7', scene:resolveScene(options.scene), hand:options.hand==='left'?'left':'right',
-      view:options.view==='down-the-line'||options.view==='face-on'?options.view:null,
+      cam:toCam(options.view??defaultView(resolveScene(options.scene))), spin:false,
       phase:clamp(options.phase|0,0,4), k:0, speed:1, playing:false, error:false
     };
-    st.view=st.view||defaultView(st.scene);
     let setup=buildSetup(st.club,st.scene,st.hand);
     st.k=setup.phaseKeys[st.phase];
-    let raf=0,timer=0,tween=null,alive=true;
+    let raf=0,timer=0,tween=null,alive=true,drawQueued=0,spinRaf=0,drag=null;
     const uid='g79a-'+Math.random().toString(36).slice(2,8);
 
     container.innerHTML=`<section class="g79-anim" aria-label="Animación técnica del swing">
       <header class="g79-anim__top">
         <div class="g79-anim__title"><strong data-ref="club"></strong><span data-ref="scene"></span></div>
-        <div class="g79-anim__seg" role="group" aria-label="Vista de la animación">
-          <button type="button" data-view="face-on">De frente</button><button type="button" data-view="down-the-line">Desde atrás</button>
-        </div>
       </header>
-      <div class="g79-anim__stage"><svg class="g79-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" role="img" data-ref="svg"></svg></div>
+      <div class="g79-anim__seg g79-anim__views" role="group" aria-label="Ángulo de cámara">
+        ${Object.entries(VIEWS).map(([id,v])=>`<button type="button" data-view="${id}">${v.name}</button>`).join('')}
+      </div>
+      <div class="g79-anim__stage" data-ref="stage"><svg class="g79-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" role="img" data-ref="svg"></svg>
+        <span class="g79-anim__hint" aria-hidden="true">Arrastra para girar 360°</span></div>
+      <div class="g79-anim__orbit">
+        <label><span>Giro <output data-ref="az-out"></output></span><input type="range" min="0" max="359" step="1" data-ref="az" aria-label="Giro de la cámara alrededor del jugador, en grados"></label>
+        <label><span>Altura <output data-ref="el-out"></output></span><input type="range" min="0" max="85" step="1" data-ref="el" aria-label="Altura de la cámara, en grados"></label>
+        <button type="button" class="g79-btn g79-btn--spin" data-act="spin" aria-pressed="false">Giro automático</button>
+      </div>
       <ul class="g79-anim__legend" aria-label="Clave de colores">
         <li><i class="g79-key g79-key--lime" aria-hidden="true"></i>Cabeza del palo</li>
         <li><i class="g79-key g79-key--water" aria-hidden="true"></i>Referencias</li>
@@ -1054,8 +1110,8 @@
     function draw(){
       if(!alive)return;
       const atPhase=Math.abs(st.k-setup.phaseKeys[st.phase])<1e-3;
-      svg.innerHTML=sceneSvg(setup,st.view,st.k,{phase:atPhase?st.phase:undefined,error:st.error&&atPhase&&!tween});
-      svg.setAttribute('aria-label',ariaLabel(setup,st.view,st.phase,st.error));
+      svg.innerHTML=sceneSvg(setup,st.cam,st.k,{phase:atPhase?st.phase:undefined,error:st.error&&atPhase&&!tween});
+      svg.setAttribute('aria-label',ariaLabel(setup,st.cam,st.phase,st.error));
     }
     function updateText(){
       const [idea,check]=setup.texts[st.phase];
@@ -1075,7 +1131,7 @@
         b.setAttribute('aria-current',on?'step':'false');
         b.classList.toggle('is-active',on);
       });
-      root.querySelectorAll('[data-view]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.view===st.view)));
+      updateOrbit();
       const play=root.querySelector('[data-act="play"]');
       play.innerHTML=icon(st.playing?'pause':'play');
       play.setAttribute('aria-label',st.playing?'Pausar':'Reproducir');
@@ -1086,6 +1142,71 @@
       const er=root.querySelector('[data-act="error"]');
       er.setAttribute('aria-pressed',String(st.error));
       er.setAttribute('aria-label',st.error?'Ocultar error común':'Ver error común');
+    }
+    function updateOrbit(){
+      const name=viewName(st.cam);
+      root.querySelectorAll('[data-view]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.view===name)));
+      ref('az').value=String(Math.round(st.cam.az));ref('el').value=String(Math.round(st.cam.el));
+      ref('az-out').textContent=Math.round(st.cam.az)+'°';ref('el-out').textContent=Math.round(st.cam.el)+'°';
+      const sp=root.querySelector('[data-act="spin"]');
+      sp.setAttribute('aria-pressed',String(st.spin));
+      sp.textContent=st.spin?'Detener giro':'Giro automático';
+    }
+    function queueDraw(){
+      if(drawQueued)return;
+      drawQueued=requestAnimationFrame(()=>{drawQueued=0;draw();});
+    }
+    function setCam(cam,quiet){
+      st.cam=toCam(cam);
+      if(!quiet)updateOrbit();
+      if(!raf)queueDraw();
+    }
+    function spinStep(last){
+      spinRaf=requestAnimationFrame(now=>{
+        if(!alive||!st.spin)return;
+        const dt=last?Math.min(now-last,80):16;
+        st.cam={az:wrap(st.cam.az+dt*.024),el:st.cam.el};
+        updateOrbit();
+        if(!raf)draw();
+        spinStep(now);
+      });
+    }
+    function setSpin(on){
+      st.spin=on&&!reduced();
+      cancelAnimationFrame(spinRaf);spinRaf=0;
+      updateOrbit();
+      if(st.spin)spinStep(0);
+    }
+    function onInput(ev){
+      if(ev.target===ref('az')||ev.target===ref('el')){
+        if(st.spin)setSpin(false);
+        setCam({az:+ref('az').value,el:+ref('el').value});
+      }
+    }
+    function onPointerDown(ev){
+      if(ev.button!==undefined&&ev.button!==0)return;
+      drag={x:ev.clientX,y:ev.clientY,az:st.cam.az,el:st.cam.el,id:ev.pointerId,moved:false,type:ev.pointerType};
+      if(st.spin)setSpin(false);
+    }
+    function onPointerMove(ev){
+      if(!drag||ev.pointerId!==drag.id)return;
+      const dx=ev.clientX-drag.x, dy=ev.clientY-drag.y;
+      if(!drag.moved){
+        if(Math.abs(dx)<6&&Math.abs(dy)<6)return;
+        // en pantallas táctiles el desplazamiento vertical sigue moviendo la página
+        if(drag.type==='touch'&&Math.abs(dy)>Math.abs(dx)){drag=null;return;}
+        drag.moved=true;
+        try{ref('stage').setPointerCapture(ev.pointerId);}catch{}
+        root.classList.add('is-dragging');
+      }
+      const w=ref('stage').clientWidth||W;
+      const turn=dx/w*240*(setup.left?1:-1);
+      const lift=drag.type==='touch'?0:dy/w*120;
+      setCam({az:drag.az+turn,el:clamp(drag.el+lift,0,85)});
+    }
+    function onPointerUp(ev){
+      if(!drag||ev.pointerId!==drag.id)return;
+      drag=null;root.classList.remove('is-dragging');
     }
     function stopTimers(){cancelAnimationFrame(raf);clearTimeout(timer);raf=0;timer=0;tween=null;}
     function tweenTo(phase,ms,done){
@@ -1139,29 +1260,39 @@
       const b=ev.target.closest('button');
       if(!b||!root.contains(b))return;
       if(b.dataset.phase!==undefined){pause();goTo(+b.dataset.phase);return;}
-      if(b.dataset.view){st.view=b.dataset.view;updateText();draw();return;}
+      if(b.dataset.view){setSpin(false);setCam(b.dataset.view);draw();return;}
       const act=b.dataset.act;
       if(act==='play'){st.playing?pause():play();}
       else if(act==='prev'){pause();goTo(st.phase-1);}
       else if(act==='next'){pause();goTo(st.phase+1);}
       else if(act==='speed'){st.speed=st.speed===1?.5:1;updateText();}
+      else if(act==='spin'){setSpin(!st.spin);}
       else if(act==='error'){if(st.playing)pause();st.error=!st.error;updateText();draw();}
     }
     function onKey(ev){
       if(ev.target.closest?.('button')&&(ev.key===' '||ev.key==='Enter'))return;
+      if(ev.target.matches?.('input[type="range"]'))return;
       if(ev.key==='ArrowRight'){ev.preventDefault();pause();goTo(st.phase+1);}
       else if(ev.key==='ArrowLeft'){ev.preventDefault();pause();goTo(st.phase-1);}
     }
-    function onVisibility(){if(document.hidden&&st.playing)pause();}
+    function onVisibility(){if(document.hidden){if(st.playing)pause();if(st.spin)setSpin(false);}}
     root.addEventListener('click',onClick);
     root.addEventListener('keydown',onKey);
+    root.addEventListener('input',onInput);
+    const stageEl=ref('stage');
+    stageEl.addEventListener('pointerdown',onPointerDown);
+    stageEl.addEventListener('pointermove',onPointerMove);
+    stageEl.addEventListener('pointerup',onPointerUp);
+    stageEl.addEventListener('pointercancel',onPointerUp);
     document.addEventListener('visibilitychange',onVisibility);
     updateText();draw();
     if(options.autoplay&&!reduced())play();
 
     return {
       get phase(){return st.phase;},
-      get view(){return st.view;},
+      get view(){return viewName(st.cam);},
+      get camera(){return {...st.cam};},
+      setView:v=>{setSpin(false);setCam(v);draw();},
       play,pause,
       setPhase:i=>{pause();goTo(i,false);},
       update(o={}){
@@ -1169,17 +1300,17 @@
         if(o.club!==undefined)st.club=o.club;
         if(o.scene!==undefined)st.scene=resolveScene(o.scene);
         if(o.hand!==undefined)st.hand=o.hand==='left'?'left':'right';
-        if(o.view==='face-on'||o.view==='down-the-line')st.view=o.view;
-        else if(o.scene!==undefined&&o.view===undefined)st.view=defaultView(st.scene);
+        if(o.view!==undefined)st.cam=toCam(o.view);
         setup=buildSetup(st.club,st.scene,st.hand);
         st.k=setup.phaseKeys[st.phase];
         updateText();draw();
         if(wasPlaying)play();
       },
       destroy(){
-        alive=false;stopTimers();
+        alive=false;stopTimers();cancelAnimationFrame(spinRaf);cancelAnimationFrame(drawQueued);
         root.removeEventListener('click',onClick);
         root.removeEventListener('keydown',onKey);
+        root.removeEventListener('input',onInput);
         document.removeEventListener('visibilitychange',onVisibility);
         container.innerHTML='';
       }
@@ -1188,9 +1319,18 @@
 
   globalThis.SwingAnim={
     render,still,phases:PHASES.slice(),
+    views:Object.fromEntries(Object.entries(VIEWS).map(([id,v])=>[id,{...v}])),
     clubs:Object.fromEntries(Object.entries(CLUBS).map(([id,c])=>[id,c.name])),
     scenes:{...SCENES},
     styleFor:(club,scene)=>styleFor(resolveClub(club),resolveScene(scene)),
+    // Medidas del modelo de la animación (metros y grados), para la ficha técnica.
+    model:(club,scene,hand)=>{
+      const s=buildSetup(club,scene,hand), c=s.cfg, top=s.keys[s.phaseKeys[2]]??{};
+      return {style:s.style,styleName:STYLES[s.style].name,stanceWidth:2*c.halfW,ballFromCenter:(c.ballFrac-.5)*2*c.halfW,
+        ballFrac:c.ballFrac,ballDistance:s.ad.ball[2],handsForward:c.handsX,spineBend:s.bend,sideTilt:c.side,choke:c.choke,
+        openFeet:c.openFeet,faceOpen:c.open,topHip:top.hip,topTurn:top.turn,slope:s.slopeSign,
+        phases:s.phaseKeys.map(i=>({hip:s.keys[i]?.hip??0,turn:s.keys[i]?.turn??0,trailHeel:s.keys[i]?.th??0}))};
+    },
     lesson:(club,scene,hand)=>{const s=buildSetup(club,scene,hand);return s.texts.map((t,i)=>({phase:PHASES[i],idea:t[0],check:t[1],error:s.errors[i][0]}));}
   };
 })();

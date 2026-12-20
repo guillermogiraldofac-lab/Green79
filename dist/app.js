@@ -475,6 +475,8 @@
           <div class="section-top"><span class="vignette lime">${icon('activity')}</span><div><h2 id="technique-title" tabindex="-1">Análisis del swing</h2><p>${esc(club.name)} · ${esc(scene.name)}</p></div></div>
           <div class="phase-track" role="group" aria-label="Fases del swing">${phases.map((p,i)=>`<button data-action="phase" data-value="${i}" class="${phase===i?'picked':''}" aria-pressed="${phase===i}">${p}</button>`).join('')}</div>
           <div id="swing-anim" class="swing-anim-host"></div>
+          ${shotSpecMarkup(selection)}
+          ${shotVideoMarkup(selection)}
           ${guideClipMarkup(selection)}
           ${filmMarkup(selection)}
           <div id="phase-content">${phaseMarkup(selection)}</div>
@@ -529,11 +531,118 @@
     const own=state.prefs.clips?.[video.id];
     return own?{start:own.start,end:own.end??undefined,own:true}:{start:video.start??0,end:video.end,own:false};
   };
+  function youtubeEmbed(id,start,end,title){
+    const params=new URLSearchParams({start:String(start||0),rel:'0',playsinline:'1',modestbranding:'1',autoplay:'1',hl:'es-419'});
+    if(end)params.set('end',String(end));
+    return `<div class="clip-frame"><iframe src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(id)}?${params}" title="${esc(title)}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen loading="lazy"></iframe></div>`;
+  }
   function clipPlayer(video){
     const w=clipWindow(video);
-    const params=new URLSearchParams({start:String(w.start||0),rel:'0',playsinline:'1',modestbranding:'1',autoplay:'1',hl:'es-419'});
-    if(w.end)params.set('end',String(w.end));
-    return `<div class="clip-frame"><iframe src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(video.id)}?${params}" title="${esc(video.topic??video.title)} · ${esc(video.teacher)}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen loading="lazy"></iframe></div>`;
+    return youtubeEmbed(video.id,w.start,w.end,`${video.topic??video.title} · ${video.teacher}`);
+  }
+  // Video propio de referencia por palo y situación (enlace público de YouTube y tramo elegido).
+  const shotKey=selection=>selection.club.id+':'+selection.scene.id;
+  function youtubeRef(text){
+    const raw=String(text??'').trim();
+    if(/^[\w-]{11}$/.test(raw))return {id:raw,start:null};
+    let url;
+    try{url=new URL(raw.includes('://')?raw:'https://'+raw);}catch{return null;}
+    const host=url.hostname.replace(/^(www|m|music)\./,'');
+    let id=null;
+    if(host==='youtu.be')id=url.pathname.slice(1,12);
+    else if(host==='youtube.com'||host==='youtube-nocookie.com'){
+      id=url.searchParams.get('v')??(/^\/(shorts|embed|live)\/([\w-]{11})/.exec(url.pathname)?.[2]??null);
+    }
+    if(!id||!/^[\w-]{11}$/.test(id))return null;
+    const t=url.searchParams.get('t')??url.searchParams.get('start');
+    let start=null;
+    if(t){const m=/^(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s?)?$/.exec(t);if(m)start=(+(m[1]??0))*3600+(+(m[2]??0))*60+(+(m[3]??0));}
+    return {id,start};
+  }
+  function shotVideoMarkup(selection){
+    const own=state.prefs.shotVideos?.[shotKey(selection)];
+    const head=`<div class="shot-video-head"><div><strong>Video de referencia</strong><small>${esc(selection.club.name)} · ${esc(selection.scene.name)}</small></div></div>`;
+    if(!own)return `<section class="shot-video" aria-label="Video de referencia para este golpe">${head}
+      <p class="soft">Enlaza un video público de YouTube con el golpe que quieres imitar para este palo y esta situación, y marca el tramo exacto. Se reproduce con el reproductor oficial y se guarda en tu perfil.</p>
+      <button type="button" class="button outline small" data-action="shot-video-edit">Añadir video de YouTube</button></section>`;
+    return `<section class="shot-video" aria-label="Video de referencia para este golpe">${head}
+      <div id="shot-video-media" class="lesson-media">
+        <button type="button" class="lesson-playmark" data-action="shot-video-play" aria-label="Reproducir el tramo elegido">${icon('play')}</button>
+        <div class="lesson-credit"><strong>${esc(own.title||'Tu video de referencia')}</strong><small><span class="video-time">Tramo ${timecode(own.start||0)}${own.end?' – '+timecode(own.end):''}</span></small></div>
+        <div class="video-actions"><button type="button" class="button outline small" data-action="shot-video-edit">Cambiar</button><button type="button" class="button outline small" data-action="shot-video-remove">Quitar</button><a class="video-external" target="_blank" rel="noopener noreferrer" href="https://www.youtube.com/watch?v=${encodeURIComponent(own.id)}&amp;t=${own.start||0}s">Abrir en YouTube</a></div>
+      </div></section>`;
+  }
+  /* ---------- Ficha técnica del golpe (shot-spec.js) ---------- */
+  const specTabs={setup:'Preparación',phases:'Mecánica por etapa',flight:'Datos de vuelo',drills:'Práctica'};
+  let specTab='setup';
+  const basisNames={modelo:'Modelo',convención:'Convención','medición':'Medición'};
+  const basisHelp={modelo:'Medida de la figura animada de Green79: referencia visual coherente con la animación, no una medición.',
+    convención:'Recomendación habitual de instructores, con su fuente.','medición':'Dato medido (monitor de lanzamiento o estudio), con su fuente y año.'};
+  function citeMarks(spec,src){
+    return (src??[]).map(id=>{const i=spec.sources.findIndex(x=>x.id===id);return i<0?'':`<a class="spec-cite" href="#spec-src-${esc(id)}">[${i+1}]</a>`;}).join('');
+  }
+  const basisTag=b=>`<span class="spec-basis spec-basis-${b==='convención'?'conv':b==='medición'?'med':'model'}" title="${esc(basisHelp[b]??'')}">${basisNames[b]??b}</span>`;
+  function specRow(spec,r){
+    return `<div class="spec-row"><dt>${esc(r.label)}</dt><dd>${esc(r.value)}${r.detail?`<small>${esc(r.detail)}</small>`:''} ${basisTag(r.basis)}${citeMarks(spec,r.src)}</dd></div>`;
+  }
+  function flightValue(field,v){
+    if(v===null||v===undefined||v==='')return '—';
+    if(field.unit==='mph')return `${num(v)} mph <small>(${num(Math.round(v*1.609344))} km/h)</small>`;
+    if(field.unit==='yd')return localUnit()==='yd'?`${num(v)} yd`:`${num(Math.round(v*.9144))} m <small>(${num(v)} yd)</small>`;
+    if(field.unit==='deg')return `${num(v)}°`;
+    if(field.unit==='rpm')return `${num(v)} rpm`;
+    return num(v);
+  }
+  function specPanel(spec,selection){
+    if(specTab==='setup')return `<dl class="spec-list">${spec.setup.map(r=>specRow(spec,r)).join('')}</dl>
+      <p class="spec-foot">Las medidas del modelo suponen una persona de estatura media; ajústalas a tu cuerpo con el espejo o el video.</p>`;
+    if(specTab==='phases')return `<ol class="spec-phases">${spec.phases.map((p,i)=>`<li class="${i===phase?'current':''}"${i===phase?' aria-current="step"':''}>
+        <button type="button" class="spec-phase-name" data-action="phase" data-value="${i}"><b>${i+1}</b>${esc(p.name)}</button>
+        <p class="spec-idea">${esc(p.idea)}</p>
+        <p><strong>Control</strong> ${esc(p.check)}</p>
+        <p class="spec-error"><strong>Error común</strong> ${esc(p.error)}</p>
+        <p class="spec-fix"><strong>Corrección</strong> ${esc(p.fix)}</p>
+        ${p.measures.length?`<dl class="spec-list compact">${p.measures.map(r=>specRow(spec,r)).join('')}</dl>`:''}
+      </li>`).join('')}</ol>`;
+    if(specTab==='flight'){
+      const f=spec.flight;
+      if(!f.available)return `<p class="spec-empty">${esc(f.reason)}</p>`;
+      const mine=calibrated(selection.club,allShots());
+      return `<div class="spec-table-wrap"><table class="spec-table"><thead><tr><th scope="col">Dato</th>${f.tours.map(t=>`<th scope="col">${esc(t.name)}${citeMarks(spec,[t.source])}</th>`).join('')}</tr></thead>
+        <tbody>${f.fields.map(field=>`<tr><th scope="row">${esc(field.label)}</th>${f.tours.map(t=>`<td>${flightValue(field,t.values[field.key])}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
+        <p class="spec-mine"><strong>Tu referencia con ${esc(selection.club.name)}:</strong> ${mine.distance!==null?`${displayDistance(mine.distance)} de vuelo (${esc(mine.label.toLowerCase())})`:'aún sin datos. Registra al menos tres vuelos con este palo o tu distancia en Mi bolsa.'}</p>
+        ${f.fullSwing?'':'<p class="spec-foot">Las tablas corresponden a swing completo desde un lie limpio. En esta situación espera otra altura, otro efecto y menos distancia.</p>'}
+        ${f.note?`<p class="spec-foot">${esc(f.note)}</p>`:''}`;
+    }
+    return `<ol class="spec-drills">${spec.drills.map(d=>`<li><strong>${esc(d.title)}</strong><p>${esc(d.how)}</p>
+      <dl><div><dt>Dosis</dt><dd>${esc(d.dose)}</dd></div><div><dt>Éxito</dt><dd>${esc(d.success)}</dd></div></dl></li>`).join('')}</ol>
+      <p class="spec-foot">Ejercicios sugeridos por Green79 para corregir el error común de cada etapa. Registra el resultado de cada serie para ver tu avance.</p>`;
+  }
+  function shotSpecMarkup(selection){
+    let spec=null;
+    try{spec=globalThis.ShotSpec?.forShot(selection.club.id,selection.scene.id,{hand:selection.left?'left':'right'});}catch(error){console.warn('Green79: ficha no disponible',error);}
+    if(!spec)return '';
+    return `<section class="shot-spec" id="shot-spec" aria-labelledby="spec-title">
+      <div class="shot-spec-head"><h3 id="spec-title">Ficha del golpe</h3><small>${esc(selection.club.name)} · ${esc(selection.scene.name)} · ${esc(spec.styleName)}</small></div>
+      <div class="spec-tabs" role="tablist" aria-label="Apartados de la ficha">${Object.entries(specTabs).map(([id,name])=>`<button type="button" role="tab" class="seg" data-action="spec-tab" data-value="${id}" aria-selected="${id===specTab}" aria-pressed="${id===specTab}">${name}</button>`).join('')}</div>
+      <div class="spec-panel" role="tabpanel" aria-label="${specTabs[specTab]}">${specPanel(spec,selection)}</div>
+      ${spec.sources.length?`<details class="spec-sources"><summary>Fuentes de la ficha (${spec.sources.length})</summary><ol>${spec.sources.map(x=>`<li id="spec-src-${esc(x.id)}">${esc(x.apa)} ${x.url?referenceLink(esc(x.url),esc(x.url)):''}</li>`).join('')}</ol></details>`:''}
+    </section>`;
+  }
+  function refreshSpec(){
+    const host=get('shot-spec');
+    if(host)host.outerHTML=shotSpecMarkup(guideSelection());
+  }
+  function shotVideoDialog(selection){
+    const key=shotKey(selection), own=state.prefs.shotVideos?.[key];
+    modal('Video de referencia',`<form id="shot-video-form" data-key="${esc(key)}"><div class="modal-body">
+      <p><strong>${esc(selection.club.name)} · ${esc(selection.scene.name)}</strong></p>
+      ${field('Enlace de YouTube',`<input name="url" type="url" inputmode="url" autocomplete="off" required placeholder="https://youtu.be/…" value="${own?'https://youtu.be/'+esc(own.id):''}">`)}
+      ${field('Título (opcional)',`<input name="title" maxlength="80" value="${esc(own?.title??'')}" placeholder="Ej.: Hierro 7 desde el fairway, vista lateral">`)}
+      <div class="form-grid">${field('Inicio (min:seg)',`<input name="start" inputmode="numeric" pattern="\\d{1,3}:[0-5]\\d" placeholder="0:00" value="${own?timecode(own.start||0):''}">`)}
+      ${field('Fin (min:seg, opcional)',`<input name="end" inputmode="numeric" pattern="\\d{1,3}:[0-5]\\d" placeholder="—" value="${own?.end?timecode(own.end):''}">`)}</div>
+      <p class="soft">Si el enlace trae el minuto (por ejemplo «?t=95»), se usa como inicio cuando dejas el campo vacío. Solo se guarda el identificador del video y el tramo.</p></div>
+      ${formFooter('Guardar video')}</form>`);
   }
   function clipDialog(video){
     const w=clipWindow(video);
@@ -668,6 +777,7 @@ ${phases[i]} · ${title}`).join('\n\n');
     }
     const chapter=get('film-chapter');
     const detail=get('phase-content');
+    if(specTab==='phases')refreshSpec();
     const clip=get('clip-phase'),position=get('clip-position');
     if(clip)clip.innerHTML=SwingPhotos.illustration(selection,phase,'guide-clip');
     if(position)position.textContent=`${phase+1} de ${phases.length} · ${phases[phase]}`;
@@ -1435,6 +1545,18 @@ ${phases[i]} · ${title}`).join('\n\n');
       if(end!==null&&end<=start){message('El fin del recorte debe ser posterior al inicio.');form.elements.end.focus();return;}
       state.prefs.clips??={};
       state.prefs.clips[form.dataset.id]={start,end};
+    }else if(form.id==='shot-video-form'){
+      const secs=value=>{const m=/^(\d{1,3}):([0-5]\d)$/.exec(String(value??'').trim());return m?Number(m[1])*60+Number(m[2]):null;};
+      const ref=youtubeRef(d.get('url'));
+      if(!ref){message('Pega un enlace de YouTube válido (youtube.com o youtu.be).');form.elements.url.focus();return;}
+      const startText=String(d.get('start')??'').trim(), endText=String(d.get('end')??'').trim();
+      const start=startText?secs(startText):(ref.start??0);
+      const end=endText?secs(endText):null;
+      if(start===null||start>36000){form.elements.start.focus();return;}
+      if(endText&&(end===null||end<=start)){message('El fin del tramo debe ser posterior al inicio.');form.elements.end.focus();return;}
+      if(!/^[a-z0-9]{2,8}:[a-z]{2,14}$/.test(form.dataset.key??''))return;
+      state.prefs.shotVideos??={};
+      state.prefs.shotVideos[form.dataset.key]={id:ref.id,start,end,title:String(d.get('title')??'').trim().slice(0,80)};
     }else if(form.id==='companion-form'){
       const name=String(d.get('name')??'').trim().slice(0,60);
       if(!name){form.elements.name.focus();return;}
@@ -1654,6 +1776,20 @@ ${phases[i]} · ${title}`).join('\n\n');
       return;
     }
     if(a==='clip-edit'&&clipVideo){clipDialog(clipVideo);return;}
+    if(a==='spec-tab'&&Object.hasOwn(specTabs,v)){specTab=v;refreshSpec();get('shot-spec')?.querySelector(`[data-value="${v}"]`)?.focus();return;}
+    if(a==='shot-video-edit'){shotVideoDialog(guideSelection());return;}
+    if(a==='shot-video-play'){
+      const own=state.prefs.shotVideos?.[shotKey(guideSelection())], media=get('shot-video-media');
+      if(own&&media&&!media.querySelector('iframe')){media.classList.add('playing');media.insertAdjacentHTML('afterbegin',youtubeEmbed(own.id,own.start,own.end,own.title||'Video de referencia'));media.querySelector('.lesson-playmark')?.remove();}
+      return;
+    }
+    if(a==='shot-video-remove'){
+      const key=shotKey(guideSelection()), prior=state.prefs.shotVideos?.[key];
+      if(!prior)return;
+      delete state.prefs.shotVideos[key];persist();render();
+      message('Video quitado.',()=>{state.prefs.shotVideos??={};state.prefs.shotVideos[key]=prior;persist();render();});
+      return;
+    }
     if(a==='clip-reset'){if(state.prefs.clips)delete state.prefs.clips[v];persist();closeDialog();render();return;}
     if(a==='player-add'){companionDialog();return;}
     if(a==='player-edit'){companionDialog(v);return;}

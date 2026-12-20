@@ -21,7 +21,7 @@
     return {
       format:'green79-backup',version:1,exportedAt:new Date().toISOString(),
       data:{rounds:state.rounds,courses:state.courses,differentials:state.differentials,
-        prefs:{unit:state.prefs.unit,hand:state.prefs.hand,bag:state.prefs.bag,clips:state.prefs.clips??{}}}
+        prefs:{unit:state.prefs.unit,hand:state.prefs.hand,bag:state.prefs.bag,clips:state.prefs.clips??{},shotVideos:state.prefs.shotVideos??{}}}
     };
   }
   function parse(value){
@@ -34,7 +34,9 @@
     const bag=Object.fromEntries(Object.entries(prefs.bag).filter(([key,v])=>/^(driver|m[35]|i[5-9]|pw|gw|w56|sw|putter)$/.test(key)&&n(v,0,650)));
     const exportedAt=label(value.exportedAt,32)&&Number.isFinite(new Date(value.exportedAt).getTime())?value.exportedAt:null;
     const clips=object(prefs.clips)?Object.fromEntries(Object.entries(prefs.clips).filter(([key,v])=>/^[\w-]{11}$/.test(key)&&object(v)&&n(v.start,0,36000,true)&&optional(v.end,e=>n(e,1,36000,true)&&e>v.start)).slice(0,200).map(([key,v])=>[key,{start:v.start,end:v.end??null}])):{};
-    return {format:'green79-backup',version:1,exportedAt,data:{rounds,courses,differentials,prefs:{unit,hand,bag,clips}}};
+    // Video de referencia propio por palo y situación: clave «palo:escenario», id de YouTube de 11 caracteres.
+    const shotVideos=object(prefs.shotVideos)?Object.fromEntries(Object.entries(prefs.shotVideos).filter(([key,v])=>/^[a-z0-9]{2,8}:[a-z]{2,14}$/.test(key)&&object(v)&&/^[\w-]{11}$/.test(v.id)&&n(v.start,0,36000,true)&&optional(v.end,e=>n(e,1,36000,true)&&e>v.start)&&optional(v.title,t=>label(t,80))).slice(0,300).map(([key,v])=>[key,{id:v.id,start:v.start,end:v.end??null,title:v.title??''}])):{};
+    return {format:'green79-backup',version:1,exportedAt,data:{rounds,courses,differentials,prefs:{unit,hand,bag,clips,shotVideos}}};
   }
   function merge(state,copy){
     const add=(array,newEntries)=>{
@@ -58,6 +60,10 @@
       state.prefs.clips??={};
       for(const [key,value] of Object.entries(copy.data.prefs.clips??{})){
         if(!Object.hasOwn(state.prefs.clips,key))state.prefs.clips[key]=value;
+      }
+      state.prefs.shotVideos??={};
+      for(const [key,value] of Object.entries(copy.data.prefs.shotVideos??{})){
+        if(!Object.hasOwn(state.prefs.shotVideos,key))state.prefs.shotVideos[key]=value;
       }
     }
     return count;

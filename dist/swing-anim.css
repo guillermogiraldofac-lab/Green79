@@ -37,7 +37,21 @@
 .g79-anim__seg button{border:0;background:transparent;border-radius:999px;padding:6px 12px;min-height:36px;font-size:13px;font-weight:600;color:var(--g79-ink-muted)}
 .g79-anim__seg button[aria-pressed="true"]{background:var(--g79-card);color:var(--g79-ink);box-shadow:0 1px 2px rgba(14,42,32,.12)}
 
-.g79-anim__stage{border-radius:14px;overflow:hidden;background:var(--g79-stage);border:1px solid var(--g79-line);line-height:0}
+.g79-anim__stage{position:relative;border-radius:14px;overflow:hidden;background:var(--g79-stage);border:1px solid var(--g79-line);line-height:0;
+  cursor:grab;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.g79-anim.is-dragging .g79-anim__stage{cursor:grabbing}
+.g79-anim__hint{position:absolute;right:10px;bottom:8px;padding:3px 9px;border-radius:999px;background:var(--g79-card);color:var(--g79-ink-muted);
+  font-size:11px;line-height:16px;font-weight:600;opacity:.92;pointer-events:none;box-shadow:0 1px 2px rgba(14,42,32,.12)}
+.g79-anim .g79-anim__views{display:flex;flex-wrap:nowrap;width:100%;overflow-x:auto;scrollbar-width:none}
+.g79-anim__views::-webkit-scrollbar{display:none}
+.g79-anim__views button{flex:1 0 auto;white-space:nowrap}
+.g79-anim__orbit{display:flex;align-items:center;gap:10px 16px;flex-wrap:wrap}
+.g79-anim__orbit label{display:grid;gap:2px;flex:1 1 140px;font-size:12px;line-height:16px;font-weight:600;color:var(--g79-ink-muted)}
+.g79-anim__orbit label span{display:flex;justify-content:space-between}
+.g79-anim__orbit output{font-variant-numeric:tabular-nums;color:var(--g79-ink)}
+.g79-anim__orbit input[type=range]{width:100%;min-height:32px;accent-color:var(--g79-emerald)}
+.g79-anim .g79-btn--spin{font-size:13px}
+.g79-anim .g79-btn--spin[aria-pressed="true"]{background:var(--g79-lime);border-color:var(--g79-lime);color:var(--g79-on-lime)}
 .g79-anim__stage svg,.g79-svg{display:block;width:100%;height:auto}
 
 .g79-anim__legend{display:flex;flex-wrap:wrap;gap:4px 14px;margin:-4px 0 0;padding:0;list-style:none;font-size:12px;line-height:16px;color:var(--g79-ink-muted)}
