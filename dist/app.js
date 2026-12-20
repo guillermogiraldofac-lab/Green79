@@ -591,7 +591,7 @@
     if(field.unit==='yd')return localUnit()==='yd'?`${num(v)} yd`:`${num(Math.round(v*.9144))} m <small>(${num(v)} yd)</small>`;
     if(field.unit==='deg')return `${num(v)}°`;
     if(field.unit==='rpm')return `${num(v)} rpm`;
-    return num(v);
+    return new Intl.NumberFormat('es-CO',{minimumFractionDigits:2,maximumFractionDigits:2}).format(v);
   }
   function specPanel(spec,selection){
     if(specTab==='setup')return `<dl class="spec-list">${spec.setup.map(r=>specRow(spec,r)).join('')}</dl>

@@ -128,7 +128,9 @@
     if(m.openFeet>0)items.push({label:'Alineación de pies',value:'Abierta respecto a la línea de objetivo',basis:'modelo'});
     if(m.faceOpen>0)items.push({label:'Cara del palo',value:`Abierta unos ${deg(m.faceOpen)}° antes de tomar el agarre`,basis:'modelo'});
     const data=D().setup??{};
-    for(const row of data.club?.[clubId]??data.club?.[kindOf(clubId)]??[])items.push({...row,basis:'convención'});
+    // Las convenciones por palo describen el swing completo desde un lie normal.
+    if(FULL_SCENES.has(sceneId)||sceneId==='rough')
+      for(const row of data.club?.[clubId]??data.club?.[kindOf(clubId)]??[])items.push({...row,basis:'convención'});
     for(const row of data.scene?.[sceneId]??[])items.push({...row,basis:'convención'});
     return items;
   }
@@ -150,10 +152,10 @@
       }
       if(i===3&&m.style!=='putt'){
         measures.push({label:'Caderas abiertas al objetivo',value:`${deg(ph.hip)}°`,basis:'modelo'});
-        for(const r of mech.impact??[])measures.push({...r,basis:'medición'});
+        if(m.style==='full')for(const r of mech.impact??[])measures.push({...r,basis:'medición'});
       }
       if(i===4&&ph.trailHeel>.5)measures.push({label:'Talón trasero',value:'Levantado; apoyo casi total en el pie delantero',basis:'modelo'});
-      if(i===2)for(const r of mech.tempo??[])measures.push({...r,basis:r.basis??'medición'});
+      if(i===2&&m.style==='full')for(const r of mech.tempo??[])measures.push({...r,basis:r.basis??'medición'});
       return {name:p.phase,idea:p.idea,check:p.check,error:p.error,fix:fix[i],measures};
     });
   }

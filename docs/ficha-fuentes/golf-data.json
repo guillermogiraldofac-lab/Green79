@@ -1,0 +1,1503 @@
+{
+ "meta": {
+  "accessed": "2026-12-20",
+  "verificationStatus": "Revisado con los documentos abiertos el 2026-12-20. verified:true = valor visto en el documento abierto. Sin abrir: USGA R22-01 (Access Denied), Golf Digest (Access Denied), pga.com (bloqueo por ubicación), MyGolfSpy (Cloudflare)."
+ },
+ "flight": {
+  "recommendedForApp": "TM2023 (una tabla coherente por circuito, completa por palo, verificada)",
+  "source": [
+   {
+    "id": "TM2023",
+    "author": "Trackman Editorial Team",
+    "year": 2024,
+    "datasetYear": 2023,
+    "title": "New PGA & LPGA Tour Averages (Trackman Tour Averages) — publicado 2 de mayo de 2024",
+    "url": "https://www.trackman.com/blog/introducing-updated-tour-averages",
+    "tableUrls": {
+     "pga": "https://a.storyblok.com/f/117513/1920x883/6aefae601d/pga_tour-averages_trackman_blog.jpg",
+     "lpga": "https://a.storyblok.com/f/117513/1920x883/9617e89ecd/lpga_tour-averages_trackman_blog.jpg"
+    },
+    "notes": "Tablas 'PGA TOUR AVERAGES YARDS/METERS 2023' y 'LPGA TOUR AVERAGES YARDS/METERS 2023'. Hombres: 40+ eventos, 200+ jugadores (PGA TOUR y DP World Tour, mayoría PGA TOUR). Mujeres: 30+ eventos, 150+ jugadoras (LPGA y LET, mayoría LPGA). Incluye competición y campo de prácticas; hoyos de estadística oficial en direcciones opuestas para reducir efecto del viento.",
+    "verified": true,
+    "accessed": "2026-12-20",
+    "accessedVia": "Imagen descargada mediante el proxy de imágenes de trackman.com (/_next/image?url=…), leída visualmente"
+   },
+   {
+    "id": "TM_PREV",
+    "author": "TrackMan",
+    "year": null,
+    "datasetYear": null,
+    "title": "Trackman PGA Tour Averages / LPGA Tour Averages (versión anterior; enlazada como 'this link' en TM2023 para comparar)",
+    "url": "https://a.storyblok.com/f/117513/1080x1384/c4ab5f6f1c/trackman_tour_avg.jpg",
+    "notes": "Sin año impreso. Pie: 'location (altitude) and weather conditions have not been taken into consideration'. Coincide con los valores que GOLF.com publicó el 23-abr-2019 (driver PGA 113 mph, AoA −1.3°, 167 mph, 10.9°; LPGA 94 mph, +3°, 13.2°). Uso: comparación histórica, no mezclar con TM2023.",
+    "verified": true,
+    "accessed": "2026-12-20",
+    "accessedVia": "Imagen descargada mediante el proxy de imágenes de trackman.com (/_next/image?url=…), leída visualmente"
+   },
+   {
+    "id": "GOLFCOM2019",
+    "author": "Kerr-Dineen, L.",
+    "year": 2019,
+    "title": "This is how far PGA and LPGA Tour players hit it with every club",
+    "url": "https://golf.com/instruction/2019/04/23/pga-tour-lpga-players-trackman-stats/",
+    "notes": "Confirma los valores de driver de TM_PREV en el texto.",
+    "verified": true,
+    "accessed": "2026-12-20"
+   },
+   {
+    "id": "TM_PARAM_BLOGS",
+    "author": "TrackMan",
+    "year": 2024,
+    "title": "What is Club Speed / Ball Speed / Launch Angle / Spin Rate / Attack Angle / Smash Factor (blog, datePublished 2024-09-23)",
+    "url": "https://www.trackman.com/blog/what-is-club-speed",
+    "otherUrls": [
+     "https://www.trackman.com/blog/ball-speed",
+     "https://www.trackman.com/blog/launch-angle",
+     "https://www.trackman.com/blog/spin-rate",
+     "https://www.trackman.com/blog/attack-angle",
+     "https://www.trackman.com/blog/smash-factor"
+    ],
+    "notes": "Sección 'Trackman Combine Averages' (driver, aficionados por hándicap) y 'standard assumption' del Trackman Optimizer. Sus valores de Tour coinciden con TM2023.",
+    "verified": true,
+    "accessed": "2026-12-20"
+   },
+   {
+    "id": "GOLFCOM_HCP",
+    "author": "Kerr-Dineen, L.",
+    "year": 2021,
+    "title": "Here's how fast golfers swing their driver based on handicap",
+    "url": "https://golf.com/instruction/how-fast-swing-driver-based-handicap/",
+    "notes": "Gráficos con datos TrackMan: 'Handicap VS Average Driver Club Speed' (dispersión −5 a 15) y 'Distribution of Club Speed for Average Male Golfer' (media 93.4 mph).",
+    "verified": true,
+    "accessed": "2026-12-20"
+   }
+  ],
+  "units": {
+   "clubSpeed_mph": "mph",
+   "attackAngle_deg": "grados (negativo = hacia abajo)",
+   "ballSpeed_mph": "mph",
+   "smashFactor": "adimensional",
+   "launchAngle_deg": "grados",
+   "spinRate_rpm": "rpm",
+   "maxHeight_yd": "yardas",
+   "landAngle_deg": "grados",
+   "carry_yd": "yardas",
+   "maxHeight_m/carry_m": "metros (tal como están impresos en la misma tabla)"
+  },
+  "pga": {
+   "TM2023": {
+    "sourceIds": [
+     "TM2023"
+    ],
+    "verified": true,
+    "datasetYear": 2023,
+    "clubs": {
+     "driver": {
+      "clubSpeed_mph": 115,
+      "attackAngle_deg": -0.9,
+      "ballSpeed_mph": 171,
+      "smashFactor": 1.49,
+      "launchAngle_deg": 10.4,
+      "spinRate_rpm": 2545,
+      "maxHeight_yd": 35,
+      "landAngle_deg": 39,
+      "carry_yd": 282,
+      "maxHeight_m": 32,
+      "carry_m": 258
+     },
+     "3wood": {
+      "clubSpeed_mph": 110,
+      "attackAngle_deg": -2.3,
+      "ballSpeed_mph": 162,
+      "smashFactor": 1.47,
+      "launchAngle_deg": 9.3,
+      "spinRate_rpm": 3663,
+      "maxHeight_yd": 32,
+      "landAngle_deg": 44,
+      "carry_yd": 249,
+      "maxHeight_m": 29,
+      "carry_m": 228
+     },
+     "5wood": {
+      "clubSpeed_mph": 106,
+      "attackAngle_deg": -2.5,
+      "ballSpeed_mph": 156,
+      "smashFactor": 1.47,
+      "launchAngle_deg": 9.7,
+      "spinRate_rpm": 4322,
+      "maxHeight_yd": 33,
+      "landAngle_deg": 48,
+      "carry_yd": 236,
+      "maxHeight_m": 30,
+      "carry_m": 216
+     },
+     "hybrid": {
+      "clubSpeed_mph": 102,
+      "attackAngle_deg": -2.4,
+      "ballSpeed_mph": 149,
+      "smashFactor": 1.47,
+      "launchAngle_deg": 10.2,
+      "spinRate_rpm": 4587,
+      "maxHeight_yd": 31,
+      "landAngle_deg": 49,
+      "carry_yd": 231,
+      "maxHeight_m": 28,
+      "carry_m": 211
+     },
+     "3iron": {
+      "clubSpeed_mph": 100,
+      "attackAngle_deg": -2.5,
+      "ballSpeed_mph": 145,
+      "smashFactor": 1.46,
+      "launchAngle_deg": 10.3,
+      "spinRate_rpm": 4404,
+      "maxHeight_yd": 30,
+      "landAngle_deg": 48,
+      "carry_yd": 218,
+      "maxHeight_m": 27,
+      "carry_m": 199
+     },
+     "4iron": {
+      "clubSpeed_mph": 98,
+      "attackAngle_deg": -2.9,
+      "ballSpeed_mph": 140,
+      "smashFactor": 1.44,
+      "launchAngle_deg": 10.8,
+      "spinRate_rpm": 4782,
+      "maxHeight_yd": 31,
+      "landAngle_deg": 49,
+      "carry_yd": 209,
+      "maxHeight_m": 28,
+      "carry_m": 192
+     },
+     "5iron": {
+      "clubSpeed_mph": 96,
+      "attackAngle_deg": -3.4,
+      "ballSpeed_mph": 135,
+      "smashFactor": 1.41,
+      "launchAngle_deg": 11.9,
+      "spinRate_rpm": 5280,
+      "maxHeight_yd": 33,
+      "landAngle_deg": 50,
+      "carry_yd": 199,
+      "maxHeight_m": 30,
+      "carry_m": 182
+     },
+     "6iron": {
+      "clubSpeed_mph": 94,
+      "attackAngle_deg": -3.7,
+      "ballSpeed_mph": 130,
+      "smashFactor": 1.39,
+      "launchAngle_deg": 14.0,
+      "spinRate_rpm": 6204,
+      "maxHeight_yd": 32,
+      "landAngle_deg": 50,
+      "carry_yd": 188,
+      "maxHeight_m": 29,
+      "carry_m": 172
+     },
+     "7iron": {
+      "clubSpeed_mph": 92,
+      "attackAngle_deg": -3.9,
+      "ballSpeed_mph": 123,
+      "smashFactor": 1.34,
+      "launchAngle_deg": 16.1,
+      "spinRate_rpm": 7124,
+      "maxHeight_yd": 34,
+      "landAngle_deg": 51,
+      "carry_yd": 176,
+      "maxHeight_m": 31,
+      "carry_m": 161
+     },
+     "8iron": {
+      "clubSpeed_mph": 89,
+      "attackAngle_deg": -4.2,
+      "ballSpeed_mph": 118,
+      "smashFactor": 1.33,
+      "launchAngle_deg": 17.8,
+      "spinRate_rpm": 8078,
+      "maxHeight_yd": 33,
+      "landAngle_deg": 51,
+      "carry_yd": 164,
+      "maxHeight_m": 30,
+      "carry_m": 150
+     },
+     "9iron": {
+      "clubSpeed_mph": 87,
+      "attackAngle_deg": -4.3,
+      "ballSpeed_mph": 112,
+      "smashFactor": 1.29,
+      "launchAngle_deg": 20.0,
+      "spinRate_rpm": 8793,
+      "maxHeight_yd": 32,
+      "landAngle_deg": 52,
+      "carry_yd": 152,
+      "maxHeight_m": 29,
+      "carry_m": 139
+     },
+     "PW": {
+      "clubSpeed_mph": 84,
+      "attackAngle_deg": -4.7,
+      "ballSpeed_mph": 104,
+      "smashFactor": 1.24,
+      "launchAngle_deg": 23.7,
+      "spinRate_rpm": 9316,
+      "maxHeight_yd": 32,
+      "landAngle_deg": 52,
+      "carry_yd": 142,
+      "maxHeight_m": 29,
+      "carry_m": 130
+     }
+    }
+   },
+   "TM_PREV": {
+    "sourceIds": [
+     "TM_PREV",
+     "GOLFCOM2019"
+    ],
+    "verified": true,
+    "datasetYear": "sin año impreso (publicado por GOLF.com en 2019)",
+    "clubs": {
+     "driver": {
+      "clubSpeed_mph": 113,
+      "attackAngle_deg": -1.3,
+      "ballSpeed_mph": 167,
+      "smashFactor": 1.48,
+      "launchAngle_deg": 10.9,
+      "spinRate_rpm": 2686,
+      "maxHeight_yd": 32,
+      "landAngle_deg": 38,
+      "carry_yd": 275
+     },
+     "3wood": {
+      "clubSpeed_mph": 107,
+      "attackAngle_deg": -2.9,
+      "ballSpeed_mph": 158,
+      "smashFactor": 1.48,
+      "launchAngle_deg": 9.2,
+      "spinRate_rpm": 3655,
+      "maxHeight_yd": 30,
+      "landAngle_deg": 43,
+      "carry_yd": 243
+     },
+     "5wood": {
+      "clubSpeed_mph": 103,
+      "attackAngle_deg": -3.3,
+      "ballSpeed_mph": 152,
+      "smashFactor": 1.47,
+      "launchAngle_deg": 9.4,
+      "spinRate_rpm": 4350,
+      "maxHeight_yd": 31,
+      "landAngle_deg": 47,
+      "carry_yd": 230
+     },
+     "hybrid_15-18deg": {
+      "clubSpeed_mph": 100,
+      "attackAngle_deg": -3.5,
+      "ballSpeed_mph": 146,
+      "smashFactor": 1.46,
+      "launchAngle_deg": 10.2,
+      "spinRate_rpm": 4437,
+      "maxHeight_yd": 29,
+      "landAngle_deg": 47,
+      "carry_yd": 225
+     },
+     "3iron": {
+      "clubSpeed_mph": 98,
+      "attackAngle_deg": -3.1,
+      "ballSpeed_mph": 142,
+      "smashFactor": 1.45,
+      "launchAngle_deg": 10.4,
+      "spinRate_rpm": 4630,
+      "maxHeight_yd": 27,
+      "landAngle_deg": 46,
+      "carry_yd": 212
+     },
+     "4iron": {
+      "clubSpeed_mph": 96,
+      "attackAngle_deg": -3.4,
+      "ballSpeed_mph": 137,
+      "smashFactor": 1.43,
+      "launchAngle_deg": 11.0,
+      "spinRate_rpm": 4836,
+      "maxHeight_yd": 28,
+      "landAngle_deg": 48,
+      "carry_yd": 203
+     },
+     "5iron": {
+      "clubSpeed_mph": 94,
+      "attackAngle_deg": -3.7,
+      "ballSpeed_mph": 132,
+      "smashFactor": 1.41,
+      "launchAngle_deg": 12.1,
+      "spinRate_rpm": 5361,
+      "maxHeight_yd": 31,
+      "landAngle_deg": 49,
+      "carry_yd": 194
+     },
+     "6iron": {
+      "clubSpeed_mph": 92,
+      "attackAngle_deg": -4.1,
+      "ballSpeed_mph": 127,
+      "smashFactor": 1.38,
+      "launchAngle_deg": 14.1,
+      "spinRate_rpm": 6231,
+      "maxHeight_yd": 30,
+      "landAngle_deg": 50,
+      "carry_yd": 183
+     },
+     "7iron": {
+      "clubSpeed_mph": 90,
+      "attackAngle_deg": -4.3,
+      "ballSpeed_mph": 120,
+      "smashFactor": 1.33,
+      "launchAngle_deg": 16.3,
+      "spinRate_rpm": 7097,
+      "maxHeight_yd": 32,
+      "landAngle_deg": 50,
+      "carry_yd": 172
+     },
+     "8iron": {
+      "clubSpeed_mph": 87,
+      "attackAngle_deg": -4.5,
+      "ballSpeed_mph": 115,
+      "smashFactor": 1.32,
+      "launchAngle_deg": 18.1,
+      "spinRate_rpm": 7998,
+      "maxHeight_yd": 31,
+      "landAngle_deg": 50,
+      "carry_yd": 160
+     },
+     "9iron": {
+      "clubSpeed_mph": 85,
+      "attackAngle_deg": -4.7,
+      "ballSpeed_mph": 109,
+      "smashFactor": 1.28,
+      "launchAngle_deg": 20.4,
+      "spinRate_rpm": 8647,
+      "maxHeight_yd": 30,
+      "landAngle_deg": 51,
+      "carry_yd": 148
+     },
+     "PW": {
+      "clubSpeed_mph": 83,
+      "attackAngle_deg": -5.0,
+      "ballSpeed_mph": 102,
+      "smashFactor": 1.23,
+      "launchAngle_deg": 24.2,
+      "spinRate_rpm": 9304,
+      "maxHeight_yd": 29,
+      "landAngle_deg": 52,
+      "carry_yd": 136
+     }
+    }
+   }
+  },
+  "lpga": {
+   "TM2023": {
+    "sourceIds": [
+     "TM2023"
+    ],
+    "verified": true,
+    "datasetYear": 2023,
+    "note": "Sin hierro 3 ni madera 7 en la tabla",
+    "clubs": {
+     "driver": {
+      "clubSpeed_mph": 96,
+      "attackAngle_deg": 2.8,
+      "ballSpeed_mph": 143,
+      "smashFactor": 1.49,
+      "launchAngle_deg": 12.6,
+      "spinRate_rpm": 2506,
+      "maxHeight_yd": 26,
+      "landAngle_deg": 36,
+      "carry_yd": 223,
+      "maxHeight_m": 24,
+      "carry_m": 204
+     },
+     "3wood": {
+      "clubSpeed_mph": 92,
+      "attackAngle_deg": -0.8,
+      "ballSpeed_mph": 135,
+      "smashFactor": 1.47,
+      "launchAngle_deg": 11.6,
+      "spinRate_rpm": 2595,
+      "maxHeight_yd": 25,
+      "landAngle_deg": 38,
+      "carry_yd": 200,
+      "maxHeight_m": 23,
+      "carry_m": 183
+     },
+     "5wood": {
+      "clubSpeed_mph": 90,
+      "attackAngle_deg": -1.6,
+      "ballSpeed_mph": 130,
+      "smashFactor": 1.46,
+      "launchAngle_deg": 12.3,
+      "spinRate_rpm": 4320,
+      "maxHeight_yd": 25,
+      "landAngle_deg": 43,
+      "carry_yd": 189,
+      "maxHeight_m": 23,
+      "carry_m": 173
+     },
+     "hybrid": {
+      "clubSpeed_mph": 87,
+      "attackAngle_deg": -1.9,
+      "ballSpeed_mph": 125,
+      "smashFactor": 1.44,
+      "launchAngle_deg": 13.9,
+      "spinRate_rpm": 4504,
+      "maxHeight_yd": 25,
+      "landAngle_deg": 45,
+      "carry_yd": 178,
+      "maxHeight_m": 23,
+      "carry_m": 163
+     },
+     "4iron": {
+      "clubSpeed_mph": 82,
+      "attackAngle_deg": -1.7,
+      "ballSpeed_mph": 118,
+      "smashFactor": 1.43,
+      "launchAngle_deg": 13.9,
+      "spinRate_rpm": 4608,
+      "maxHeight_yd": 25,
+      "landAngle_deg": 43,
+      "carry_yd": 175,
+      "maxHeight_m": 23,
+      "carry_m": 160
+     },
+     "5iron": {
+      "clubSpeed_mph": 81,
+      "attackAngle_deg": -2.0,
+      "ballSpeed_mph": 114,
+      "smashFactor": 1.42,
+      "launchAngle_deg": 14.6,
+      "spinRate_rpm": 4966,
+      "maxHeight_yd": 25,
+      "landAngle_deg": 45,
+      "carry_yd": 166,
+      "maxHeight_m": 23,
+      "carry_m": 152
+     },
+     "6iron": {
+      "clubSpeed_mph": 80,
+      "attackAngle_deg": -2.3,
+      "ballSpeed_mph": 111,
+      "smashFactor": 1.41,
+      "launchAngle_deg": 16.7,
+      "spinRate_rpm": 5904,
+      "maxHeight_yd": 25,
+      "landAngle_deg": 46,
+      "carry_yd": 155,
+      "maxHeight_m": 23,
+      "carry_m": 142
+     },
+     "7iron": {
+      "clubSpeed_mph": 78,
+      "attackAngle_deg": -2.5,
+      "ballSpeed_mph": 106,
+      "smashFactor": 1.38,
+      "launchAngle_deg": 18.5,
+      "spinRate_rpm": 6630,
+      "maxHeight_yd": 26,
+      "landAngle_deg": 47,
+      "carry_yd": 143,
+      "maxHeight_m": 24,
+      "carry_m": 131
+     },
+     "8iron": {
+      "clubSpeed_mph": 76,
+      "attackAngle_deg": -2.8,
+      "ballSpeed_mph": 102,
+      "smashFactor": 1.36,
+      "launchAngle_deg": 20.8,
+      "spinRate_rpm": 7413,
+      "maxHeight_yd": 27,
+      "landAngle_deg": 47,
+      "carry_yd": 133,
+      "maxHeight_m": 25,
+      "carry_m": 122
+     },
+     "9iron": {
+      "clubSpeed_mph": 74,
+      "attackAngle_deg": -3.2,
+      "ballSpeed_mph": 95,
+      "smashFactor": 1.3,
+      "launchAngle_deg": 23.5,
+      "spinRate_rpm": 7605,
+      "maxHeight_yd": 27,
+      "landAngle_deg": 48,
+      "carry_yd": 123,
+      "maxHeight_m": 25,
+      "carry_m": 112
+     },
+     "PW": {
+      "clubSpeed_mph": 72,
+      "attackAngle_deg": -3.2,
+      "ballSpeed_mph": 88,
+      "smashFactor": 1.25,
+      "launchAngle_deg": 25.2,
+      "spinRate_rpm": 8465,
+      "maxHeight_yd": 27,
+      "landAngle_deg": 48,
+      "carry_yd": 111,
+      "maxHeight_m": 25,
+      "carry_m": 101
+     }
+    }
+   },
+   "TM_PREV": {
+    "sourceIds": [
+     "TM_PREV",
+     "GOLFCOM2019"
+    ],
+    "verified": true,
+    "datasetYear": "sin año impreso",
+    "note": "Incluye madera 7, no híbrido ni hierro 3",
+    "clubs": {
+     "driver": {
+      "clubSpeed_mph": 94,
+      "attackAngle_deg": 3.0,
+      "ballSpeed_mph": 140,
+      "smashFactor": 1.48,
+      "launchAngle_deg": 13.2,
+      "spinRate_rpm": 2611,
+      "maxHeight_yd": 25,
+      "landAngle_deg": 37,
+      "carry_yd": 218
+     },
+     "3wood": {
+      "clubSpeed_mph": 90,
+      "attackAngle_deg": -0.9,
+      "ballSpeed_mph": 132,
+      "smashFactor": 1.48,
+      "launchAngle_deg": 11.2,
+      "spinRate_rpm": 2704,
+      "maxHeight_yd": 23,
+      "landAngle_deg": 39,
+      "carry_yd": 195
+     },
+     "5wood": {
+      "clubSpeed_mph": 88,
+      "attackAngle_deg": -1.8,
+      "ballSpeed_mph": 128,
+      "smashFactor": 1.47,
+      "launchAngle_deg": 12.1,
+      "spinRate_rpm": 4501,
+      "maxHeight_yd": 26,
+      "landAngle_deg": 43,
+      "carry_yd": 185
+     },
+     "7wood": {
+      "clubSpeed_mph": 85,
+      "attackAngle_deg": -3.0,
+      "ballSpeed_mph": 123,
+      "smashFactor": 1.46,
+      "launchAngle_deg": 12.7,
+      "spinRate_rpm": 4693,
+      "maxHeight_yd": 25,
+      "landAngle_deg": 46,
+      "carry_yd": 174
+     },
+     "4iron": {
+      "clubSpeed_mph": 80,
+      "attackAngle_deg": -1.7,
+      "ballSpeed_mph": 116,
+      "smashFactor": 1.45,
+      "launchAngle_deg": 14.3,
+      "spinRate_rpm": 4801,
+      "maxHeight_yd": 24,
+      "landAngle_deg": 43,
+      "carry_yd": 169
+     },
+     "5iron": {
+      "clubSpeed_mph": 79,
+      "attackAngle_deg": -1.9,
+      "ballSpeed_mph": 112,
+      "smashFactor": 1.43,
+      "launchAngle_deg": 14.8,
+      "spinRate_rpm": 5081,
+      "maxHeight_yd": 23,
+      "landAngle_deg": 45,
+      "carry_yd": 161
+     },
+     "6iron": {
+      "clubSpeed_mph": 78,
+      "attackAngle_deg": -2.3,
+      "ballSpeed_mph": 109,
+      "smashFactor": 1.41,
+      "launchAngle_deg": 17.1,
+      "spinRate_rpm": 5943,
+      "maxHeight_yd": 25,
+      "landAngle_deg": 46,
+      "carry_yd": 152
+     },
+     "7iron": {
+      "clubSpeed_mph": 76,
+      "attackAngle_deg": -2.3,
+      "ballSpeed_mph": 104,
+      "smashFactor": 1.38,
+      "launchAngle_deg": 19.0,
+      "spinRate_rpm": 6699,
+      "maxHeight_yd": 26,
+      "landAngle_deg": 47,
+      "carry_yd": 141
+     },
+     "8iron": {
+      "clubSpeed_mph": 74,
+      "attackAngle_deg": -3.1,
+      "ballSpeed_mph": 100,
+      "smashFactor": 1.33,
+      "launchAngle_deg": 20.8,
+      "spinRate_rpm": 7494,
+      "maxHeight_yd": 25,
+      "landAngle_deg": 47,
+      "carry_yd": 130
+     },
+     "9iron": {
+      "clubSpeed_mph": 72,
+      "attackAngle_deg": -3.1,
+      "ballSpeed_mph": 93,
+      "smashFactor": 1.32,
+      "launchAngle_deg": 23.9,
+      "spinRate_rpm": 7589,
+      "maxHeight_yd": 26,
+      "landAngle_deg": 47,
+      "carry_yd": 119
+     },
+     "PW": {
+      "clubSpeed_mph": 70,
+      "attackAngle_deg": -2.8,
+      "ballSpeed_mph": 86,
+      "smashFactor": 1.28,
+      "launchAngle_deg": 25.7,
+      "spinRate_rpm": 8403,
+      "maxHeight_yd": 23,
+      "landAngle_deg": 48,
+      "carry_yd": 107
+     }
+    }
+   }
+  },
+  "amateur": {
+   "trackmanCombine_driver": {
+    "sourceIds": [
+     "TM_PARAM_BLOGS"
+    ],
+    "verified": true,
+    "note": "Solo driver. Unidades: mph, grados, rpm. La etiqueta 'Scratch of Better' (sic) aparece así en la fuente.",
+    "male": {
+     "scratchOrBetter": {
+      "clubSpeed_mph": 110,
+      "ballSpeed_mph": 161,
+      "smashFactor": 1.49,
+      "launchAngle_deg": 11.2,
+      "spinRate_rpm": 2896,
+      "attackAngle_deg": -0.9
+     },
+     "hcp5": {
+      "clubSpeed_mph": 101,
+      "ballSpeed_mph": 147,
+      "smashFactor": 1.45,
+      "launchAngle_deg": 11.2,
+      "spinRate_rpm": 2987,
+      "attackAngle_deg": -1.1
+     },
+     "hcp10": {
+      "clubSpeed_mph": 95,
+      "ballSpeed_mph": 138,
+      "smashFactor": 1.45,
+      "launchAngle_deg": 11.9,
+      "spinRate_rpm": 3192,
+      "attackAngle_deg": -1.2
+     },
+     "average_hcp14.5": {
+      "clubSpeed_mph": 94,
+      "ballSpeed_mph": 133,
+      "smashFactor": 1.44,
+      "launchAngle_deg": 12.6,
+      "spinRate_rpm": 3275,
+      "attackAngle_deg": -1.8
+     },
+     "bogey": {
+      "clubSpeed_mph": 92,
+      "ballSpeed_mph": 131,
+      "smashFactor": 1.43,
+      "launchAngle_deg": 12.1,
+      "spinRate_rpm": 3127,
+      "attackAngle_deg": -2.1
+     }
+    },
+    "female": {
+     "scratchOrBetter": {
+      "clubSpeed_mph": 90,
+      "ballSpeed_mph": 131,
+      "smashFactor": 1.46,
+      "launchAngle_deg": 12.7,
+      "spinRate_rpm": 2831,
+      "attackAngle_deg": -0.9
+     },
+     "hcp5": {
+      "clubSpeed_mph": 87,
+      "ballSpeed_mph": 125,
+      "smashFactor": 1.45,
+      "launchAngle_deg": 12.0,
+      "spinRate_rpm": 3027,
+      "attackAngle_deg": -1.8
+     },
+     "hcp10": {
+      "clubSpeed_mph": 83,
+      "ballSpeed_mph": 119,
+      "smashFactor": 1.44,
+      "launchAngle_deg": 12.4,
+      "spinRate_rpm": 3207,
+      "attackAngle_deg": -1.7
+     },
+     "hcp15": {
+      "clubSpeed_mph": 79,
+      "ballSpeed_mph": 111,
+      "smashFactor": 1.41,
+      "launchAngle_deg": 13.6,
+      "spinRate_rpm": 3287,
+      "attackAngle_deg": -2.3
+     }
+    }
+   },
+   "trackmanOptimizer_standardAssumption_averageMale": {
+    "sourceIds": [
+     "TM_PARAM_BLOGS"
+    ],
+    "verified": true,
+    "note": "Valores de referencia de TrackMan University para el 'golfista masculino medio' (no medidos: salidas del Optimizer)",
+    "driver": {
+     "clubSpeed_mph": 94,
+     "attackAngle_deg": 0,
+     "ballSpeed_mph": 137,
+     "launchAngle_deg": 13.6,
+     "spinRate_rpm": 2772
+    },
+    "6iron": {
+     "clubSpeed_mph": 80,
+     "attackAngle_deg": -3.2,
+     "ballSpeed_mph": 110,
+     "launchAngle_deg": 16.9,
+     "spinRate_rpm": 5956
+    },
+    "PW": {
+     "clubSpeed_mph": 72,
+     "attackAngle_deg": -3.9,
+     "ballSpeed_mph": 86,
+     "launchAngle_deg": 26.7,
+     "spinRate_rpm": 8408
+    }
+   },
+   "golfcom_trackman_driverSpeed": {
+    "sourceIds": [
+     "GOLFCOM_HCP"
+    ],
+    "verified": true,
+    "value": "Media del aficionado masculino 93.4 mph; >40% entre 91–100 mph. Texto: scratch ≈106 mph, hándicap de un dígito alto ≈97 mph, golfista medio ≈93 mph.",
+    "note": "Conjunto de datos TrackMan distinto del Combine (scratch 110 mph en Combine vs ≈106 en este gráfico)"
+   },
+   "usgaR22_01": {
+    "verified": false,
+    "note": "No abierto: usga.org devolvió 'Access Denied' (bloqueo del propio sitio, Akamai). No hay datos."
+   }
+  }
+ },
+ "setup": {
+  "_nota": "Todo en esta sección es convención de enseñanza (no medición), verificado en el texto de la página abierta salvo que se indique.",
+  "ballPosition": {
+   "driver": {
+    "value": "Justo dentro del talón del pie adelantado (izquierdo en diestros)",
+    "type": "convención",
+    "sourceIds": [
+     "GM_BALLPOS",
+     "GM_STANCE",
+     "GM_WEIGHT"
+    ],
+    "verified": true
+   },
+   "maderas_de_calle": {
+    "value": "Adelantada, aunque no tanto como el driver",
+    "type": "convención",
+    "sourceIds": [
+     "GM_BALLPOS"
+    ],
+    "verified": true
+   },
+   "híbrido_y_hierros_largos": {
+    "value": "Justo por delante del centro; el híbrido se trata como un hierro largo (no tan adelante como una madera)",
+    "type": "convención",
+    "sourceIds": [
+     "GM_BALLPOS"
+    ],
+    "verified": true
+   },
+   "hierro_7": {
+    "value": "Una fracción por delante del centro",
+    "type": "convención",
+    "sourceIds": [
+     "GM_STANCE"
+    ],
+    "verified": true
+   },
+   "palos_cortos": {
+    "value": "Con palos cortos el mango y el eje se inclinan ligeramente hacia el objetivo; con palos largos la bola va más cerca del pie adelantado",
+    "type": "convención",
+    "sourceIds": [
+     "GOLFCOM_COMPLETE"
+    ],
+    "verified": true
+   }
+  },
+  "stanceWidth": {
+   "driver": {
+    "value": "Pies algo más anchos que los hombros (GOLF.com); o ancho de hombros + un paso más del pie trasero alejándose del objetivo (Golf Monthly)",
+    "type": "convención",
+    "sourceIds": [
+     "GOLFCOM_COMPLETE",
+     "GM_STANCE"
+    ],
+    "verified": true
+   },
+   "hierros": {
+    "value": "Unas 2 pulgadas (≈5 cm) más estrecha que con driver, ≈ ancho de hombros",
+    "type": "convención",
+    "sourceIds": [
+     "GOLFCOM_COMPLETE",
+     "GM_STANCE"
+    ],
+    "verified": true
+   },
+   "wedges": {
+    "value": "Golpe completo ≈ ancho de hombros; más estrecha cuanto más cerca del green y más corto el swing",
+    "type": "convención",
+    "sourceIds": [
+     "GM_STANCE"
+    ],
+    "verified": true
+   },
+   "chip": {
+    "value": "Más estrecha que los hombros; Stenzel: una cabeza de palo de separación entre talones",
+    "type": "convención",
+    "sourceIds": [
+     "GOLFCOM_COMPLETE",
+     "GOLFCOM_CHIP_STENZEL"
+    ],
+    "verified": true
+   },
+   "regla": {
+    "value": "Cuanto más largo el palo, más ancha la postura; demasiado ancha limita rotación y transferencia",
+    "type": "convención",
+    "sourceIds": [
+     "GM_STANCE",
+     "GOLFCOM_DRIVERSTANCE"
+    ],
+    "verified": true
+   }
+  },
+  "weightAtAddress": {
+   "driver": {
+    "value": "Repartido de forma bastante uniforme; columna inclinada ligeramente alejándose del objetivo (Baker). Emerson: al dar el paso extra con el pie trasero se siente el peso hacia el pie trasero",
+    "type": "convención",
+    "sourceIds": [
+     "GM_WEIGHT",
+     "GM_STANCE"
+    ],
+    "verified": true,
+    "note": "Ninguna fuente abierta da un porcentaje numérico para driver"
+   },
+   "hierros": {
+    "value": "Equilibrado por igual entre ambos pies, sintiéndolo por delante de los tobillos",
+    "type": "convención",
+    "sourceIds": [
+     "GM_WEIGHT"
+    ],
+    "verified": true
+   },
+   "chip": {
+    "value": "≈60% en el pie adelantado (Sieckmann, GOLF.com); Golf Monthly: 'favorecer el pie adelantado' sin porcentaje",
+    "type": "convención",
+    "sourceIds": [
+     "GOLFCOM_CHIP_SIECKMANN",
+     "GM_BALLPOS"
+    ],
+    "verified": true
+   },
+   "bunker_green": {
+    "value": "≈80% en la pierna adelantada, mantenido durante el swing (Michael Campbell)",
+    "type": "convención",
+    "sourceIds": [
+     "GOLFCOM_CAMPBELL"
+    ],
+    "verified": true
+   }
+  },
+  "shaftLean": {
+   "chip": {
+    "value": "6–8° de inclinación del eje hacia adelante (Sieckmann); Stenzel: solo ligera, grip alineado con el centro del cuerpo, no empujar el mango demasiado adelante",
+    "type": "convención",
+    "sourceIds": [
+     "GOLFCOM_CHIP_SIECKMANN",
+     "GOLFCOM_CHIP_STENZEL"
+    ],
+    "verified": true,
+    "note": "Discrepancia de grado entre instructores"
+   },
+   "bunker_green": {
+    "value": "El eje NO debe inclinarse hacia el objetivo (salvo arena compacta)",
+    "type": "convención",
+    "sourceIds": [
+     "GOLFCOM_BUNKER_STENZEL"
+    ],
+    "verified": true
+   },
+   "driver_spineTilt": {
+    "value": "Columna ligeramente inclinada alejándose del objetivo; sin valor en grados",
+    "type": "convención",
+    "sourceIds": [
+     "GM_WEIGHT",
+     "GOLFCOM_COMPLETE"
+    ],
+    "verified": true
+   }
+  },
+  "situations": {
+   "uphill": {
+    "value": "Hombros inclinados para igualar la pendiente (hombro trasero más bajo) y mantenerla; bola algo más adelantada; la mayor parte del peso en el pie de abajo (trasero); coger más palo; el pie adelantado algo abierto",
+    "type": "convención",
+    "sourceIds": [
+     "GOLFCOM_UNEVEN",
+     "GM_BALLPOS"
+    ],
+    "verified": true
+   },
+   "downhill": {
+    "value": "Hombros inclinados con la pendiente; mayoría del peso sobre la pierna adelantada y mantenerlo; bola efectivamente centro-atrás; salida más baja y más rodada",
+    "type": "convención",
+    "sourceIds": [
+     "GOLFCOM_UNEVEN",
+     "GM_BALLPOS"
+    ],
+    "verified": true
+   },
+   "regla_pendientes": {
+    "value": "'Bola hacia arriba de la pendiente, peso hacia abajo de la pendiente'; cuerpo perpendicular a la pendiente",
+    "type": "convención",
+    "sourceIds": [
+     "GM_BALLPOS"
+    ],
+    "verified": true
+   },
+   "ballAboveFeet": {
+    "value": "Agarrar casi hasta el metal; 1–2 palos más; peso en la parte delantera de los pies; postura más erguida; swing más plano, tiende a draw → apuntar ligeramente a la derecha (diestro); bola en el centro",
+    "type": "convención",
+    "sourceIds": [
+     "GOLFCOM_UNEVEN",
+     "GM_BALLPOS"
+    ],
+    "verified": true
+   },
+   "ballBelowFeet": {
+    "value": "Agarrar al final del grip; postura baja (sentadilla) con peso en los talones hasta el final; tiende a fade/slice → apuntar a la izquierda (diestro); bola en el centro, más flexión de rodillas",
+    "type": "convención",
+    "sourceIds": [
+     "GOLFCOM_UNEVEN",
+     "GM_BALLPOS"
+    ],
+    "verified": true
+   },
+   "greensideBunker": {
+    "value": "Cara abierta para exponer el bounce (opcional según nivel: Stenzel dice que no es obligatorio, nunca cerrarla); bola adelantada; ≈80% peso adelante; entrar en la arena ≈2 pulgadas (Campbell) o 3–4 pulgadas (DeChambeau) detrás de la bola; eje sin inclinación hacia el objetivo; swing completo lanzando arena. Arena compacta: peso y eje adelante",
+    "type": "convención",
+    "sourceIds": [
+     "GOLFCOM_CAMPBELL",
+     "GOLFCOM_BRYSON",
+     "GOLFCOM_BUNKER_STENZEL"
+    ],
+    "verified": true,
+    "note": "Rango de entrada 2–4 pulgadas (5–10 cm) según instructor"
+   },
+   "plugged_bunker": {
+    "value": "Bola 1–1.5 bolas más atrás que en un golpe de bunker normal; cara cerrada; agarrar algo más abajo; pies enterrados; peso al pie adelantado; golpe empinado",
+    "type": "convención",
+    "sourceIds": [
+     "GM_BALLPOS"
+    ],
+    "verified": true
+   },
+   "fairwayBunker": {
+    "value": "Contacto bola primero y luego un poco de arena (no 'recogerla limpia'); bola en el centro o ligeramente atrás (Stenzel); calzar el pie trasero; terminar con el peso en el pie adelantado; loft suficiente para el labio",
+    "type": "convención",
+    "sourceIds": [
+     "GOLFCOM_FWBUNKER"
+    ],
+    "verified": true,
+    "note": "Discrepancia: Golf Monthly (Dawkins) propone bola adelantada, dentro del talón izquierdo, media o una bola más adelante que con un hierro"
+   },
+   "rough": {
+    "value": "Rough profundo con bola enterrada (wedge): bola ligeramente atrás, ≈ una bola por detrás del centro",
+    "type": "convención",
+    "sourceIds": [
+     "GM_BALLPOS"
+    ],
+    "verified": true
+   },
+   "punchUnderTrees": {
+    "value": "Elegir la ventana segura; hierro 5; bola en el centro de la postura (Guzzi); medio swing con backswing y finish iguales, cortos y compactos; mantener la bola baja",
+    "type": "convención",
+    "sourceIds": [
+     "GOLFCOM_UNDERTREE"
+    ],
+    "verified": true,
+    "note": "Golf Digest (bola atrás) no pudo abrirse"
+   },
+   "chipFromFringe": {
+    "value": "Postura estrecha (pies dentro de los hombros), pie adelantado retrasado unos centímetros (postura abierta), ≈60% peso adelante, ojos ≈1 pulgada por dentro de la bola, 6–8° de inclinación del eje (Sieckmann). Bola centro-ligeramente atrás (Stenzel prefiere centro); Golf Monthly: bola en el centro, agarrar abajo, peso favorece pie adelantado",
+    "type": "convención",
+    "sourceIds": [
+     "GOLFCOM_CHIP_SIECKMANN",
+     "GOLFCOM_CHIP_STENZEL",
+     "GOLFCOM_CHIP10",
+     "GM_BALLPOS"
+    ],
+    "verified": true
+   },
+   "putting": {
+    "value": "Bola justo por delante del centro (Dawkins). Ojos sobre la línea de la bola (prueba de dejar caer una bola desde los ojos); ≈ dos cabezas de putter de la bola a la línea de las puntas (Sweeney)",
+    "type": "convención",
+    "sourceIds": [
+     "GM_BALLPOS",
+     "GOLFCOM_PUTT"
+    ],
+    "verified": true,
+    "note": "Sieckmann pone ojos ≈1 pulgada por dentro en el chip, no en el putt"
+   }
+  }
+ },
+ "mechanics": {
+  "xFactor": {
+   "definition": {
+    "value": "Diferencia de rotación axial entre torso superior y pelvis en el tope del backswing (McLean & Andrisani, 1997, citado)",
+    "type": "medición",
+    "sourceIds": [
+     "MYERS2008"
+    ],
+    "verified": true,
+    "location": "p. 181, Introducción"
+   },
+   "study": {
+    "value": "100 golfistas recreativos (hándicap USGA 8.1 ± 7.3; edad 45.1 ± 15.9), driver propio, agrupados por velocidad de bola (media 64.9 ± 6.8 m/s)",
+    "type": "medición",
+    "sourceIds": [
+     "MYERS2008"
+    ],
+    "verified": true,
+    "location": "Tabla I, p. 183"
+   },
+   "topOfBackswing_deg": {
+    "type": "medición",
+    "sourceIds": [
+     "MYERS2008"
+    ],
+    "verified": true,
+    "location": "Tabla II, p. 185 (media ± DE; signo negativo = dirección del backswing en el original)",
+    "groups": {
+     "bajaVelocidad_n21_hcp15.1": {
+      "ballVelocity_ms": 55.7,
+      "upperTorso": -94.0,
+      "upperTorsoSD": 13.5,
+      "pelvis": -49.8,
+      "pelvisSD": 11.4,
+      "separation": 44.2,
+      "separationSD": 7.7
+     },
+     "mediaVelocidad_n65_hcp7.8": {
+      "ballVelocity_ms": 65.6,
+      "upperTorso": -97.0,
+      "upperTorsoSD": 20.2,
+      "pelvis": -47.5,
+      "pelvisSD": 17.4,
+      "separation": 49.5,
+      "separationSD": 9.6
+     },
+     "altaVelocidad_n14_hcp1.8": {
+      "ballVelocity_ms": 75.4,
+      "upperTorso": -104.0,
+      "upperTorsoSD": 10.3,
+      "pelvis": -44.9,
+      "pelvisSD": 10.3,
+      "separation": 59.1,
+      "separationSD": 8.2
+     }
+    },
+    "maxSeparation_deg": {
+     "baja": 45.6,
+     "media": 51.7,
+     "alta": 61.8
+    },
+    "atImpact_deg": {
+     "upperTorso": {
+      "baja": 20.3,
+      "media": 22.8,
+      "alta": 25.2
+     },
+     "pelvis": {
+      "baja": 29.4,
+      "media": 35.3,
+      "alta": 38.3
+     }
+    },
+    "interpretation": "La rotación del torso y de la pelvis en el tope no difirió entre grupos (P=0.264 y 0.660). Sí difirió la separación torso-pelvis (P<0.0001): el grupo de mayor velocidad de bola tiene más separación. Se usan los valores absolutos y el signo del original se aclara en la nota."
+   },
+   "finding": {
+    "value": "Relaciones moderadas (r≥0.50) entre velocidad de bola y separación torso-pelvis en el tope, separación máxima, velocidad de rotación del torso y velocidad de separación",
+    "type": "medición",
+    "sourceIds": [
+     "MYERS2008"
+    ],
+    "verified": true,
+    "location": "Resumen"
+   }
+  },
+  "sequence": {
+   "value": "Downswing: la pelvis inicia la rotación hacia el impacto, seguida inmediatamente por el torso superior y luego brazos, muñecas, manos y palo (Hogan & Wind, 1957; McTeigue et al., 1994; citados)",
+   "type": "medición (citada)",
+   "sourceIds": [
+    "MYERS2008"
+   ],
+   "verified": true,
+   "location": "p. 181"
+  },
+  "tempo": {
+   "origin": {
+    "value": "Tour Tempo (Novosel & Garrity, 2004): conteo de fotogramas en vídeo a 30 Hz; mayoría de profesionales Tb≈24 y Td≈8 fotogramas (≈3:1); rango 21/7 a 30/10 fotogramas",
+    "type": "medición (libro, no revisado por pares)",
+    "sourceIds": [
+     "GROBER2006",
+     "NOVOSEL2004"
+    ],
+    "verified": true,
+    "location": "Grober & Cholewicki, p. 1–2 (descripción de Tour Tempo)"
+   },
+   "measurement": {
+    "value": "Sensores en el varilla, ≈250 Hz; 10–20 swings con hierro 5 por golfista; 3 grupos: profesionales en activo (n=12), profesores y buenos aficionados (n=13), resto (n=18). Profesionales: Tb/Td entre 2.5 y 3.5, media cercana a 3.0, DE muy pequeña; Tb ≈0.7–0.8 s. Otros grupos: media centrada en 3.0 pero con mucha más variación; swings de profesionales uniformemente más rápidos",
+    "type": "medición",
+    "sourceIds": [
+     "GROBER2006"
+    ],
+    "verified": true,
+    "location": "p. 2–4, Fig. 1"
+   },
+   "model": {
+    "value": "Oscilador armónico simple; Tb/Td cae entre 2.5 y 3.5 si la relación de fuerzas Fd/Fb está entre 1 y 3; Tb/Td=3 cuando Fd/Fb=2",
+    "type": "modelo",
+    "sourceIds": [
+     "GROBER2006"
+    ],
+    "verified": true
+   },
+   "status": "Preprint arXiv (no se confirmó publicación en revista revisada por pares)",
+   "mygolfspy": {
+    "value": "Análisis MyGolfSpy: media del tour 3.7–3.9:1; rango hombres con driver 2.7–5.1:1",
+    "sourceIds": [
+     "MGS_TEMPO"
+    ],
+    "verified": false,
+    "note": "mygolfspy.com devolvió desafío Cloudflare ('Just a moment...'); solo resumen del buscador"
+   }
+  },
+  "centerOfPressure": {
+   "value": "Estilos 'Front Foot' y 'Reverse' según análisis de clúster del centro de presión (Ball & Best)",
+   "sourceIds": [
+    "BALLBEST2007a",
+    "BALLBEST2007b",
+    "BALLBEST2011"
+   ],
+   "verified": false,
+   "note": "Artículos no abiertos; no hay porcentajes por fase verificados"
+  },
+  "weightShiftInstruction": {
+   "value": "En el tope del backswing el peso se siente en la parte interior del pie/talón trasero; en el downswing la cadera adelantada inicia el movimiento hacia la bola y el peso pasa adelante; finish con el peso en el pie adelantado",
+   "type": "convención",
+   "sourceIds": [
+    "GM_WEIGHT",
+    "GOLFCOM_COMPLETE"
+   ],
+   "verified": true
+  }
+ },
+ "drills": {
+  "_nota": "Ejercicios con fuente verificada (convención de enseñanza)",
+  "bunker_scrape": {
+   "value": "Sin bola y sin backswing, raspar la arena en trayectoria circular hasta el finish para sentir el bounce",
+   "sourceIds": [
+    "GOLFCOM_BUNKER_STENZEL"
+   ],
+   "verified": true
+  },
+  "bunker_sin_bola": {
+   "value": "Swings de práctica sin bola lanzando arena fuera del bunker",
+   "sourceIds": [
+    "GOLFCOM_BUNKER_STENZEL"
+   ],
+   "verified": true
+  },
+  "chip_talon_levantado": {
+   "value": "Chips con el talón trasero levantado para mantener el punto bajo adelante y no echarse atrás",
+   "sourceIds": [
+    "GOLFCOM_CHIP10"
+   ],
+   "verified": true
+  },
+  "putt_caida_bola": {
+   "value": "Dejar caer una bola desde los ojos en el address: debe caer sobre la bola (ojos sobre la línea)",
+   "sourceIds": [
+    "GOLFCOM_PUTT"
+   ],
+   "verified": true
+  },
+  "driver_goldilocks": {
+   "value": "Golpear con pies juntos, postura media y ancha; ensanchar hasta que empeore el contacto y retroceder un punto",
+   "sourceIds": [
+    "GOLFCOM_DRIVERSTANCE"
+   ],
+   "verified": true
+  },
+  "pendientes": {
+   "value": "Practicar en lies irregulares fuera de la alfombra plana",
+   "sourceIds": [
+    "GOLFCOM_UNEVEN"
+   ],
+   "verified": true
+  }
+ },
+ "sources": [
+  {
+   "id": "TM2023",
+   "apa7": "Trackman Editorial Team. (2024, 2 de mayo). New PGA & LPGA Tour averages [Blog; tablas 2023]. Trackman.",
+   "url": "https://www.trackman.com/blog/introducing-updated-tour-averages",
+   "verified": true,
+   "accessed": "2026-12-20",
+   "accessedVia": "curl (HTML) + imágenes de las tablas vía trackman.com/_next/image"
+  },
+  {
+   "id": "TM_PREV",
+   "apa7": "TrackMan. (s.f.). PGA Tour averages / LPGA Tour averages [Imagen; versión previa].",
+   "url": "https://a.storyblok.com/f/117513/1080x1384/c4ab5f6f1c/trackman_tour_avg.jpg",
+   "verified": true,
+   "accessed": "2026-12-20",
+   "accessedVia": "imagen vía trackman.com/_next/image"
+  },
+  {
+   "id": "TM_PARAM_BLOGS",
+   "apa7": "TrackMan. (2024, 23 de septiembre). What is club speed? / Ball speed / Launch angle / Spin rate / Attack angle / Smash factor [Blog].",
+   "url": "https://www.trackman.com/blog/what-is-club-speed",
+   "verified": true,
+   "accessed": "2026-12-20",
+   "accessedVia": "curl (HTML)"
+  },
+  {
+   "id": "GOLFCOM2019",
+   "apa7": "Kerr-Dineen, L. (2019, 23 de abril). This is how far PGA and LPGA Tour players hit it with every club. GOLF.com.",
+   "url": "https://golf.com/instruction/2019/04/23/pga-tour-lpga-players-trackman-stats/",
+   "verified": true,
+   "accessed": "2026-12-20",
+   "accessedVia": "curl (HTML)"
+  },
+  {
+   "id": "GOLFCOM_HCP",
+   "apa7": "Kerr-Dineen, L. (2021, 3 de febrero). Here's how fast golfers swing their driver based on handicap. GOLF.com.",
+   "url": "https://golf.com/instruction/how-fast-swing-driver-based-handicap/",
+   "verified": true,
+   "accessed": "2026-12-20",
+   "accessedVia": "curl (HTML + gráficos PNG)"
+  },
+  {
+   "id": "USGA_R22_01",
+   "apa7": "USGA & R&A. (s.f.). R22-01 Launch conditions of male and female golfers of different skill levels [Informe].",
+   "url": "https://usga.org/content/dam/usga/pdf/Equipment/R22-01%20Launch%20conditions%20of%20male%20and%20female%20golfers%20of%20different%20skill%20levels.pdf",
+   "verified": false,
+   "accessed": null,
+   "accessedVia": "Access Denied (Akamai, bloqueo del sitio)"
+  },
+  {
+   "id": "MYERS2008",
+   "apa7": "Myers, J., Lephart, S., Tsai, Y.-S., Sell, T., Smoliga, J., & Jolly, J. (2008). The role of upper torso and pelvis rotation in driving performance during the golf swing. Journal of Sports Sciences, 26(2), 181–188. https://doi.org/10.1080/02640410701373543",
+   "url": "https://chs.uky.edu/sites/default/files/2023-12/Myers_2008_Role%20of%20upper%20torso%20and%20pelvis%20during%20golf%20swing.pdf",
+   "verified": true,
+   "accessed": "2026-12-20",
+   "accessedVia": "curl + pdftotext"
+  },
+  {
+   "id": "GROBER2006",
+   "apa7": "Grober, R. D., & Cholewicki, J. (2006). Towards a biomechanical understanding of tempo in the golf swing [Preprint]. arXiv. https://arxiv.org/abs/physics/0611291",
+   "url": "https://arxiv.org/pdf/physics/0611291",
+   "verified": true,
+   "accessed": "2026-12-20",
+   "accessedVia": "curl + pdftotext"
+  },
+  {
+   "id": "NOVOSEL2004",
+   "apa7": "Novosel, J., & Garrity, J. (2004). Tour tempo. Doubleday.",
+   "url": null,
+   "verified": true,
+   "accessed": "2026-12-20",
+   "accessedVia": "referencia tomada de la lista de referencias de GROBER2006 (libro no consultado)"
+  },
+  {
+   "id": "MGS_TEMPO",
+   "apa7": "MyGolfSpy. (s.f.). \"The ideal tempo is 3 to 1\": Myth or fact? Here's what tour players do.",
+   "url": "https://mygolfspy.com/news-opinion/the-ideal-tempo-is-3-to-1-myth-or-fact-heres-what-tour-players-do/",
+   "verified": false,
+   "accessed": null,
+   "accessedVia": "desafío Cloudflare; solo resumen de WebSearch"
+  },
+  {
+   "id": "BALLBEST2007a",
+   "apa7": "Ball, K. A., & Best, R. J. (2007). Different centre of pressure patterns within the golf stroke I: Cluster analysis. Journal of Sports Sciences, 25(7), 757–770.",
+   "url": null,
+   "verified": false,
+   "accessed": null,
+   "accessedVia": "solo resumen de WebSearch"
+  },
+  {
+   "id": "BALLBEST2007b",
+   "apa7": "Ball, K. A., & Best, R. J. (2007). Different centre of pressure patterns within the golf stroke II: Group-based analysis. Journal of Sports Sciences, 25(7), 771–779.",
+   "url": null,
+   "verified": false,
+   "accessed": null,
+   "accessedVia": "solo resumen de WebSearch"
+  },
+  {
+   "id": "BALLBEST2011",
+   "apa7": "Ball, K. A., & Best, R. J. (2011). Golf styles and centre of pressure patterns when using different golf clubs. Journal of Sports Sciences.",
+   "url": "https://vuir.vu.edu.au/9101/",
+   "verified": false,
+   "accessed": null,
+   "accessedVia": "solo resumen de WebSearch"
+  },
+  {
+   "id": "GM_BALLPOS",
+   "apa7": "Dawkins, K. (2022, 8 de febrero). Perfect ball position with every club. Golf Monthly.",
+   "url": "https://www.golfmonthly.com/videos/golf-swing-tips/perfect-ball-position-every-club",
+   "verified": true,
+   "accessed": "2026-12-20",
+   "accessedVia": "curl (HTML)"
+  },
+  {
+   "id": "GM_WEIGHT",
+   "apa7": "Baker, K. (2021, 22 de julio). Weight distribution in the golf swing. Golf Monthly.",
+   "url": "https://www.golfmonthly.com/videos/golf-swing-tips/weight-distribution-in-the-golf-swing",
+   "verified": true,
+   "accessed": "2026-12-20",
+   "accessedVia": "curl (HTML)"
+  },
+  {
+   "id": "GM_STANCE",
+   "apa7": "Emerson, B. (2022, 8 de abril). How wide should your golf stance be? Golf Monthly.",
+   "url": "https://www.golfmonthly.com/videos/golf-swing-tips/how-wide-should-your-golf-stance-be",
+   "verified": true,
+   "accessed": "2026-12-20",
+   "accessedVia": "curl (HTML)"
+  },
+  {
+   "id": "GOLFCOM_COMPLETE",
+   "apa7": "GOLF.com Staff. (2019, 25 de abril). The complete guide on how to hit a golf ball. GOLF.com.",
+   "url": "https://golf.com/instruction/the-complete-guide-on-how-to-hit-a-golf-ball/",
+   "verified": true,
+   "accessed": "2026-12-20",
+   "accessedVia": "curl (HTML)"
+  },
+  {
+   "id": "GOLFCOM_DRIVERSTANCE",
+   "apa7": "MacClurg, M. (2026, 14 de febrero). Is your driver stance too wide? Here's how to nail your foot position. GOLF.com.",
+   "url": "https://golf.com/instruction/is-driver-stance-too-wide-foot-position/",
+   "verified": true,
+   "accessed": "2026-12-20",
+   "accessedVia": "curl (HTML)"
+  },
+  {
+   "id": "GOLFCOM_UNEVEN",
+   "apa7": "Weir, G. (2018, 22 de octubre). Hit the slopes! Master any lie with our comprehensive guide. GOLF.com.",
+   "url": "https://golf.com/instruction/master-any-lie-with-our-comprehensive-guide/",
+   "verified": true,
+   "accessed": "2026-12-20",
+   "accessedVia": "curl (HTML)"
+  },
+  {
+   "id": "GOLFCOM_CAMPBELL",
+   "apa7": "Dimengo, N. (2024, 15 de octubre). A major champ's 4 keys for the ideal setup in greenside bunkers. GOLF.com.",
+   "url": "https://golf.com/instruction/bunker-shots/michael-campbell-greenside-bunkers-setup-keys/",
+   "verified": true,
+   "accessed": "2026-12-20",
+   "accessedVia": "curl (HTML)"
+  },
+  {
+   "id": "GOLFCOM_BRYSON",
+   "apa7": "Melton, Z. (2024, 17 de junio). Bryson DeChambeau says this is the 'most important thing' on bunker shots. GOLF.com.",
+   "url": "https://golf.com/instruction/bunker-shots/bryson-dechambeau-control-distance-bunkers-play-smart/",
+   "verified": true,
+   "accessed": "2026-12-20",
+   "accessedVia": "curl (HTML)"
+  },
+  {
+   "id": "GOLFCOM_BUNKER_STENZEL",
+   "apa7": "Stenzel, K. (2024, 27 de abril). 10 ways to simplify greenside bunker shots. GOLF.com.",
+   "url": "https://golf.com/instruction/bunker-shots/10-ways-simplify-greenside-bunker-shots/",
+   "verified": true,
+   "accessed": "2026-12-20",
+   "accessedVia": "curl (HTML)"
+  },
+  {
+   "id": "GOLFCOM_FWBUNKER",
+   "apa7": "Stenzel, K. (2026, 12 de noviembre). 5 tips for hitting fairway bunker shots with confidence. GOLF.com.",
+   "url": "https://golf.com/instruction/bunker-shots/five-tips-hit-fairway-bunker-shots-with-confidence/",
+   "verified": true,
+   "accessed": "2026-12-20",
+   "accessedVia": "curl (HTML)"
+  },
+  {
+   "id": "GOLFCOM_UNDERTREE",
+   "apa7": "Dimengo, N. (2023, 20 de septiembre). Stuck under a tree? Escape trouble and save strokes by doing this. GOLF.com.",
+   "url": "https://golf.com/instruction/approach-shots/5-steps-hitting-golf-shot-under-tree/",
+   "verified": true,
+   "accessed": "2026-12-20",
+   "accessedVia": "curl (HTML)"
+  },
+  {
+   "id": "GOLFCOM_CHIP_SIECKMANN",
+   "apa7": "Sieckmann, J. (2021, 12 de septiembre). Follow these 4 steps to nail your chipping setup every time. GOLF.com.",
+   "url": "https://golf.com/instruction/short-game/four-steps-nail-chipping-setup/",
+   "verified": true,
+   "accessed": "2026-12-20",
+   "accessedVia": "curl (HTML)"
+  },
+  {
+   "id": "GOLFCOM_CHIP_STENZEL",
+   "apa7": "Stenzel, K. (2021, 5 de noviembre). A step-by-step guide to the perfect setup for can't-miss chips. GOLF.com.",
+   "url": "https://golf.com/instruction/short-game/perfect-setup-for-cant-miss-chips/",
+   "verified": true,
+   "accessed": "2026-12-20",
+   "accessedVia": "curl (HTML)"
+  },
+  {
+   "id": "GOLFCOM_CHIP10",
+   "apa7": "Stenzel, K. (2023, 12 de agosto). 10 steps to become the ultimate chipper. GOLF.com.",
+   "url": "https://golf.com/instruction/short-game/10-steps-become-ultimate-chipper-kellie-stenzel/",
+   "verified": true,
+   "accessed": "2026-12-20",
+   "accessedVia": "curl (HTML)"
+  },
+  {
+   "id": "GOLFCOM_PUTT",
+   "apa7": "Melton, Z. (2026, 30 de septiembre). This simple putting setup test will perfect your aim line. GOLF.com.",
+   "url": "https://golf.com/instruction/putting/make-more-putts-setup-adjustment-stephen-sweeney/",
+   "verified": true,
+   "accessed": "2026-12-20",
+   "accessedVia": "curl (HTML)"
+  }
+ ]
+}
