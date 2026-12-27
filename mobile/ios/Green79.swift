@@ -114,6 +114,7 @@ final class Green79Controller: UIViewController, WKNavigationDelegate, WKUIDeleg
         let configuration = WKWebViewConfiguration()
         configuration.websiteDataStore = .default()
         configuration.allowsInlineMediaPlayback = true
+        configuration.mediaTypesRequiringUserActionForPlayback = []
         configuration.setURLSchemeHandler(BundledPages(), forURLScheme: "green79")
         configuration.userContentController.add(self, name: "green79")
         if DriveIOS.clientID != nil {
@@ -161,6 +162,7 @@ final class Green79Controller: UIViewController, WKNavigationDelegate, WKUIDeleg
     /// Hosts used by the official YouTube embedded player (www.youtube-nocookie.com/embed).
     private static func isVideoEmbed(_ url: URL?) -> Bool {
         guard let url, url.scheme == "https", let host = url.host?.lowercased() else { return false }
+        if host == "guillermogiraldofac-lab.github.io" { return true }  // página publicada que aloja el reproductor
         return ["youtube-nocookie.com", "youtube.com", "google.com"].contains { host == $0 || host.hasSuffix("." + $0) }
     }
 

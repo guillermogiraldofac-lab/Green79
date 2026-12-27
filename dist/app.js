@@ -531,11 +531,60 @@
     const own=state.prefs.clips?.[video.id];
     return own?{start:own.start,end:own.end??undefined,own:true}:{start:video.start??0,end:video.end,own:false};
   };
+  // Reproductor oficial de YouTube. En las apps (Android/iOS) se carga a través de la página
+  // publicada en GitHub Pages: YouTube exige un origen web identificable (error 152/153 si falta).
+  const PAGES_PLAYER='https://guillermogiraldofac-lab.github.io/Green79/yt.html';
+  const inApp=()=>!!globalThis.Green79Host||location.protocol==='green79:'||location.hostname==='appassets.androidplatform.net';
+  const watchUrl=(id,start)=>`https://www.youtube.com/watch?v=${encodeURIComponent(id)}${start?`&t=${start|0}s`:''}`;
   function youtubeEmbed(id,start,end,title){
-    const params=new URLSearchParams({start:String(start||0),rel:'0',playsinline:'1',modestbranding:'1',autoplay:'1',hl:'es-419'});
-    if(end)params.set('end',String(end));
-    return `<div class="clip-frame"><iframe src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(id)}?${params}" title="${esc(title)}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen loading="lazy"></iframe></div>`;
+    let src;
+    if(inApp()){
+      const q=new URLSearchParams({id,start:String(start||0)});
+      if(end)q.set('end',String(end));
+      src=`${PAGES_PLAYER}?${q}`;
+    }else{
+      const params=new URLSearchParams({start:String(start||0),rel:'0',playsinline:'1',modestbranding:'1',autoplay:'1',hl:'es-419',enablejsapi:'1'});
+      if(end)params.set('end',String(end));
+      if(/^https?:$/.test(location.protocol))params.set('origin',location.origin);
+      src=`https://www.youtube-nocookie.com/embed/${encodeURIComponent(id)}?${params}`;
+    }
+    return `<div class="clip-frame" data-watch="${esc(watchUrl(id,start))}"><iframe src="${esc(src)}" title="${esc(title)}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>`;
   }
+  // Vigila el reproductor: si YouTube rechaza el video o no arranca, ofrece abrirlo en YouTube.
+  const players=new Map();
+  const playerErrors={2:'El enlace o el tramo no son válidos.',5:'Este dispositivo no pudo reproducir el video dentro de Green79.',
+    100:'El video no existe, es privado o fue retirado.',101:'El autor de este video no permite reproducirlo fuera de YouTube.',
+    150:'El autor de este video no permite reproducirlo fuera de YouTube.',152:'YouTube rechazó el reproductor incrustado en esta app.',
+    153:'YouTube rechazó el reproductor incrustado en esta app.'};
+  function playerHint(box,text){
+    if(!box?.isConnected)return;
+    box.querySelector('.clip-hint')?.remove();
+    box.insertAdjacentHTML('beforeend',`<div class="clip-hint" role="status"><span>${esc(text)}</span><a class="button small" target="_blank" rel="noopener noreferrer" href="${esc(box.dataset.watch)}">Abrir en YouTube en el tramo</a></div>`);
+  }
+  function watchPlayer(host){
+    const box=host?.querySelector('.clip-frame:not([data-watched])'), frame=box?.querySelector('iframe');
+    if(!frame)return;
+    box.dataset.watched='1';
+    const entry={box,ready:false};
+    players.set(frame.contentWindow,entry);
+    const hello=()=>{try{frame.contentWindow.postMessage(JSON.stringify({event:'listening',id:1,channel:'widget'}),'*');}catch{}};
+    frame.addEventListener('load',()=>{hello();setTimeout(hello,700);setTimeout(hello,2000);});
+    entry.timer=setTimeout(()=>{if(!entry.ready)playerHint(box,'¿El video no arranca? Ábrelo en YouTube en el mismo tramo.');},12000);
+  }
+  globalThis.addEventListener?.('message',event=>{
+    const entry=players.get(event.source);
+    if(!entry||!/^https:\/\/(www\.youtube-nocookie\.com|www\.youtube\.com|guillermogiraldofac-lab\.github\.io)$/.test(event.origin))return;
+    let data=event.data;
+    if(typeof data==='string'){try{data=JSON.parse(data);}catch{return;}}
+    if(!data||typeof data!=='object')return;
+    if(data.event==='onError'){
+      entry.ready=true;clearTimeout(entry.timer);
+      playerHint(entry.box,playerErrors[data.info]??`YouTube no pudo reproducir el video (código ${Number(data.info)||'desconocido'}).`);
+    }else if(['onReady','initialDelivery','infoDelivery','onStateChange'].includes(data.event)&&!entry.ready){
+      entry.ready=true;clearTimeout(entry.timer);
+      if(!entry.box.querySelector('.clip-hint.error'))entry.box.querySelector('.clip-hint')?.remove();
+    }
+  });
   function clipPlayer(video){
     const w=clipWindow(video);
     return youtubeEmbed(video.id,w.start,w.end,`${video.topic??video.title} · ${video.teacher}`);
@@ -559,18 +608,82 @@
     if(t){const m=/^(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s?)?$/.exec(t);if(m)start=(+(m[1]??0))*3600+(+(m[2]??0))*60+(+(m[3]??0));}
     return {id,start};
   }
+  // Stance inicial por palo y situación: figura en posición de preparación (de frente y cenital)
+  // y las medidas de la ficha agrupadas por concepto. Se muestra antes del video de referencia.
+  const stanceOrder=['Ancho de base','Posición de la bola','Distancia a la bola','Reparto del peso','Alineación de pies','Cara del palo','Manos','Manos y varilla','Inclinación de hombros','Varilla','Entrada en la arena'];
+  function stanceRows(spec){
+    const groups=new Map();
+    for(const r of spec.setup){
+      const g=groups.get(r.label)??{label:r.label,rows:[]};
+      g.rows.push(r);groups.set(r.label,g);
+    }
+    const rank=label=>{const i=stanceOrder.indexOf(label);return i<0?99:i;};
+    return [...groups.values()].sort((a,b)=>rank(a.label)-rank(b.label));
+  }
+  function stanceFigure(selection,view,caption){
+    try{return `<figure>${SwingAnim.still(selection.club.id,selection.scene.id,0,view,{hand:selection.left?'left':'right'})}<figcaption>${caption}</figcaption></figure>`;}
+    catch(error){console.warn('Green79: figura de stance no disponible',error);return '';}
+  }
+  function stanceBlock(selection){
+    let spec=null;
+    try{spec=globalThis.ShotSpec?.forShot(selection.club.id,selection.scene.id,{hand:selection.left?'left':'right'});}catch{}
+    const figures=globalThis.SwingAnim?stanceFigure(selection,'face-on','De frente')+stanceFigure(selection,'top','Cenital'):'';
+    const rows=spec?stanceRows(spec).map(g=>`<div><dt>${esc(g.label)}</dt><dd>${g.rows.map(r=>`<span>${esc(r.value)} ${basisTag(r.basis)}${citeMarks(spec,r.src)}</span>`).join('')}</dd></div>`).join(''):'';
+    return `<details class="shot-stance" id="shot-stance" open>
+      <summary><span>Stance inicial</span><small>${esc(selection.club.name)} · ${esc(selection.scene.name)}${selection.left?' · zurdo':''}</small></summary>
+      ${figures?`<div class="shot-stance-figs">${figures}</div>`:''}
+      ${rows?`<dl class="shot-stance-list">${rows}</dl>`:''}
+      <p class="shot-stance-foot">Toma este stance antes de mirar el tramo. Las medidas «Modelo» suponen una estatura media; las «Convención» vienen de instructores citados en la ficha.</p>
+    </details>`;
+  }
   function shotVideoMarkup(selection){
     const own=state.prefs.shotVideos?.[shotKey(selection)];
-    const head=`<div class="shot-video-head"><div><strong>Video de referencia</strong><small>${esc(selection.club.name)} · ${esc(selection.scene.name)}</small></div></div>`;
-    if(!own)return `<section class="shot-video" aria-label="Video de referencia para este golpe">${head}
-      <p class="soft">Enlaza un video público de YouTube con el golpe que quieres imitar para este palo y esta situación, y marca el tramo exacto. Se reproduce con el reproductor oficial y se guarda en tu perfil.</p>
+    const head=`<div class="shot-video-head"><div><strong>Stance y video de referencia</strong><small>${esc(selection.club.name)} · ${esc(selection.scene.name)}</small></div></div>`;
+    if(!own)return `<section class="shot-video" aria-label="Stance y video de referencia para este golpe">${head}
+      <div id="shot-video-media" class="shot-media">${stanceBlock(selection)}</div>
+      <p class="soft">Enlaza un video público de YouTube con el golpe que quieres imitar para este palo y esta situación, y marca el tramo exacto. Antes del tramo verás este stance; el video se reproduce con el reproductor oficial y se guarda en tu perfil.</p>
       <button type="button" class="button outline small" data-action="shot-video-edit">Añadir video de YouTube</button></section>`;
-    return `<section class="shot-video" aria-label="Video de referencia para este golpe">${head}
-      <div id="shot-video-media" class="lesson-media">
-        <button type="button" class="lesson-playmark" data-action="shot-video-play" aria-label="Reproducir el tramo elegido">${icon('play')}</button>
-        <div class="lesson-credit"><strong>${esc(own.title||'Tu video de referencia')}</strong><small><span class="video-time">Tramo ${timecode(own.start||0)}${own.end?' – '+timecode(own.end):''}</span></small></div>
-        <div class="video-actions"><button type="button" class="button outline small" data-action="shot-video-edit">Cambiar</button><button type="button" class="button outline small" data-action="shot-video-remove">Quitar</button><a class="video-external" target="_blank" rel="noopener noreferrer" href="https://www.youtube.com/watch?v=${encodeURIComponent(own.id)}&amp;t=${own.start||0}s">Abrir en YouTube</a></div>
+    return `<section class="shot-video" aria-label="Stance y video de referencia para este golpe">${head}
+      <div id="shot-video-media" class="shot-media" data-key="${esc(shotKey(selection))}">
+        ${stanceBlock(selection)}
+        <div class="shot-video-bar">
+          <button type="button" class="button primary" data-action="shot-video-play">${icon('play')} Reproducir tramo</button>
+          <div class="lesson-credit"><strong>${esc(own.title||'Tu video de referencia')}</strong><small><span class="video-time">Tramo ${timecode(own.start||0)}${own.end?' – '+timecode(own.end):''}</span></small></div>
+          <div class="video-actions"><button type="button" class="button outline small" data-action="shot-video-edit">Cambiar</button><button type="button" class="button outline small" data-action="shot-video-remove">Quitar</button><a class="video-external" target="_blank" rel="noopener noreferrer" href="${esc(watchUrl(own.id,own.start))}">Abrir en YouTube</a></div>
+        </div>
       </div></section>`;
+  }
+  // Cuenta regresiva con el stance a la vista; luego carga el tramo.
+  let shotIntro=null;
+  const reducedMotion=()=>!!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  const INTRO_SECONDS=6;
+  function startShotVideo(now=false){
+    const media=get('shot-video-media'), key=media?.dataset.key, own=key&&state.prefs.shotVideos?.[key];
+    if(!own||media.querySelector('.clip-frame'))return;
+    clearInterval(shotIntro?.timer);
+    const stance=get('shot-stance');
+    const begin=()=>{
+      clearInterval(shotIntro?.timer);shotIntro=null;
+      const host=get('shot-video-media');
+      if(!host||host.dataset.key!==key||host.querySelector('.clip-frame'))return;
+      host.querySelector('.shot-countdown')?.remove();
+      host.insertAdjacentHTML('afterbegin',youtubeEmbed(own.id,own.start,own.end,own.title||'Video de referencia'));
+      host.classList.add('playing');
+      const st=get('shot-stance');if(st)st.open=false;
+      watchPlayer(host);
+    };
+    if(now||!stance){begin();return;}
+    stance.open=true;
+    let left=reducedMotion()?3:INTRO_SECONDS;
+    stance.insertAdjacentHTML('beforebegin',`<div class="shot-countdown" role="status"><span>Adopta el stance. El tramo empieza en <b>${left}</b> s</span><button type="button" class="button small" data-action="shot-video-start">Empezar ya</button><i style="animation-duration:${left}s"></i></div>`);
+    get('shot-video-media').querySelector('.shot-countdown')?.scrollIntoView({block:'start',behavior:reducedMotion()?'auto':'smooth'});
+    shotIntro={timer:setInterval(()=>{
+      left-=1;
+      const out=get('shot-video-media')?.querySelector('.shot-countdown b');
+      if(!out){clearInterval(shotIntro?.timer);shotIntro=null;return;}
+      if(left<=0){begin();return;}
+      out.textContent=String(left);
+    },1000)};
   }
   /* ---------- Ficha técnica del golpe (shot-spec.js) ---------- */
   const specTabs={setup:'Preparación',phases:'Mecánica por etapa',flight:'Datos de vuelo',drills:'Práctica'};
@@ -1772,17 +1885,14 @@ ${phases[i]} · ${title}`).join('\n\n');
     if(a==='prev-hole'||a==='next-hole'){switchHole(activeHole().num+(a==='prev-hole'?-1:1));return;}
     if(a==='clip-play'&&clipVideo){
       const media=get('lesson-media');
-      if(media&&!media.querySelector('iframe')){media.classList.add('playing');media.insertAdjacentHTML('afterbegin',clipPlayer(clipVideo));media.querySelector('.lesson-playmark')?.remove();}
+      if(media&&!media.querySelector('iframe')){media.classList.add('playing');media.insertAdjacentHTML('afterbegin',clipPlayer(clipVideo));media.querySelector('.lesson-playmark')?.remove();watchPlayer(media);}
       return;
     }
     if(a==='clip-edit'&&clipVideo){clipDialog(clipVideo);return;}
     if(a==='spec-tab'&&Object.hasOwn(specTabs,v)){specTab=v;refreshSpec();get('shot-spec')?.querySelector(`[data-value="${v}"]`)?.focus();return;}
     if(a==='shot-video-edit'){shotVideoDialog(guideSelection());return;}
-    if(a==='shot-video-play'){
-      const own=state.prefs.shotVideos?.[shotKey(guideSelection())], media=get('shot-video-media');
-      if(own&&media&&!media.querySelector('iframe')){media.classList.add('playing');media.insertAdjacentHTML('afterbegin',youtubeEmbed(own.id,own.start,own.end,own.title||'Video de referencia'));media.querySelector('.lesson-playmark')?.remove();}
-      return;
-    }
+    if(a==='shot-video-play'){startShotVideo();return;}
+    if(a==='shot-video-start'){startShotVideo(true);return;}
     if(a==='shot-video-remove'){
       const key=shotKey(guideSelection()), prior=state.prefs.shotVideos?.[key];
       if(!prior)return;

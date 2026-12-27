@@ -69,6 +69,7 @@ public final class Green79Activity extends Activity {
         page = new WebView(this);
         page.getSettings().setJavaScriptEnabled(true);
         page.getSettings().setDomStorageEnabled(true);
+        page.getSettings().setMediaPlaybackRequiresUserGesture(false);
         page.getSettings().setAllowFileAccess(false);
         page.getSettings().setMixedContentMode(android.webkit.WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         page.setWebViewClient(new WebViewClient() {
@@ -147,8 +148,11 @@ public final class Green79Activity extends Activity {
         if (savedState == null || page.restoreState(savedState) == null) page.loadUrl(LOCAL_URL);
     }
 
+    /** Published Green79 page that hosts the YouTube player with an identifiable web origin. */
+    private static final String PAGES_HOST = "guillermogiraldofac-lab.github.io";
     private static final String[] VIDEO_HOSTS = {"youtube-nocookie.com", "youtube.com", "ytimg.com",
-            "googlevideo.com", "ggpht.com", "gstatic.com", "google.com"};
+            "googlevideo.com", "ggpht.com", "gstatic.com", "google.com", "googleapis.com",
+            PAGES_HOST};
 
     /** Hosts used by the official YouTube embedded player (www.youtube-nocookie.com/embed). */
     private static boolean isVideoEmbed(Uri url) {
