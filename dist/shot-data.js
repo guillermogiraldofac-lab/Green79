@@ -7,9 +7,21 @@ globalThis.Green79ShotData={
    "apa": "Dawkins, K. (2022, 8 de febrero). Perfect ball position with every club. Golf Monthly.",
    "url": "https://www.golfmonthly.com/videos/golf-swing-tips/perfect-ball-position-every-club"
   },
+  "GM_FAIRBUNKER": {
+   "apa": "Plummer, B. (2025, 3 de junio). Do you make these 4 crucial fairway bunker setup changes? (Peter Finch). Golf Monthly.",
+   "url": "https://www.golfmonthly.com/tips/4-crucial-fairway-bunker-setup-changes"
+  },
+  "GM_PUNCH": {
+   "apa": "Ellwood, J. (2021, 29 de marzo). How to play the low punch shot. Golf Monthly.",
+   "url": "https://www.golfmonthly.com/videos/long-game-tips/how-to-play-the-low-punch-shot"
+  },
   "GM_STANCE": {
    "apa": "Emerson, B. (2022, 8 de abril). How wide should your golf stance be? Golf Monthly.",
    "url": "https://www.golfmonthly.com/videos/golf-swing-tips/how-wide-should-your-golf-stance-be"
+  },
+  "GM_STANDDIST": {
+   "apa": "Elliott, A. (2022, 8 de junio). How far to stand from the golf ball. Golf Monthly.",
+   "url": "https://www.golfmonthly.com/tips/how-far-to-stand-from-the-golf-ball"
   },
   "GM_WEIGHT": {
    "apa": "Baker, K. (2021, 22 de julio). Weight distribution in the golf swing. Golf Monthly.",
@@ -39,9 +51,17 @@ globalThis.Green79ShotData={
    "apa": "GOLF.com Staff. (2019, 25 de abril). The complete guide on how to hit a golf ball. GOLF.com.",
    "url": "https://golf.com/instruction/the-complete-guide-on-how-to-hit-a-golf-ball/"
   },
+  "GOLFCOM_DOWNHILL": {
+   "apa": "GOLF.com. (2018, 16 de julio). How to handle a downhill lie in golf and hit the green. GOLF.com.",
+   "url": "https://golf.com/instruction/downhill-lie-tips/"
+  },
   "GOLFCOM_DRIVERSTANCE": {
    "apa": "MacClurg, M. (2026, 14 de febrero). Is your driver stance too wide? Here's how to nail your foot position. GOLF.com.",
    "url": "https://golf.com/instruction/is-driver-stance-too-wide-foot-position/"
+  },
+  "GOLFCOM_FORTIFY": {
+   "apa": "GOLF.com. (2018, 16 de enero). Fortify your setup for more consistency. GOLF.com.",
+   "url": "https://golf.com/instruction/fortify-your-setup-for-more-consistency/"
   },
   "GOLFCOM_FWBUNKER": {
    "apa": "Stenzel, K. (2026, 12 de noviembre). 5 tips for hitting fairway bunker shots with confidence. GOLF.com.",
@@ -50,6 +70,10 @@ globalThis.Green79ShotData={
   "GOLFCOM_PUTT": {
    "apa": "Melton, Z. (2026, 30 de septiembre). This simple putting setup test will perfect your aim line. GOLF.com.",
    "url": "https://golf.com/instruction/putting/make-more-putts-setup-adjustment-stephen-sweeney/"
+  },
+  "GOLFCOM_STENZEL_SETUP": {
+   "apa": "Stenzel, K. (2018, 28 de octubre). A simple tip to nail your setup every time. GOLF.com.",
+   "url": "https://golf.com/instruction/limit-variables-to-nail-your-setup/"
   },
   "GOLFCOM_UNDERTREE": {
    "apa": "Dimengo, N. (2023, 20 de septiembre). Stuck under a tree? Escape trouble and save strokes by doing this. GOLF.com.",
@@ -366,6 +390,15 @@ globalThis.Green79ShotData={
      "src": [
       "GM_WEIGHT"
      ]
+    },
+    {
+     "label": "Manos y muslos",
+     "value": "Una mano abierta entre el extremo del mango y los muslos, la misma con todos los palos",
+     "src": [
+      "GOLFCOM_FORTIFY",
+      "GOLFCOM_STENZEL_SETUP",
+      "GM_STANDDIST"
+     ]
     }
    ],
    "wood": [
@@ -382,6 +415,15 @@ globalThis.Green79ShotData={
      "src": [
       "GM_STANCE",
       "GOLFCOM_DRIVERSTANCE"
+     ]
+    },
+    {
+     "label": "Manos y muslos",
+     "value": "Una mano abierta entre el extremo del mango y los muslos, la misma con todos los palos",
+     "src": [
+      "GOLFCOM_FORTIFY",
+      "GOLFCOM_STENZEL_SETUP",
+      "GM_STANDDIST"
      ]
     }
    ],
@@ -407,6 +449,15 @@ globalThis.Green79ShotData={
      "src": [
       "GM_WEIGHT"
      ]
+    },
+    {
+     "label": "Manos y muslos",
+     "value": "Una mano abierta entre el extremo del mango y los muslos, la misma con todos los palos",
+     "src": [
+      "GOLFCOM_FORTIFY",
+      "GOLFCOM_STENZEL_SETUP",
+      "GM_STANDDIST"
+     ]
     }
    ],
    "i6": [
@@ -430,6 +481,15 @@ globalThis.Green79ShotData={
      "value": "Por igual entre ambos pies, sintiéndolo por delante de los tobillos",
      "src": [
       "GM_WEIGHT"
+     ]
+    },
+    {
+     "label": "Manos y muslos",
+     "value": "Una mano abierta entre el extremo del mango y los muslos, la misma con todos los palos",
+     "src": [
+      "GOLFCOM_FORTIFY",
+      "GOLFCOM_STENZEL_SETUP",
+      "GM_STANDDIST"
      ]
     }
    ],
@@ -455,6 +515,15 @@ globalThis.Green79ShotData={
      "src": [
       "GM_WEIGHT"
      ]
+    },
+    {
+     "label": "Manos y muslos",
+     "value": "Una mano abierta entre el extremo del mango y los muslos, la misma con todos los palos",
+     "src": [
+      "GOLFCOM_FORTIFY",
+      "GOLFCOM_STENZEL_SETUP",
+      "GM_STANDDIST"
+     ]
     }
    ],
    "wedge": [
@@ -470,6 +539,15 @@ globalThis.Green79ShotData={
      "value": "Con palos cortos, el mango y la varilla se inclinan levemente hacia el objetivo",
      "src": [
       "GOLFCOM_COMPLETE"
+     ]
+    },
+    {
+     "label": "Manos y muslos",
+     "value": "Una mano abierta entre el extremo del mango y los muslos, la misma con todos los palos",
+     "src": [
+      "GOLFCOM_FORTIFY",
+      "GOLFCOM_STENZEL_SETUP",
+      "GM_STANDDIST"
      ]
     }
    ]
@@ -518,6 +596,13 @@ globalThis.Green79ShotData={
      "value": "La mayor parte sobre la pierna delantera; mantenlo y gira alrededor de ese pie",
      "src": [
       "GOLFCOM_UNEVEN"
+     ]
+    },
+    {
+     "label": "Reparto del peso",
+     "value": "Cerca del 75 % en el pie delantero (el de abajo)",
+     "src": [
+      "GOLFCOM_DOWNHILL"
      ]
     },
     {
@@ -620,6 +705,13 @@ globalThis.Green79ShotData={
      "src": [
       "GOLFCOM_FWBUNKER"
      ]
+    },
+    {
+     "label": "Reparto del peso",
+     "value": "Cerca del 60 % en el lado delantero durante todo el swing",
+     "src": [
+      "GM_FAIRBUNKER"
+     ]
     }
    ],
    "rough": [
@@ -651,6 +743,13 @@ globalThis.Green79ShotData={
      "value": "Medio swing compacto, con subida y terminación iguales y cortas, para mantener la bola baja",
      "src": [
       "GOLFCOM_UNDERTREE"
+     ]
+    },
+    {
+     "label": "Reparto del peso",
+     "value": "Entre el 60 y el 65 % en el pie delantero, y ahí se queda durante el swing",
+     "src": [
+      "GM_PUNCH"
      ]
     }
    ],

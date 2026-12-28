@@ -70,6 +70,9 @@ public final class Green79Activity extends Activity {
         page.getSettings().setJavaScriptEnabled(true);
         page.getSettings().setDomStorageEnabled(true);
         page.getSettings().setMediaPlaybackRequiresUserGesture(false);
+        // The YouTube player (served from the published Green79 page) needs its own cookies.
+        android.webkit.CookieManager.getInstance().setAcceptCookie(true);
+        android.webkit.CookieManager.getInstance().setAcceptThirdPartyCookies(page, true);
         page.getSettings().setAllowFileAccess(false);
         page.getSettings().setMixedContentMode(android.webkit.WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         page.setWebViewClient(new WebViewClient() {

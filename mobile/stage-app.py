@@ -19,7 +19,7 @@ assets = output / "assets"
 assets.mkdir(exist_ok=True)
 for asset in (dist / "assets").iterdir():
     if asset.name.startswith("swing-") or asset.name in {
-        "hero.jpg", "icon.png", "icon-192.png", "green79-logo.svg"
+        "hero.jpg", "icon.png", "icon-192.png", "green79-logo.svg", "golfer.bin"
     }:
         shutil.copyfile(asset, assets / asset.name)
 

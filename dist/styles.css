@@ -621,3 +621,27 @@ button.lesson-playmark{border:0;cursor:pointer}
 .clip-hint .button{justify-self:start;background:var(--lime);color:var(--on-lime);border-color:transparent}
 @media (prefers-reduced-motion:reduce){.shot-countdown i{animation:none}}
 .shot-video .shot-video-bar>*{grid-area:auto;margin-top:0}
+.clip-open{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 12px;margin:-4px 0 8px;font-size:13px;color:var(--ink-muted)}
+/* Asistente 3D: stance, distancia al palo y fotogramas */
+.stance-3d{margin:0}
+.stance-3d .g79-svg,.gap-figure .g79-svg,.frame-card .g79-svg{display:block;width:100%;height:auto;border-radius:12px;background:#e7efe5}
+.stance-3d figcaption{margin-top:.6rem;display:grid;gap:.4rem}
+.stance-3d-list{display:grid;gap:.35rem;margin:0}
+.stance-3d-list>div{display:grid;grid-template-columns:minmax(7.5rem,auto) 1fr;gap:.6rem;align-items:baseline}
+.stance-3d-list dt{font-weight:700;color:var(--ink-soft,#41584b)}
+.stance-3d-list dd{margin:0;display:grid;gap:.15rem}
+.stance-3d-list small,.stance-3d-note,.stance-3d-sources{color:var(--muted,#5f7268);font-size:.82rem}
+.measure-toggle{display:flex;gap:.7rem;align-items:center;flex-wrap:wrap;margin:.4rem 0 .6rem}
+.measure-toggle small{color:var(--muted,#5f7268);flex:1 1 16rem}
+.gap-figure{margin:.9rem 0 0}
+.gap-figure figcaption{display:grid;gap:.2rem;margin-top:.45rem;font-size:.9rem}
+.frame-strip{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(17rem,86%);gap:.6rem;overflow-x:auto;padding:.2rem .1rem .6rem;scroll-snap-type:x mandatory}
+.frame-card{all:unset;box-sizing:border-box;display:grid;gap:.3rem;cursor:pointer;scroll-snap-align:start;border:2px solid transparent;border-radius:14px;padding:.25rem;background:var(--card,#fff)}
+.frame-card.picked{border-color:var(--lime,#9bc53d)}
+.frame-card:focus-visible{outline:3px solid var(--focus,#2b6cb0);outline-offset:2px}
+.frame-card small{color:var(--muted,#5f7268);font-size:.78rem;line-height:1.3}
+.frame-stage{font-weight:700;font-size:.9rem}
+.frame-photo{margin:0;display:grid;gap:.3rem;scroll-snap-align:start}
+.frame-photo img{width:100%;height:auto;border-radius:12px;display:block}
+.frame-photo img.mirrored{transform:scaleX(-1)}
+#guide-frames .guide-film-header{display:flex;justify-content:space-between;gap:.6rem;flex-wrap:wrap;align-items:center}

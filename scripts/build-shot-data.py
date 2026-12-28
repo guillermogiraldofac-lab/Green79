@@ -26,6 +26,9 @@ club={
           row('Manos y varilla','Con palos cortos, el mango y la varilla se inclinan levemente hacia el objetivo','GOLFCOM_COMPLETE')]
 }
 hand='(para diestros; si eres zurdo, invierte el lado)'
+hands_gap=row('Manos y muslos','Una mano abierta entre el extremo del mango y los muslos, la misma con todos los palos','GOLFCOM_FORTIFY','GOLFCOM_STENZEL_SETUP','GM_STANDDIST')
+for k in ('driver','wood','i5','wedge'): club[k].append(hands_gap)
+club['iron']=club['iron']+[hands_gap]
 scene={
  'up':[row('Hombros','Paralelos a la pendiente: hombro trasero más bajo, y así hasta el final','GOLFCOM_UNEVEN'),
        row('Posición de la bola','Algo más adelantada','GOLFCOM_UNEVEN'),
@@ -33,6 +36,7 @@ scene={
        row('Palo','Toma un palo más: la bola sale más alta','GOLFCOM_UNEVEN')],
  'down':[row('Hombros','Inclinados con la pendiente, y así hasta el impacto','GOLFCOM_UNEVEN'),
          row('Reparto del peso','La mayor parte sobre la pierna delantera; mantenlo y gira alrededor de ese pie','GOLFCOM_UNEVEN'),
+         row('Reparto del peso','Cerca del 75 % en el pie delantero (el de abajo)','GOLFCOM_DOWNHILL'),
          row('Posición de la bola','Al inclinarte con la pendiente queda, en la práctica, entre el centro y atrás','GOLFCOM_UNEVEN'),
          row('Vuelo esperado','Sale más baja y rueda más','GOLFCOM_UNEVEN')],
  'above':[row('Agarre','Baja las manos en el mango, casi hasta el metal','GOLFCOM_UNEVEN'),
@@ -45,11 +49,13 @@ scene={
            row('Varilla','Sin inclinación hacia el objetivo, salvo en arena compacta','GOLFCOM_BUNKER_STENZEL')],
  'fairbunker':[row('Contacto','Bola primero y luego un poco de arena; no intentes recogerla limpia','GOLFCOM_FWBUNKER'),
                row('Posición de la bola','En el centro o ligeramente atrás','GOLFCOM_FWBUNKER'),
-               row('Palo','Con loft suficiente para superar el labio','GOLFCOM_FWBUNKER')],
+               row('Palo','Con loft suficiente para superar el labio','GOLFCOM_FWBUNKER'),
+               row('Reparto del peso','Cerca del 60 % en el lado delantero durante todo el swing','GM_FAIRBUNKER')],
  'rough':[row('Posición de la bola','En rough profundo con wedge, cerca de una bola por detrás del centro','GM_BALLPOS')],
  'tree':[row('Plan','Elige la salida segura bajo las ramas antes de elegir el palo','GOLFCOM_UNDERTREE'),
          row('Posición de la bola','En el centro de la base','GOLFCOM_UNDERTREE'),
-         row('Swing','Medio swing compacto, con subida y terminación iguales y cortas, para mantener la bola baja','GOLFCOM_UNDERTREE')],
+         row('Swing','Medio swing compacto, con subida y terminación iguales y cortas, para mantener la bola baja','GOLFCOM_UNDERTREE'),
+         row('Reparto del peso','Entre el 60 y el 65 % en el pie delantero, y ahí se queda durante el swing','GM_PUNCH')],
  'fringe':[row('Base','Estrecha, con el pie delantero unos centímetros atrás (base abierta)','GOLFCOM_CHIP_SIECKMANN'),
            row('Reparto del peso','Cerca del 60 % en el pie delantero','GOLFCOM_CHIP_SIECKMANN'),
            row('Varilla','Inclinada 6–8° hacia el objetivo según Sieckmann; Stenzel prefiere apenas una ligera inclinación, con el mango frente al centro del cuerpo','GOLFCOM_CHIP_SIECKMANN','GOLFCOM_CHIP_STENZEL'),

@@ -318,11 +318,14 @@ test('Asistente: 13 palos por 12 escenarios, 5 fases y archivos accesibles',asyn
   for(const asset of assets)await access(new URL(asset,dist));
   assert.match(b.rendered(),/Análisis del swing/);
   assert.match(b.rendered(),/Compara tu swing/);
-  assert.equal((b.rendered().match(/data-action="phase"/g)??[]).length,5);
+  // cinco botones de etapa y cinco fotogramas de referencia
+  assert.equal((b.rendered().match(/data-action="phase"/g)??[]).length,10);
+  assert.equal((b.rendered().match(/class="frame-card/g)??[]).length,5);
+  assert.doesNotMatch(b.rendered(),/Corto ilustrado|id="guide-film"/);
   const select=(club,scene)=>b.submit('guide-form',{club,scene,distance:''});
   select('sw','bunker');
   assert.match(b.rendered(),/Salida de arena blanda|Salida de arena cercana/);
-  assert.match(b.rendered(),/swing-film-sand\.mp4/);
+  assert.match(b.rendered(),/swing-sand-1\.jpg/);
   select('i8','fairbunker');
   b.click('phase','3');
   assert.match(b.element('phase-content').innerHTML,/Bola antes que arena|bola antes de la arena/i);
@@ -331,7 +334,7 @@ test('Asistente: 13 palos por 12 escenarios, 5 fases y archivos accesibles',asyn
   select('i7','down');
   assert.match(b.rendered(),/pie delantero|pie inferior/i);
   select('putter','green');
-  assert.match(b.rendered(),/swing-film-putt\.mp4/);
+  assert.match(b.rendered(),/swing-putt-1\.jpg/);
 });
 
 test('Stance y setup: ilustraciones diferenciadas y un diagrama de contacto por consulta',async()=>{
@@ -346,7 +349,9 @@ test('Stance y setup: ilustraciones diferenciadas y un diagrama de contacto por 
     const diagram=SwingGraphics.contact(scene,club,stance,false);
     setupDiagrams.add(diagram.replace(/aria-label="[^"]+"/g,''));
     b.submit('guide-form',{club:club.id,scene:scene.id,distance:''});
-    const markup=b.rendered();
+    assert.match(b.rendered(),/Pies, bola y apoyo/);
+    b.click('stance-view','terrain');
+    const markup=b.rendered().replace(/<section class="guide-film"[\s\S]*?<\/section>/,'').replace(/<figure class="stance-3d">[\s\S]*?<\/figure>/,'')+b.element('stance-view').innerHTML;
     assert.match(markup,new RegExp('class="stance-art" data-scene="'+scene.id+'"'));
     assert.equal((markup.match(/class="stance-art"/g)??[]).length,1,scene.id);
     assert.doesNotMatch(markup,/<(img|video)[^>]*(swing-.*-1\.jpg|poster=)/,scene.id);
@@ -379,7 +384,8 @@ test('Stance y setup: ilustraciones diferenciadas y un diagrama de contacto por 
 
   b.submit('guide-form',{club:'driver',scene:'bunker',distance:''});
   assert.match(b.rendered(),/Sand wedge <span>· Búnker cercano/);
-  assert.match(b.rendered(),/Arena primero/);
+  b.click('stance-view','terrain');
+  assert.match(b.element('stance-view').innerHTML,/Arena primero/);
   assert.match(b.rendered(),/entra un poco detrás de la bola/);
   assert.doesNotMatch(b.rendered(),/Driver <span>· Búnker cercano/);
   b.globals.document.activeElement={id:'guide-club'};
@@ -656,47 +662,16 @@ test('Postura en pendientes: posición de la bola, apoyo e ilustración coherent
   assert.match(SwingLessons.forShot(sw,bunker.id,true).phases[3][1],/arena un poco detrás/);
 });
 
-test('Video guía: cinco saltos de reproducción y límite de un capítulo',async()=>{
-  const b=browserFixture({route:'guide',enableVideo:true});
-  const player=b.element('guide-film');
-  const phases=['Preparación','Subida','Parte alta','Impacto','Terminación'];
-  const subtitles=await b.blobs.get(player.tracks.at(-1).src).text();
-  for(const [index,name] of phases.entries()){
-    assert.match(subtitles,new RegExp(name));
-    b.click('phase',String(index));
-    assert.equal(player.currentTime,index*5);
-    assert.equal(player.paused,false);
-    assert.equal(player.dataset.lastChapter,String(index));
-    assert.match(b.element('film-chapter').textContent,new RegExp(name));
-    player.currentTime=(index+1)*5;
-    player.events.get('timeupdate')();
-    assert.equal(player.paused,true);
-    assert.ok(player.currentTime<(index+1)*5);
-  }
-  b.click('guide-film-play');
-  assert.equal(player.dataset.lastChapter,'');
-  assert.equal(player.paused,false);
-});
-
-test('Corto ilustrado: reproduce las cinco fases y permite pausar o saltar',()=>{
-  let timer;
+test('Fotogramas de referencia: cinco etapas rotuladas, selección y vista',()=>{
   const b=browserFixture({route:'guide'});
-  b.globals.setTimeout=callback=>{timer=callback;return 1;};
-  b.globals.clearTimeout=()=>{timer=null;};
-  b.click('clip-toggle');
-  assert.equal(b.element('clip-toggle').textContent,'Pausar');
-  for(const name of ['Subida','Parte alta','Impacto','Terminación']){
-    timer();
-    assert.match(b.element('clip-position').textContent,new RegExp(name));
-  }
-  timer();
-  assert.equal(b.element('clip-toggle').textContent,'Reproducir');
-  assert.equal(timer,null);
-  b.click('clip-toggle');
-  assert.match(b.element('clip-position').textContent,/Preparación/);
+  const phases=['Preparación','Subida','Parte alta','Impacto','Terminación'];
+  const frames=b.element('guide-frames').outerHTML??b.rendered();
+  for(const [index,name] of phases.entries())assert.match(b.rendered(),new RegExp('class="frame-stage">'+(index+1)+' · '+name));
   b.click('phase','3');
-  assert.equal(timer,null);
-  assert.match(b.element('clip-position').textContent,/Impacto/);
+  assert.match(b.element('phase-content').innerHTML,/./);
+  b.click('frame-view','face-on');
+  assert.match(b.element('guide-frames').outerHTML,/data-value="face-on" aria-pressed="true"/);
+  void frames;
 });
 
 test('Comparador: puntos corporales sintéticos, falta de imagen y apoyo del driver',()=>{

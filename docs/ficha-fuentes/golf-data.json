@@ -1498,6 +1498,54 @@
    "verified": true,
    "accessed": "2026-12-20",
    "accessedVia": "curl (HTML)"
+  },
+  {
+   "id": "GM_FAIRBUNKER",
+   "apa7": "Plummer, B. (2025, 3 de junio). Do you make these 4 crucial fairway bunker setup changes? (Peter Finch). Golf Monthly.",
+   "url": "https://www.golfmonthly.com/tips/4-crucial-fairway-bunker-setup-changes",
+   "verified": true,
+   "accessed": "2026-12-28",
+   "accessedVia": "curl (HTML): «keep around 60 percent of your weight on your lead side throughout the swing»"
+  },
+  {
+   "id": "GM_PUNCH",
+   "apa7": "Ellwood, J. (2021, 29 de marzo). How to play the low punch shot. Golf Monthly.",
+   "url": "https://www.golfmonthly.com/videos/long-game-tips/how-to-play-the-low-punch-shot",
+   "verified": true,
+   "accessed": "2026-12-28",
+   "accessedVia": "curl (HTML): «60 to 65 per cent of your weight» en el pie delantero"
+  },
+  {
+   "id": "GOLFCOM_DOWNHILL",
+   "apa7": "GOLF.com. (2018, 16 de julio). How to handle a downhill lie in golf and hit the green. GOLF.com.",
+   "url": "https://golf.com/instruction/downhill-lie-tips/",
+   "verified": true,
+   "accessed": "2026-12-28",
+   "accessedVia": "curl (HTML): «shift about 75 percent of your weight to your front, or downhill, foot»"
+  },
+  {
+   "id": "GOLFCOM_STENZEL_SETUP",
+   "apa7": "Stenzel, K. (2018, 28 de octubre). A simple tip to nail your setup every time. GOLF.com.",
+   "url": "https://golf.com/instruction/limit-variables-to-nail-your-setup/",
+   "verified": true,
+   "accessed": "2026-12-28",
+   "accessedVia": "curl (HTML): «Regardless of club, set your hands in the same place relative to your chest and thighs»"
+  },
+  {
+   "id": "GM_STANDDIST",
+   "apa7": "Elliott, A. (2022, 8 de junio). How far to stand from the golf ball. Golf Monthly.",
+   "url": "https://www.golfmonthly.com/tips/how-far-to-stand-from-the-golf-ball",
+   "verified": true,
+   "accessed": "2026-12-28",
+   "accessedVia": "curl (HTML): «the distance between your arms and thighs should remain constant»"
+  },
+  {
+   "id": "GOLFCOM_FORTIFY",
+   "apa7": "GOLF.com. (2018, 16 de enero). Fortify your setup for more consistency. GOLF.com.",
+   "url": "https://golf.com/instruction/fortify-your-setup-for-more-consistency/",
+   "verified": true,
+   "accessed": "2026-12-28",
+   "accessedVia": "curl (HTML): «fit an open hand between the butt of the club and your thighs — no more or no less»"
   }
  ]
 }

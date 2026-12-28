@@ -93,3 +93,30 @@
 .g79-anim__note strong{color:var(--g79-ink)}
 
 @media (prefers-reduced-motion:reduce){.g79-chip{transition:none}}
+
+/* Golfista 3D */
+.g79-anim__stage .g79-3d{position:absolute;pointer-events:none}
+.g79-anim__stage .g79-front{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none}
+.g79-anim__stage .g79-anim__hint{z-index:2}
+/* Medidas sobre la lámina (swing-measures.js) */
+.g79-svg .g79m-tag rect,.g79-svg .g79m-badge rect{fill:rgba(255,255,255,.93);stroke:#24513d;stroke-width:1}
+.g79-svg .g79m-tag text,.g79-svg .g79m-badge text{font:600 9.6px Inter,system-ui,sans-serif;fill:#163527}
+.g79-svg .g79m-badge rect{fill:#163527;stroke:none}.g79-svg .g79m-badge text{fill:#f4f9ee}
+.g79-svg .g79m-tag--gap rect{fill:#fff7d6;stroke:#9a6b00}.g79-svg .g79m-tag--soft rect{fill:rgba(255,255,255,.8);stroke:#7d958a}
+.g79-svg .g79m-pct rect{fill:#e8eef8;stroke:#3c5a8a}.g79-svg .g79m-pct.lead rect{fill:#e9f6c6;stroke:#4d7a12}
+.g79-svg .g79m-pct text{font-size:10.4px;font-weight:700}
+.g79-svg .g79m-dim{fill:none;stroke:#1f4f8a;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.g79-svg .g79m-dim--gap{stroke:#b07800;stroke-width:2}.g79-svg .g79m-dim--ball{stroke:#7a3fa0}
+.g79-svg .g79m-center{stroke:#1f4f8a;stroke-width:1.2;stroke-dasharray:3 3;opacity:.8}
+.g79-svg .g79m-ball{fill:none;stroke:#7a3fa0;stroke-width:2}
+.g79-svg .g79m-print{fill:#3c5a8a;stroke:#3c5a8a;stroke-width:1}.g79-svg .g79m-print.lead{fill:#5e9a12;stroke:#4d7a12}
+.g79-svg .g79m-bar .lead{fill:#7fb02a}.g79-svg .g79m-bar .trail{fill:#5d7fb3}
+.g79-svg .g79m-axis{stroke:#c2410c;stroke-width:2.2;stroke-linecap:round}
+.g79-svg .g79m-ref{stroke:#1f2d27;stroke-width:1.2;stroke-dasharray:4 3;opacity:.55;fill:none}
+.g79-svg .g79m-ref--plumb{stroke:#1f4f8a;opacity:.7}
+.g79-svg .g79m-arc{fill:none;stroke:#c2410c;stroke-width:1.6}
+.g79-svg .g79m-line{stroke-width:2.6;stroke-linecap:round}
+.g79-svg .g79m-sh{stroke:#c2410c}.g79-svg .g79m-hp{stroke:#1f6fb2}
+.g79-svg .g79m-ring{fill:none;stroke:#c2410c;stroke-width:2}
+.g79-svg .g79m-stage rect{fill:#163527;opacity:.9}.g79-svg .g79m-stage text{font:700 10.5px Inter,system-ui,sans-serif;fill:#e9f6c6}
+.g79-svg .g79m-bar text{font:700 10px Inter,system-ui,sans-serif;fill:#fff}

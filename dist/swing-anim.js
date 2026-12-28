@@ -360,10 +360,39 @@
     return {P,a,S,Hd,Lg,hosel,ball,phi,bend};
   }
 
+  // Distancia entre el extremo del mango y el frente del muslo delantero en la preparación.
+  // Convención (GOLF.com, 2018; Stenzel, 2018): una mano abierta, la misma con todos los palos.
+  const HAND_GAP=.13;
+  function buttGap(pose){
+    const y=Math.min(pose.butt[1],pose.LH[1]);
+    const t=clamp((pose.LH[1]-y)/((pose.LH[1]-pose.LK[1])||1),0,1);
+    const thighZ=pose.LH[2]+(pose.LK[2]-pose.LH[2])*t;
+    return pose.butt[2]-(thighZ+.075);
+  }
+  const gapCache=new Map();
   function buildSetup(clubIn,sceneIn,hand){
     const club=resolveClub(clubIn), scene=resolveScene(sceneIn);
     const style=styleFor(club,scene);
+    if(style==='putt'||style==='chip')return buildSetupCore(clubIn,sceneIn,hand,0);
+    const key=club.id+':'+scene;
+    if(gapCache.has(key))return buildSetupCore(clubIn,sceneIn,hand,gapCache.get(key));
+    let d0=0, s0=buildSetupCore(clubIn,sceneIn,hand,d0), g0=buttGap(poseAt(s0,0));
+    let d1=HAND_GAP-g0, s1=s0, g1=g0;
+    for(let i=0;i<6;i++){
+      s1=buildSetupCore(clubIn,sceneIn,hand,d1); g1=buttGap(poseAt(s1,0));
+      if(Math.abs(g1-HAND_GAP)<.004)break;
+      const slope=(g1-g0)/((d1-d0)||1e-6);
+      const next=d1+(HAND_GAP-g1)/(Math.abs(slope)>.05?slope:1);
+      d0=d1;g0=g1;d1=clamp(next,-.25,.25);
+    }
+    gapCache.set(key,d1);
+    return s1;
+  }
+  function buildSetupCore(clubIn,sceneIn,hand,dOut=0){
+    const club=resolveClub(clubIn), scene=resolveScene(sceneIn);
+    const style=styleFor(club,scene);
     const cfg=configFor(club,scene,style);
+    cfg.out+=dOut;
     // Inclinación del tronco resuelta para que el palo repose con un lie plausible en terreno llano.
     const flat={...cfg,crossK:0,bendD:0};
     let lo=12,hi=60;
@@ -661,8 +690,12 @@
     };
     const raw=p=>rawWith(cam,p);
     const depth=p=>dot(sub(world(p),cam.pos),cam.F);
-    const scale=frameScale(setup,cam.el,rawWith);
-    const ox=W/2, oy=(H-14)/2+2;
+    let scale=frameScale(setup,cam.el,rawWith);
+    let ox=W/2, oy=(H-14)/2+2;
+    if(view&&view.zoom&&Array.isArray(view.focus)){
+      const rc=raw(view.focus); scale*=view.zoom;
+      ox=W/2-rc[0]*scale; oy=H/2+rc[1]*scale;
+    }
     const proj=p=>{const r=raw(p);return [ox+r[0]*scale,oy-r[1]*scale,r[2]];};
     const mixP=(A,B,t)=>[lerp(A[0],B[0],t),lerp(A[1],B[1],t),lerp(A[2],B[2],t)];
     // Recorte contra el plano cercano: lo que queda detrás de la cámara no se dibuja.
@@ -686,7 +719,7 @@
       return out;
     };
     const visible=p=>depth(p)>=NEAR;
-    return {proj,scale,raw,cam,world,view:cam,depth,clipPoly,clipLine,visible,side:cam.side,front:cam.front,top:cam.top};
+    return {proj,scale,ox,oy,raw,cam,world,view:cam,depth,clipPoly,clipLine,visible,side:cam.side,front:cam.front,top:cam.top};
   }
 
   const f1=x=>Math.round(x*10)/10;
@@ -993,7 +1026,9 @@
     if(opts.refs!==false)g+=references(setup,pr,addr);
     g+=traceSvg(setup,pr,k);
     g+=ballAndFlight(setup,pr,k,true);
-    g+=figure(setup,pose,pr,'body');
+    if(opts.layer!=='back'&&!opts.noFigure)g+=figure(setup,pose,pr,'body');
+    if(opts.layer==='back')return `${SVG_STYLE}${DEFS}<rect class="g79-bg" width="${W}" height="${H}" rx="0"/><g${left?` transform="matrix(-1 0 0 1 ${W} 0)"`:''}>${g}</g>`;
+    if(opts.layer==='front')g='';
     g+=decorations(setup,pr,true);
     if(opts.error&&phase!==undefined){
       const key=setup.phaseKeys[phase];
@@ -1016,7 +1051,30 @@
       if(setup.style==='bunker'&&phase!==undefined&&phase<=1&&pr.front)
         labels+=`<text class="g79-label" x="${left?W-60:60}" y="94" text-anchor="middle">Cara abierta</text>`;
     }
-    return `${SVG_STYLE}${DEFS}<rect class="g79-bg" width="${W}" height="${H}" rx="0"/><g${mirror}>${g}</g>${labels}`;
+    if(opts.layer==='front')return `<g${mirror}>${g}</g>${opts.overlay||''}${labels}`;
+    return `${SVG_STYLE}${DEFS}<rect class="g79-bg" width="${W}" height="${H}" rx="0"/><g${mirror}>${g}</g>${opts.overlay||''}${labels}`;
+  }
+
+  /* ---------- Datos para el golfista 3D (Golfer3D) ---------- */
+  const r4=v=>Array.isArray(v)?v.map(x=>Math.round(x*1e4)/1e4):Math.round(v*1e4)/1e4;
+  function rigPayload(setup,pose,view){
+    const pr=makeProjector(setup,view), c=pr.cam;
+    const toe=norm(sub(pose.tip,pose.hosel));
+    const faceN=norm(cross(toe,pose.s));
+    const o={cam:{pos:r4(c.pos),R:r4(c.R),U:r4(c.U),F:r4(c.F),f:r4(c.dist*pr.scale),ox:r4(pr.ox),oy:r4(pr.oy),W,H},
+      left:setup.left,slope:r4(setup.slope),crossK:r4(setup.cfg.crossK||0),groundY0:r4(-(setup.cfg.sandSink||0)*.6),
+      kind:setup.club.kind,hl:setup.hl,hh:setup.hh,torso:r4(len(sub(pose.S,pose.P))),toe:r4(toe),faceN:r4(faceN),
+      lf:{heel:r4(pose.lf.heel),toe:r4(pose.lf.toe)},tf:{heel:r4(pose.tf.heel),toe:r4(pose.tf.toe)}};
+    for(const k of ['P','a','e','eh','S','LS','TS','LE','TE','leadHand','trailHand','LH','TH','LK','TK','LA','TA','head','neckBase','butt','hosel','s','G'])o[k]=r4(pose[k]);
+    return o;
+  }
+  const has3D=()=>!!globalThis.Golfer3D?.supported;
+  // Herramientas para dibujar medidas encima de la lámina (coordenadas ya espejadas para zurdos).
+  function overlayApi(setup,view,k){
+    const pr=makeProjector(setup,view);
+    const project=p=>{const q=pr.proj(p);return setup.left?[W-q[0],q[1],q[2]]:q;};
+    return {project,pose:()=>poseAt(setup,k),addr:()=>poseAt(setup,0),setup,cam:pr.cam,front:pr.front,side:pr.side,top:pr.top,W,H,
+      model:()=>globalThis.SwingAnim.model(setup.club,setup.scene,setup.left?'left':'right'),ground:(x,z)=>groundY(setup,x,z)};
   }
 
   /* ---------- Etiquetas accesibles ---------- */
@@ -1040,7 +1098,22 @@
     const v=(typeof view==='string'&&VIEWS[view])||(view&&typeof view==='object')?toCam(view):toCam(defaultView(sc));
     const ph=clamp(phase|0,0,4);
     const k=setup.phaseKeys[ph];
-    return `<svg class="g79-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(ariaLabel(setup,v,ph,opts.error))}">${sceneSvg(setup,v,k,{phase:ph,labels:opts.labels===true,error:!!opts.error})}</svg>`;
+    const k2=opts.k??k;
+    if(view&&typeof view==='object'&&view.zoom){
+      const fp=typeof view.focus==='string'?poseAt(setup,k2)[view.focus]:view.focus;
+      Object.assign(v,{zoom:view.zoom,focus:Array.isArray(view.focus)||!view.focus?view.focus:fp});
+      if(view.offset&&Array.isArray(v.focus))v.focus=add(v.focus,view.offset);
+    }
+    const o={phase:ph,labels:opts.labels===true,error:!!opts.error,overlay:opts.overlay?.(overlayApi(setup,v,k2),ph)};
+    const open=`<svg class="g79-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(opts.aria??ariaLabel(setup,v,ph,opts.error))}">`;
+    if(has3D()&&opts.realistic!==false){
+      const pose=poseAt(setup,k2), pr=makeProjector(setup,v);
+      const payload=esc(JSON.stringify(rigPayload(setup,pose,v)));
+      const fb=`<g class="g79-fallback"${setup.left?` transform="matrix(-1 0 0 1 ${W} 0)"`:''}>${figure(setup,pose,pr,'body')}</g>`;
+      const img=`<image data-g79-3d="${payload}" x="0" y="0" width="${W}" height="${H}" preserveAspectRatio="none"${setup.left?` transform="matrix(-1 0 0 1 ${W} 0)"`:''}/>`;
+      return open+sceneSvg(setup,v,k2,{...o,layer:'back'})+fb+img+sceneSvg(setup,v,k2,{...o,layer:'front'})+'</svg>';
+    }
+    return open+sceneSvg(setup,v,k2,o)+'</svg>';
   }
 
   /* ---------- Reproductor interactivo ---------- */
@@ -1106,11 +1179,24 @@
     const root=container.querySelector('.g79-anim');
     const ref=n=>root.querySelector(`[data-ref="${n}"]`);
     const svg=ref('svg');
+    let g3d=null, front=null;
+    if(has3D()&&options.realistic!==false){
+      front=document.createElementNS('http://www.w3.org/2000/svg','svg');
+      front.setAttribute('class','g79-svg g79-front');front.setAttribute('viewBox',`0 0 ${W} ${H}`);front.setAttribute('aria-hidden','true');
+      ref('stage').appendChild(front);
+      g3d=globalThis.Golfer3D.attach(ref('stage'));
+      ref('stage').insertBefore(front,null);
+    }
 
     function draw(){
       if(!alive)return;
       const atPhase=Math.abs(st.k-setup.phaseKeys[st.phase])<1e-3;
-      svg.innerHTML=sceneSvg(setup,st.cam,st.k,{phase:atPhase?st.phase:undefined,error:st.error&&atPhase&&!tween});
+      const o={phase:atPhase?st.phase:undefined,error:st.error&&atPhase&&!tween,overlay:options.overlay?.(overlayApi(setup,st.cam,st.k),atPhase?st.phase:undefined)};
+      if(g3d){
+        svg.innerHTML=sceneSvg(setup,st.cam,st.k,{...o,layer:'back'});
+        front.innerHTML=sceneSvg(setup,st.cam,st.k,{...o,layer:'front'});
+        g3d.draw(rigPayload(setup,poseAt(setup,st.k),st.cam));
+      }else svg.innerHTML=sceneSvg(setup,st.cam,st.k,o);
       svg.setAttribute('aria-label',ariaLabel(setup,st.cam,st.phase,st.error));
     }
     function updateText(){
@@ -1295,6 +1381,7 @@
       setView:v=>{setSpin(false);setCam(v);draw();},
       play,pause,
       setPhase:i=>{pause();goTo(i,false);},
+      redraw:()=>draw(),
       update(o={}){
         const wasPlaying=st.playing; pause();
         if(o.club!==undefined)st.club=o.club;
@@ -1307,6 +1394,7 @@
         if(wasPlaying)play();
       },
       destroy(){
+        g3d?.destroy();
         alive=false;stopTimers();cancelAnimationFrame(spinRaf);cancelAnimationFrame(drawQueued);
         root.removeEventListener('click',onClick);
         root.removeEventListener('keydown',onKey);

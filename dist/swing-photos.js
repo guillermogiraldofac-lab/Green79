@@ -53,7 +53,8 @@
     const film=globalThis.Green79EmbeddedFilms?.[filmFile]??'./assets/'+filmFile;
     const [title,,check,classVideo]=lesson.phases[phase];
     const classUrl=SwingLessons.videoUrl(classVideo);
-    return {picture,film,example,mirrored:left,matches,family,left,check,
+    const photos=Array.from({length:5},(_,i)=>{const f=`swing-${key}-${i+1}.jpg`;return globalThis.Green79EmbeddedPhotos?.[f]??'./assets/'+f;});
+    return {picture,film,photos,example,mirrored:left,matches,family,left,check,
       stage:`<div class="studio-caption"><strong>Referencia de la guía</strong><span>${club.name} · ${scene.name}</span></div>
         <p class="studio-phase-cue">${name} · ${title}</p>
         ${matches&&['driver','putt'].includes(key)?'':`<p class="studio-video-label">Referencia ilustrada para este golpe</p>${illustration(selection,phase,'comparison-clip')}`}

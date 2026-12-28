@@ -424,8 +424,12 @@
   const {swingPhases:phases,phaseTerms}=SwingLessons;
   const swingStudio=SwingStudio.create({phase:()=>phase,selectPhase,reference:index=>SwingPhotos.choose(guideSelection(),index),
     backupVideo:directDrive?backupSwingVideo:undefined});
-  const stanceViews={terrain:'Terreno y contacto',feet:'Pies y bola'};
-  let stanceView='terrain';
+  const stanceViews={front:'De frente',side:'De lado',grip:'Agarre',feet:'Desde arriba',terrain:'Contacto'};
+  let stanceView='front';
+  // Medidas sobre el golfista 3D en el análisis del swing (se pueden ocultar).
+  let guideMeasures=true;
+  const frameViews={'down-the-line':'De lado','face-on':'De frente'};
+  let frameView='down-the-line';
 
   const practiceScene=id=>id==='driver'?'tee':id==='putter'?'green':id==='sw'?'bunker':'fairway';
   let guideChanged='';
@@ -437,7 +441,8 @@
     const {club,scene,left}=guideSelection();
     swingAnim?.destroy();
     // The guide stays usable even if the animation cannot start (old WebView, minimal DOM).
-    try{swingAnim=SwingAnim.render(host,{club:club.id,scene:scene.id,hand:left?'left':'right',phase});}
+    const overlay=(api,ph)=>guideMeasures&&globalThis.SwingMeasures?SwingMeasures.phaseOverlay(api,ph,{label:false}):'';
+    try{swingAnim=SwingAnim.render(host,{club:club.id,scene:scene.id,hand:left?'left':'right',phase,overlay});}
     catch(error){swingAnim=null;console.warn('Green79: animación no disponible',error);}
   }
   function guideSelection(){
@@ -474,10 +479,11 @@
         <section class="card technique-section" aria-labelledby="technique-title">
           <div class="section-top"><span class="vignette lime">${icon('activity')}</span><div><h2 id="technique-title" tabindex="-1">Análisis del swing</h2><p>${esc(club.name)} · ${esc(scene.name)}</p></div></div>
           <div class="phase-track" role="group" aria-label="Fases del swing">${phases.map((p,i)=>`<button data-action="phase" data-value="${i}" class="${phase===i?'picked':''}" aria-pressed="${phase===i}">${p}</button>`).join('')}</div>
+          <div class="measure-toggle"><button type="button" class="button outline small" data-action="guide-measures" aria-pressed="${guideMeasures}">${guideMeasures?'Ocultar medidas':'Mostrar medidas'}</button><small>Las medidas cambian con la etapa: base, bola y apoyo de frente; postura y distancias de lado; giros en la subida, la parte alta y el impacto.</small></div>
           <div id="swing-anim" class="swing-anim-host"></div>
+          ${gapFigure(selection)}
           ${shotSpecMarkup(selection)}
           ${shotVideoMarkup(selection)}
-          ${guideClipMarkup(selection)}
           ${filmMarkup(selection)}
           <div id="phase-content">${phaseMarkup(selection)}</div>
         </section>
@@ -491,13 +497,66 @@
           <li>PGA of America · Sharon Fletcher. Equilibrio con la bola en pendiente.</li>
           <li>US Golf TV · Todd Kolb. Golpes de recuperación por debajo de ramas.</li>
           <li>${referenceLink('https://www.dannymaude.com/blog/this-is-how-to-strike-your-fairway-woods-and-long-irons','Danny Maude · Hierros largos y maderas')}</li>
+          <li>Figura 3D: malla humana, esqueleto y pesos de ${referenceLink('https://github.com/makehumancommunity/mpfb2','MakeHuman / MPFB2')} (CC0 1.0), dibujada con ${referenceLink('https://threejs.org','three.js')} (MIT). La pose sale del modelo de Green79 y es una referencia visual, no una captura de un jugador real.</li>
         </ul>
       </details>`;
   }
 
+  function specFor(selection){
+    try{return globalThis.ShotSpec?.forShot(selection.club.id,selection.scene.id,{hand:selection.left?'left':'right'})??null;}catch{return null;}
+  }
+  const specRowsFor=(spec,label)=>(spec?.setup??[]).filter(r=>r.label===label);
+  function stanceCaption(spec,rows){
+    return rows.map(r=>`<span>${esc(r.value)} ${basisTag(r.basis)}${citeMarks(spec,r.src)}</span>`).join(' ');
+  }
+  function still3D(selection,view,phaseIndex,overlay,aria){
+    try{return SwingAnim.still(selection.club.id,selection.scene.id,phaseIndex,view,{hand:selection.left?'left':'right',overlay,aria});}
+    catch(error){console.warn('Green79: lámina no disponible',error);return '';}
+  }
+  // Encuadre cercano para las láminas de preparación (el cuerpo ocupa casi toda la altura).
+  const closeView=(id,zoom=1.6)=>({...SwingAnim.views[id],zoom,focus:'P',offset:[0,-.3,.12]});
+  function stance3DMarkup(selection){
+    const {club,scene,lesson,stance}=selection;
+    const spec=specFor(selection);
+    const sources=spec?`<p class="stance-3d-sources">Fuentes en «Ficha del golpe» → Preparación.</p>`:'';
+    if(stanceView==='front'){
+      const w=SwingMeasures.weight(club.id,scene.id);
+      const img=still3D(selection,closeView('face-on',1.55),0,api=>SwingMeasures.front(api,w),`${club.name}, ${scene.name}: de frente, con la posición de los pies, la bola y el reparto del peso`);
+      const wtxt=`<span>${esc(w.text)} ${basisTag(w.basis==='Modelo'?'modelo':'convención')}${spec?citeMarks(spec,w.src):''}</span>${w.note?`<small>${esc(w.note)}</small>`:''}`;
+      return `<figure class="stance-3d">${img}<figcaption><strong>Pies, bola y apoyo</strong>
+        <dl class="stance-3d-list"><div><dt>Apoyo</dt><dd>${wtxt}</dd></div>
+        <div><dt>Bola</dt><dd>${stanceCaption(spec,specRowsFor(spec,'Posición de la bola'))||esc(stance.position)}</dd></div>
+        <div><dt>Base</dt><dd>${stanceCaption(spec,specRowsFor(spec,'Ancho de base').concat(specRowsFor(spec,'Base')))||esc(stance.width)}</dd></div></dl></figcaption></figure>${sources}`;
+    }
+    if(stanceView==='side'){
+      const img=still3D(selection,closeView('down-the-line',1.45),0,api=>SwingMeasures.side(api),`${club.name}, ${scene.name}: de lado, con la distancia a la bola y entre el mango y el cuerpo`);
+      return `<figure class="stance-3d">${img}<figcaption><strong>Postura y distancia al palo</strong>
+        <dl class="stance-3d-list"><div><dt>Mango y cuerpo</dt><dd>${stanceCaption(spec,specRowsFor(spec,'Manos y muslos'))||'Una mano abierta entre el extremo del mango y los muslos.'}</dd></div>
+        ${specRowsFor(spec,'Distancia a la bola').length?`<div><dt>Distancia a la bola</dt><dd>${stanceCaption(spec,specRowsFor(spec,'Distancia a la bola'))}</dd></div>`:''}
+        <div><dt>Cómo colocarte</dt><dd>${esc(lesson.setup.posture)}</dd></div></dl>
+        <small class="stance-3d-note">Las distancias en centímetros salen de la figura (estatura media, 1,73 m): úsalas como orden de magnitud.</small></figcaption></figure>${sources}`;
+    }
+    const focus={az:selection.left?330:30,el:16,zoom:3.1,focus:'G'};
+    const img=still3D(selection,focus,0,api=>SwingMeasures.grip(api),`${club.name}, ${scene.name}: agarre visto de cerca`);
+    const gripRows=specRowsFor(spec,'Agarre');
+    return `<figure class="stance-3d">${img}<figcaption><strong>Agarre para este golpe</strong>
+      <dl class="stance-3d-list"><div><dt>Agarre</dt><dd>${esc(lesson.setup.grip)}</dd></div>
+      ${gripRows.length?`<div><dt>En esta situación</dt><dd>${stanceCaption(spec,gripRows)}</dd></div>`:''}
+      ${specRowsFor(spec,'Manos y varilla').length?`<div><dt>Manos</dt><dd>${stanceCaption(spec,specRowsFor(spec,'Manos y varilla'))}</dd></div>`:''}</dl></figcaption></figure>${sources}`;
+  }
+  function gapFigure(selection){
+    if(!globalThis.SwingMeasures||selection.club.id==='putter')return '';
+    const spec=specFor(selection);
+    const img=still3D(selection,closeView('down-the-line',1.45),0,api=>SwingMeasures.side(api),`${selection.club.name}, ${selection.scene.name}: distancia entre el palo y el cuerpo en la preparación`);
+    return `<figure class="gap-figure">${img}<figcaption><strong>Distancia del palo al cuerpo</strong>${stanceCaption(spec,specRowsFor(spec,'Manos y muslos'))}</figcaption></figure>`;
+  }
   function stanceMarkup(selection){
     const {stance,left,club,scene,lesson}=selection;
     const {setup}=lesson;
+    if(['front','side','grip'].includes(stanceView)&&globalThis.SwingMeasures&&globalThis.SwingAnim)return stance3DMarkup(selection)+`
+      <dl class="scenario-technique"><div><dt>Cómo colocarte</dt><dd>${setup.posture}</dd></div>
+        <div><dt>Alineación</dt><dd>${setup.alignment}</dd></div>
+        <div><dt>Contacto</dt><dd>${setup.contact}</dd></div></dl>`;
     const planView=stanceView==='feet';
     const behindBall=['above','below'].includes(scene.id);
     const diagram=planView?SwingGraphics.feet(stance,left):SwingGraphics.contact(scene,club,stance,left);
@@ -543,12 +602,13 @@
       if(end)q.set('end',String(end));
       src=`${PAGES_PLAYER}?${q}`;
     }else{
-      const params=new URLSearchParams({start:String(start||0),rel:'0',playsinline:'1',modestbranding:'1',autoplay:'1',hl:'es-419',enablejsapi:'1'});
+      const params=new URLSearchParams({start:String(start||0),rel:'0',playsinline:'1',modestbranding:'1',hl:'es-419',enablejsapi:'1'});
       if(end)params.set('end',String(end));
       if(/^https?:$/.test(location.protocol))params.set('origin',location.origin);
       src=`https://www.youtube-nocookie.com/embed/${encodeURIComponent(id)}?${params}`;
     }
-    return `<div class="clip-frame" data-watch="${esc(watchUrl(id,start))}"><iframe src="${esc(src)}" title="${esc(title)}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>`;
+    return `<div class="clip-frame" data-watch="${esc(watchUrl(id,start))}"><iframe src="${esc(src)}" title="${esc(title)}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>
+      <p class="clip-open"><span>Toca ▶ en el video para reproducir.</span><a class="video-external" target="_blank" rel="noopener noreferrer" href="${esc(watchUrl(id,start))}">¿No carga? Abrir en YouTube en el tramo</a></p>`;
   }
   // Vigila el reproductor: si YouTube rechaza el video o no arranca, ofrece abrirlo en YouTube.
   const players=new Map();
@@ -608,6 +668,24 @@
     if(t){const m=/^(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s?)?$/.exec(t);if(m)start=(+(m[1]??0))*3600+(+(m[2]??0))*60+(+(m[3]??0));}
     return {id,start};
   }
+  // Referentes en español verificados (dic. 2026) para un palo y una situación exactos: título original
+  // en español, nombre del palo y de la situación en el título e inserción permitida (oEmbed 200).
+  const spanishRefs={
+    'driver:tee':{id:'o-0Nz5G1ucM',title:'Golf 4. El driver y la salida',channel:'Iniciasport',url:'https://www.youtube.com/@Iniciasport'},
+    'm3:tee':{id:'KRHte-v30JY',title:'Uso de la madera 3 desde el «tee» de salida',channel:'Araujo Golf Academy',url:'https://www.youtube.com/@araujogolfacademy1800'},
+    'm3:fairway':{id:'0lOX1nuuU-g',title:'Madera 3 desde la calle en golf',channel:'Jorge Golf',url:'https://www.youtube.com/@JorgeGolf'},
+    'i9:fringe':{id:'lQkQXhGzkkc',title:'Chips alrededor del green: qué palo usar (wedge de 58°, hierro 9 y hierro 7)',channel:'Andreu Golf',url:'https://www.youtube.com/@andreugolf'},
+    'sw:fringe':{id:'cYYY6079wzQ',title:'Chip con el SW vs hierro 9',channel:'GOLF Q COACH',url:'https://www.youtube.com/@GOLFQCOACH'},
+    'putter:fringe':{id:'AMXw66M_05g',title:'La Clase de Itziar 471: Putt desde el ante-green',channel:'Golflog TV',url:'https://www.youtube.com/@golflogtv'},
+    'putter:green':{id:'pLNOh3aPWcs',title:'Putt: técnica, colocación, movimiento y ejercicios',channel:'Daniel Parrón Golf',url:'https://www.youtube.com/@danielparrongolf'},
+    'sw:bunker':{id:'mnIuWRtQnpo',title:'Sand wedge: características y su uso en el búnker',channel:'academiadegolf',url:'https://www.youtube.com/@academiadegolf'}
+  };
+  const shotReference=selection=>{
+    const own=state.prefs.shotVideos?.[shotKey(selection)];
+    if(own)return {...own,own:true};
+    const ref=spanishRefs[shotKey(selection)];
+    return ref?{...ref,start:0,end:null,own:false}:null;
+  };
   // Stance inicial por palo y situación: figura en posición de preparación (de frente y cenital)
   // y las medidas de la ficha agrupadas por concepto. Se muestra antes del video de referencia.
   const stanceOrder=['Ancho de base','Posición de la bola','Distancia a la bola','Reparto del peso','Alineación de pies','Cara del palo','Manos','Manos y varilla','Inclinación de hombros','Varilla','Entrada en la arena'];
@@ -637,19 +715,23 @@
     </details>`;
   }
   function shotVideoMarkup(selection){
-    const own=state.prefs.shotVideos?.[shotKey(selection)];
+    const ref=shotReference(selection);
     const head=`<div class="shot-video-head"><div><strong>Stance y video de referencia</strong><small>${esc(selection.club.name)} · ${esc(selection.scene.name)}</small></div></div>`;
-    if(!own)return `<section class="shot-video" aria-label="Stance y video de referencia para este golpe">${head}
+    if(!ref)return `<section class="shot-video" aria-label="Stance y video de referencia para este golpe">${head}
       <div id="shot-video-media" class="shot-media">${stanceBlock(selection)}</div>
-      <p class="soft">Enlaza un video público de YouTube con el golpe que quieres imitar para este palo y esta situación, y marca el tramo exacto. Antes del tramo verás este stance; el video se reproduce con el reproductor oficial y se guarda en tu perfil.</p>
+      <p class="soft">No encontramos un video en español dedicado a ${esc(selection.club.name.toLowerCase())} en ${esc(selection.scene.name.toLowerCase())} que permita verse dentro de la app. Puedes enlazar uno público de YouTube y marcar el tramo; antes del tramo verás este stance.</p>
       <button type="button" class="button outline small" data-action="shot-video-edit">Añadir video de YouTube</button></section>`;
+    const credit=ref.own?`<strong>${esc(ref.title||'Tu video de referencia')}</strong><small><span class="video-time">Tramo ${timecode(ref.start||0)}${ref.end?' – '+timecode(ref.end):''}</span></small>`
+      :`<strong>${esc(ref.title)}</strong><small>Referente en español · <a class="video-external" target="_blank" rel="noopener noreferrer" href="${esc(ref.url)}">${esc(ref.channel)}</a></small>`;
+    const actions=ref.own?`<button type="button" class="button outline small" data-action="shot-video-edit">Cambiar</button><button type="button" class="button outline small" data-action="shot-video-remove">Quitar</button>`
+      :`<button type="button" class="button outline small" data-action="shot-video-edit">Usar otro video</button>`;
     return `<section class="shot-video" aria-label="Stance y video de referencia para este golpe">${head}
       <div id="shot-video-media" class="shot-media" data-key="${esc(shotKey(selection))}">
         ${stanceBlock(selection)}
         <div class="shot-video-bar">
-          <button type="button" class="button primary" data-action="shot-video-play">${icon('play')} Reproducir tramo</button>
-          <div class="lesson-credit"><strong>${esc(own.title||'Tu video de referencia')}</strong><small><span class="video-time">Tramo ${timecode(own.start||0)}${own.end?' – '+timecode(own.end):''}</span></small></div>
-          <div class="video-actions"><button type="button" class="button outline small" data-action="shot-video-edit">Cambiar</button><button type="button" class="button outline small" data-action="shot-video-remove">Quitar</button><a class="video-external" target="_blank" rel="noopener noreferrer" href="${esc(watchUrl(own.id,own.start))}">Abrir en YouTube</a></div>
+          <button type="button" class="button primary" data-action="shot-video-play">${icon('play')} ${ref.own?'Reproducir tramo':'Ver video'}</button>
+          <div class="lesson-credit">${credit}</div>
+          <div class="video-actions">${actions}<a class="video-external" target="_blank" rel="noopener noreferrer" href="${esc(watchUrl(ref.id,ref.start))}">Abrir en YouTube</a></div>
         </div>
       </div></section>`;
   }
@@ -658,7 +740,7 @@
   const reducedMotion=()=>!!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   const INTRO_SECONDS=6;
   function startShotVideo(now=false){
-    const media=get('shot-video-media'), key=media?.dataset.key, own=key&&state.prefs.shotVideos?.[key];
+    const media=get('shot-video-media'), key=media?.dataset.key, own=key&&shotReference(guideSelection());
     if(!own||media.querySelector('.clip-frame'))return;
     clearInterval(shotIntro?.timer);
     const stance=get('shot-stance');
@@ -831,15 +913,21 @@
     scheduleClipFrame();
   }
   function filmMarkup(selection){
-    const reference=SwingPhotos.choose(selection,0);
-    if(!reference.matches)return '';
-    return `<div class="guide-film">
-      <div class="guide-film-header"><div><strong>Fotogramas de referencia</strong><small id="film-chapter">${phases[phase]} · ${timecode(phase*chapterSeconds)}</small></div>
-        <button type="button" class="button primary" data-action="guide-film-play">${icon('play')} Ver video</button></div>
-      <p class="guide-film-context">${esc(reference.example)}</p>
-      <video id="guide-film" class="${reference.mirrored?'mirrored':''}" playsinline controls preload="metadata" src="${reference.film}" aria-label="${reference.example} en cinco fases"></video>
-
-    </div>`;
+    const spec=specFor(selection);
+    const frames=phases.map((name,i)=>{
+      const img=globalThis.SwingMeasures?still3D(selection,{...SwingAnim.views[frameView],zoom:1.3,focus:'P',offset:[0,.02,.1]},i,(api,ph)=>SwingMeasures.phaseOverlay(api,ph),`${i+1}. ${name}, ${selection.club.name}, ${selection.scene.name}`):'';
+      const items=(spec?.phases?.[i]?.measures??[]).map(m=>m.label).filter((l,k,a)=>a.indexOf(l)===k);
+      return `<button type="button" class="frame-card${i===phase?' picked':''}" data-action="phase" data-value="${i}" aria-pressed="${i===phase}">
+        ${img}<span class="frame-stage">${i+1} · ${esc(name)}</span>${items.length?`<small>${items.map(esc).join(' · ')}</small>`:''}</button>`;
+    }).join('');
+    const ref=SwingPhotos.choose(selection,0);
+    const photos=ref.matches&&ref.photos?`<p class="guide-film-context">Fotos reales · ${esc(ref.example)}</p>
+      <div class="frame-strip photo-strip">${ref.photos.map((src,i)=>`<figure class="frame-photo"><img src="${src}" class="${ref.mirrored?'mirrored':''}" alt="${i+1}. ${esc(phases[i])} · ${esc(ref.example)}" loading="lazy" decoding="async"><figcaption class="frame-stage">${i+1} · ${esc(phases[i])}</figcaption></figure>`).join('')}</div>`:'';
+    return `<section class="guide-film" id="guide-frames" aria-label="Fotogramas de referencia por etapa">
+      <div class="guide-film-header"><div><strong>Fotogramas de referencia</strong><small>${esc(selection.club.name)} · ${esc(selection.scene.name)} · cada fotograma muestra su etapa y las medidas de la ficha</small></div>
+        <div class="stance-tabs" role="group" aria-label="Vista de los fotogramas">${Object.entries(frameViews).map(([id,n])=>`<button class="seg" data-action="frame-view" data-value="${id}" aria-pressed="${id===frameView}">${n}</button>`).join('')}</div></div>
+      <div class="frame-strip">${frames}</div>${photos}
+    </section>`;
   }
   function mountGuideFilm(){
     const player=get('guide-film');
@@ -890,6 +978,7 @@ ${phases[i]} · ${title}`).join('\n\n');
     }
     const chapter=get('film-chapter');
     const detail=get('phase-content');
+    main.querySelectorAll('.frame-card').forEach(b=>{const on=Number(b.dataset.value)===phase;b.classList.toggle('picked',on);b.setAttribute('aria-pressed',String(on));});
     if(specTab==='phases')refreshSpec();
     const clip=get('clip-phase'),position=get('clip-position');
     if(clip)clip.innerHTML=SwingPhotos.illustration(selection,phase,'guide-clip');
@@ -1746,7 +1835,7 @@ ${phases[i]} · ${title}`).join('\n\n');
       const requestedClub=String(d.get('club'));
       guideClub=sceneById(sceneId).options.includes(requestedClub)?requestedClub:'';
 
-      guideDistance=toMeters(readNum(d,'distance'));phase=0;stanceView='terrain';
+      guideDistance=toMeters(readNum(d,'distance'));phase=0;stanceView='front';
       render();if(focus)get(focus)?.focus({preventScroll:true});
       return;
     }else return;
@@ -1975,9 +2064,11 @@ ${phases[i]} · ${title}`).join('\n\n');
       persist();closeDialog();render();return;
     }
     if(a==='reopen'){const r=selected();r.complete=false;state.active=r.id;persist();closeDialog();render();return;}
-    if(a==='guide-club'){guideClub=v;sceneId=practiceScene(v);phase=0;stanceView='terrain';go('guide');return;}
+    if(a==='guide-club'){guideClub=v;sceneId=practiceScene(v);phase=0;stanceView='front';go('guide');return;}
     if(a==='bag-edit'){bagEditor(v);return;}
     if(a==='stance-view'){changeStance(v);return;}
+    if(a==='guide-measures'){guideMeasures=!guideMeasures;const b=main.querySelector('[data-action="guide-measures"]');if(b){b.setAttribute('aria-pressed',String(guideMeasures));b.textContent=guideMeasures?'Ocultar medidas':'Mostrar medidas';}swingAnim?.redraw?.();return;}
+    if(a==='frame-view'){if(Object.hasOwn(frameViews,v)){frameView=v;const host=get('guide-frames');if(host)host.outerHTML=filmMarkup(guideSelection());}return;}
     if(a==='phase'){stopGuideClip();selectPhase(Number(v));playGuideFilm(true);return;}
     if(a==='clip-toggle'){toggleGuideClip();return;}
     if(a==='guide-film-play'){playGuideFilm();return;}

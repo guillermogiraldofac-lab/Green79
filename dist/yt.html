@@ -31,7 +31,7 @@
     return;
   }
   const params = new URLSearchParams({start, rel: '0', playsinline: '1', modestbranding: '1',
-    autoplay: '1', hl: 'es-419', enablejsapi: '1', origin: location.origin});
+    hl: 'es-419', enablejsapi: '1', origin: location.origin});
   if (end) params.set('end', end);
   const frame = document.createElement('iframe');
   frame.src = `https://www.youtube-nocookie.com/embed/${id}?${params}`;
