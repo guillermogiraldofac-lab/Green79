@@ -514,14 +514,14 @@
     catch(error){console.warn('Green79: lámina no disponible',error);return '';}
   }
   // Encuadre cercano para las láminas de preparación (el cuerpo ocupa casi toda la altura).
-  const closeView=(id,zoom=1.6)=>({...SwingAnim.views[id],zoom,focus:'P',offset:[0,-.3,.12]});
+  const closeView=(id,zoom=1.6)=>({...SwingAnim.views[id],zoom,focus:'P',offset:[0,-.2,.12]});
   function stance3DMarkup(selection){
     const {club,scene,lesson,stance}=selection;
     const spec=specFor(selection);
     const sources=spec?`<p class="stance-3d-sources">Fuentes en «Ficha del golpe» → Preparación.</p>`:'';
     if(stanceView==='front'){
       const w=SwingMeasures.weight(club.id,scene.id);
-      const img=still3D(selection,closeView('face-on',1.55),0,api=>SwingMeasures.front(api,w),`${club.name}, ${scene.name}: de frente, con la posición de los pies, la bola y el reparto del peso`);
+      const img=still3D(selection,closeView('face-on',1.42),0,api=>SwingMeasures.front(api,w),`${club.name}, ${scene.name}: de frente, con la posición de los pies, la bola y el reparto del peso`);
       const wtxt=`<span>${esc(w.text)} ${basisTag(w.basis==='Modelo'?'modelo':'convención')}${spec?citeMarks(spec,w.src):''}</span>${w.note?`<small>${esc(w.note)}</small>`:''}`;
       return `<figure class="stance-3d">${img}<figcaption><strong>Pies, bola y apoyo</strong>
         <dl class="stance-3d-list"><div><dt>Apoyo</dt><dd>${wtxt}</dd></div>
@@ -529,7 +529,7 @@
         <div><dt>Base</dt><dd>${stanceCaption(spec,specRowsFor(spec,'Ancho de base').concat(specRowsFor(spec,'Base')))||esc(stance.width)}</dd></div></dl></figcaption></figure>${sources}`;
     }
     if(stanceView==='side'){
-      const img=still3D(selection,closeView('down-the-line',1.45),0,api=>SwingMeasures.side(api),`${club.name}, ${scene.name}: de lado, con la distancia a la bola y entre el mango y el cuerpo`);
+      const img=still3D(selection,closeView('down-the-line',1.38),0,api=>SwingMeasures.side(api),`${club.name}, ${scene.name}: de lado, con la distancia a la bola y entre el mango y el cuerpo`);
       return `<figure class="stance-3d">${img}<figcaption><strong>Postura y distancia al palo</strong>
         <dl class="stance-3d-list"><div><dt>Mango y cuerpo</dt><dd>${stanceCaption(spec,specRowsFor(spec,'Manos y muslos'))||'Una mano abierta entre el extremo del mango y los muslos.'}</dd></div>
         ${specRowsFor(spec,'Distancia a la bola').length?`<div><dt>Distancia a la bola</dt><dd>${stanceCaption(spec,specRowsFor(spec,'Distancia a la bola'))}</dd></div>`:''}

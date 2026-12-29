@@ -13,8 +13,8 @@ android {
         applicationId 'app.green79.golf'
         minSdk 26
         targetSdk 35
-        versionCode 11
-        versionName '2.9'
+        versionCode 12
+        versionName '3.0'
         if (prueba) applicationIdSuffix '.prueba'
         manifestPlaceholders = [appLabel: prueba ? 'Green79 Prueba' : 'Green79']
     }

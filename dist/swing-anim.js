@@ -27,6 +27,11 @@
   /* ---------- Cuerpo: adulto de 1,75 m (cabeza ≈ 1/7,5 de la altura) ---------- */
   const BODY={thigh:.43,shin:.42,ankle:.075,hipHalf:.095,torso:.50,shoulderHalf:.19,upper:.29,fore:.31,headRx:.094,headRy:.117,neck:.10,foot:.26};
   const ARM=BODY.upper+BODY.fore;
+  const PROTRACT=.06;
+  // Alcance hombro–mango con el brazo casi recto (brazo de la figura 3D más la mano hasta el mango).
+  const REACH=.575, SH_TILT=8;
+  // Con los hombros adelantados la distancia entre las articulaciones se acorta vista de frente.
+  const SH_HALF=.16, TRAIL_X=.015, TRAIL_FWD=.035; // el hombro trasero baja y se adelanta para llegar al mango
   const BALL_R=.0214;
 
   /* ---------- Palos (longitud estándar en pulgadas → m, lie típico) ---------- */
@@ -65,19 +70,19 @@
   const STYLES={
     full:{name:'Swing completo',keys:[
       {},
-      {px:-.015,hip:16,turn:46,alpha:80,beta:170,rf:.99,sideD:2},
-      {px:-.025,hip:45,turn:92,alpha:140,beta:268,rf:.92,sideD:3},
-      {px:.05,hip:-14,turn:32,alpha:74,beta:150,rf:.98,sideD:6,dy:-.012},
-      {px:.075,hip:-38,turn:-12,alpha:-5,beta:'auto',rf:'auto',sideD:4,th:.18},
-      {px:.10,hip:-64,turn:-62,alpha:-80,beta:-172,rf:1,sideD:0,th:.6,bendD:-10},
-      {px:.12,hip:-88,turn:-104,alpha:-150,beta:-292,rf:.86,sideD:-2,th:1,bendD:-30,dy:.03}
+      {px:-.015,hip:16,turn:46,alpha:80,beta:170,rf:.99,sideD:2,ext:.995},
+      {px:-.025,hip:45,turn:92,alpha:124,beta:262,rf:.95,sideD:3,ext:.995},
+      {px:.05,hip:-14,turn:32,alpha:74,beta:150,rf:.98,sideD:6,dy:-.012,ext:.995},
+      {px:.075,hip:-42,turn:-22,alpha:-5,beta:'auto',rf:'auto',sideD:12,th:.25,dy:.025,bendD:7},
+      {px:.10,hip:-66,turn:-70,alpha:-80,beta:-172,rf:1,sideD:8,th:.7,bendD:-12},
+      {px:.12,hip:-90,turn:-108,alpha:-150,beta:-292,rf:.86,sideD:-2,th:1,bendD:-32,dy:.04}
     ],phase:[0,1,2,4,6]},
     pitch:{name:'Pitch parcial',keys:[
       {},
       {hip:8,turn:28,alpha:44,beta:96,rf:1},
       {hip:22,turn:56,alpha:90,beta:186,rf:.97,sideD:1},
       {px:.015,hip:0,turn:22,alpha:46,beta:100,rf:1},
-      {px:.03,hip:-26,turn:-10,alpha:-6,beta:'auto',rf:'auto'},
+      {px:.03,hip:-30,turn:-14,alpha:-6,beta:'auto',rf:'auto',sideD:6,dy:.015,bendD:5},
       {px:.04,hip:-46,turn:-46,alpha:-56,beta:-104,rf:1,th:.2,bendD:-4},
       {px:.05,hip:-62,turn:-72,alpha:-92,beta:-182,rf:.96,th:.4,bendD:-12,dy:.01}
     ],phase:[0,1,2,4,6]},
@@ -104,7 +109,7 @@
       {hip:12,turn:40,alpha:60,beta:150},
       {hip:30,turn:76,alpha:118,beta:238,rf:.93,sideD:1},
       {px:.015,hip:-6,turn:26,alpha:60,beta:140,rf:.99},
-      {px:.03,hip:-30,turn:-14,alpha:-3,beta:'auto',rf:'auto'},
+      {px:.03,hip:-32,turn:-16,alpha:-3,beta:'auto',rf:'auto',sideD:2,bendD:9},
       {px:.04,hip:-56,turn:-60,alpha:-76,beta:-162,rf:1,th:.3,bendD:-6},
       {px:.05,hip:-76,turn:-92,alpha:-126,beta:-236,rf:.9,th:.7,bendD:-16,dy:.015}
     ],phase:[0,1,2,4,6]},
@@ -113,13 +118,13 @@
       {hip:12,turn:38,alpha:54,beta:128},
       {hip:30,turn:70,alpha:106,beta:204,rf:.96,sideD:1},
       {px:.03,hip:-6,turn:26,alpha:56,beta:120},
-      {px:.055,hip:-32,turn:-8,alpha:-12,beta:'auto',rf:'auto'},
+      {px:.035,hip:-34,turn:-12,alpha:-7,beta:'auto',rf:'auto',sideD:1,bendD:8},
       {px:.07,hip:-46,turn:-44,alpha:-48,beta:-72,rf:1,th:.3},
       {px:.08,hip:-56,turn:-60,alpha:-68,beta:-104,rf:.98,th:.45,bendD:-8}
     ],phase:[0,1,2,4,6]}
   };
-  const PARAMS=['px','dy','dz','hip','bendD','sideD','turn','alpha','rf','beta','th','lh','gx','gy','gz'];
-  const DEFAULTS={px:0,dy:0,dz:0,hip:0,bendD:0,sideD:0,turn:0,alpha:0,rf:1,beta:0,th:0,lh:0,gx:0,gy:0,gz:0};
+  const PARAMS=['px','dy','dz','hip','bendD','sideD','turn','alpha','rf','beta','th','lh','gx','gy','gz','ext'];
+  const DEFAULTS={px:0,dy:0,dz:0,hip:0,bendD:0,sideD:0,turn:0,alpha:0,rf:1,beta:0,th:0,lh:0,gx:0,gy:0,gz:0,ext:0};
 
   /* ---------- Contenido pedagógico (una idea + un control por fase) ---------- */
   function side(left,word){
@@ -300,16 +305,16 @@
       halfW:k==='driver'?.235:k==='wood'?.22:k==='iron'?.19-(club.n-5)*.006:k==='wedge'?.15:.15,
       ballFrac:club.ball, handsX:k==='driver'?.07:k==='wood'?.07:k==='putter'?.035:.085,
       out:k==='driver'?.12:k==='wood'?.10:k==='putter'?.0:k==='wedge'?.05:.075,
-      reach:k==='putter'?.84:k==='driver'?.97:.955,
-      side:k==='driver'?11:k==='wood'?7:k==='iron'?5:k==='wedge'?2:0,
-      drop:k==='putter'?.035:.05, px0:k==='driver'?-.02:k==='wedge'?.02:0,
+      reach:k==='putter'?.84:.99,
+      side:k==='driver'?14:k==='wood'?11:k==='iron'?9:k==='wedge'?7:0,
+      drop:k==='putter'?.035:.012, px0:k==='driver'?-.02:k==='wedge'?.02:0,
       phiTarget:club.lie-(k==='driver'?8:k==='putter'?0:k==='wood'?6:4),
       choke:k==='putter'?.06:.10, teeH:0, open:0, flare:[18,6], openFeet:0, bendD:0, ballY:0,
       plane:k==='putter'?0:14, crossK:0, sandSink:0
     };
     if(style==='pitch'){cfg.halfW=.14;cfg.px0=.025;cfg.handsX=.07;}
     if(style==='chip'){cfg.halfW=.10;cfg.px0=.045;cfg.handsX=.075;cfg.side=-1;cfg.reach=.93;cfg.out=.03;cfg.choke=.14;}
-    if(style==='bunker'){cfg.halfW=.21;cfg.px0=.03;cfg.handsX=.075;cfg.openFeet=.07;cfg.open=28;cfg.sandSink=.02;cfg.drop=.065;}
+    if(style==='bunker'){cfg.halfW=.21;cfg.px0=.03;cfg.handsX=.075;cfg.openFeet=.07;cfg.open=28;cfg.sandSink=.02;cfg.drop=.04;}
     if(style==='punch'){cfg.halfW=.16;cfg.px0=.03;cfg.handsX=.065;cfg.choke=.13;}
     if(SCENE_BALL[scene]!==undefined&&style!=='putt')cfg.ballFrac=SCENE_BALL[scene];
     if(scene==='fringe'&&style==='putt'){cfg.halfW=.12;}
@@ -317,7 +322,7 @@
     if(scene==='fairbunker'){cfg.choke=.13;cfg.sandSink=.015;}
     if(scene==='rough'){cfg.choke=.12;cfg.plane=20;cfg.px0+=.02;}
     if(scene==='above'){cfg.crossK=CROSS;cfg.choke=.15;cfg.bendD=-7;cfg.drop=.03;cfg.plane=10;}
-    if(scene==='below'){cfg.crossK=-CROSS;cfg.halfW+=.04;cfg.bendD=7;cfg.drop=.085;cfg.plane=18;}
+    if(scene==='below'){cfg.crossK=-CROSS;cfg.halfW+=.04;cfg.bendD=12;cfg.drop=.04;cfg.plane=18;}
     return cfg;
   }
 
@@ -332,9 +337,11 @@
     const a=spineAxis(bend,cfg.side);
     const S=add(P,mul(a,BODY.torso));
     const e=norm(sub(X,mul(a,dot(X,a))));
-    const LS=add(S,mul(e,BODY.shoulderHalf));
+    // Hombros adelantados (protracción escapular): los brazos cuelgan por delante del pecho.
+    const nC=norm(cross(e,a)), eT=rot(e,nC,SH_TILT*DEG);
+    const LS=add(add(S,mul(eT,SH_HALF)),mul(nC,PROTRACT));
     const hx=cfg.handsX, hz=S[2]+cfg.out;
-    const r=ARM*cfg.reach;
+    const r=REACH*cfg.reach+.03; // el centro del agarre queda 3 cm más allá de la mano delantera
     const h2=r*r-(hx-LS[0])**2-(hz-LS[2])**2;
     const Hd=[hx,LS[1]-Math.sqrt(Math.max(h2,.01)),hz];
     const Lg=club.L-cfg.choke;
@@ -427,6 +434,8 @@
       const f=(i===1||i===2)?amp*clubAmp:(i===5||i===6)?(amp<1?.92:1):1;
       for(const p of ['alpha','turn','hip'])if(typeof out[p]==='number')out[p]*=f;
       if(typeof out.beta==='number')out.beta*=f;
+      // brazo delantero casi recto de la subida a la bajada en los golpes con swing
+      if(i>=1&&i<=3&&out.ext===undefined&&style!=='putt'&&style!=='chip')out.ext=.99;
       return out;
     });
     if(style==='full'&&club.kind==='driver'){keys[4]={...keys[4],alpha:0,sideD:7};keys[2]={...keys[2],lh:.25};keys[0]={...keys[0]};}
@@ -527,17 +536,21 @@
     const S=add(P,mul(a,BODY.torso));
     const e0=norm(sub(X,mul(a,dot(X,a))));
     const e=rot(e0,a,-q.turn*DEG);
-    const LS=add(S,mul(e,BODY.shoulderHalf)), TS=sub(S,mul(e,BODY.shoulderHalf));
+    const nC=norm(cross(e,a)), eT=rot(e,nC,SH_TILT*DEG), fwd=mul(nC,PROTRACT);
+    const LS=add(add(S,mul(eT,SH_HALF)),fwd), TS=add(add(sub(S,mul(eT,SH_HALF)),fwd),add(mul(nC,TRAIL_FWD),mul(a,-TRAIL_FWD)));
     const eh=rot(X,Y,-q.hip*DEG);
     const LH=add(P,mul(eh,BODY.hipHalf)), TH=sub(P,mul(eh,BODY.hipHalf));
     const s=uPlane(q.beta,setup.d);
     let G=add(add(setup.C,[q.px*.5+q.gx,q.gy,q.gz]),mul(uPlane(q.alpha,setup.dh),setup.rh*q.rf));
     let clamped=false;
     for(let i=0;i<3;i++){
+      // brazo delantero extendido en la subida y la bajada (ext = fracción del alcance)
+      if(q.ext>0){const lh0=sub(G,mul(s,.035)), dl0=len(sub(lh0,LS)), want=REACH*Math.min(q.ext,.995);
+        if(dl0<want)G=add(G,mul(norm(sub(lh0,LS)),want-dl0));}
       const lh=sub(G,mul(s,.035));
-      const dl=len(sub(lh,LS)); if(dl>ARM*.995){G=add(G,mul(norm(sub(LS,lh)),dl-ARM*.995));clamped=true;}
+      const dl=len(sub(lh,LS)); if(dl>REACH){G=add(G,mul(norm(sub(LS,lh)),dl-REACH));clamped=true;}
       const th=add(G,mul(s,.035));
-      const dt=len(sub(th,TS)); if(dt>ARM*.995){G=add(G,mul(norm(sub(TS,th)),dt-ARM*.995));clamped=true;}
+      const dt=len(sub(th,TS)); if(dt>REACH+TRAIL_X){G=add(G,mul(norm(sub(TS,th)),dt-REACH-TRAIL_X));clamped=true;}
     }
     return {P,a,S,LS,TS,LH,TH,G,s,e,eh,clamped};
   }
@@ -547,7 +560,7 @@
     const ground=[f.a[0],f.a[1]-BODY.ankle,f.a[2]];
     const heel0=sub(ground,mul(dir,.06));
     const toe=add(heel0,mul(dir,BODY.foot));
-    const p=clamp(lift,0,1)*62*DEG;
+    const p=clamp(lift,0,1)*80*DEG;
     const ft=add(mul(dir,-Math.cos(p)),mul(Y,Math.sin(p)));
     const heel=add(toe,mul(ft,BODY.foot));
     const n=add(mul(dir,Math.sin(p)),mul(Y,Math.cos(p)));
