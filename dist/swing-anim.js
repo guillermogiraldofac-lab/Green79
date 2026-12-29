@@ -400,7 +400,11 @@
       const mid=(lo+hi)/2, ad=addressFor(club,flat,mid);
       if(ad.phi>flat.phiTarget)lo=mid;else hi=mid;
     }
-    const bend=(lo+hi)/2+cfg.bendD;
+    // Con driver y maderas el ajuste del lie llevaba el tronco a su tope (12°), más erguido de lo que se mide.
+    // Piso de inclinación: el driver queda con algo menos de flexión que los hierros largos (Kim et al., 2018;
+    // Severin et al., 2019); el valor exacto es una estimación del modelo.
+    const minBend=club.kind==='driver'?26:club.kind==='wood'?27:0;
+    const bend=Math.max((lo+hi)/2,minBend)+cfg.bendD;
     const ad=addressFor(club,cfg,bend);
     const d=norm([0,ad.Hd[1]-ad.hosel[1],-(ad.hosel[2]-ad.Hd[2])]); // del palo hacia arriba, hacia el jugador
     const phiH=Math.atan2(d[1],-d[2])+cfg.plane*DEG;
