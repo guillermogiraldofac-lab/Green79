@@ -22,6 +22,8 @@ for asset in (dist / "assets").iterdir():
         "hero.jpg", "icon.png", "icon-192.png", "green79-logo.svg", "golfer.bin"
     }:
         shutil.copyfile(asset, assets / asset.name)
+if (dist / "assets" / "grips").is_dir():
+    shutil.copytree(dist / "assets" / "grips", assets / "grips", dirs_exist_ok=True)
 
 fonts = output / "fonts"
 fonts.mkdir(exist_ok=True)

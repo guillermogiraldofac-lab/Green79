@@ -536,13 +536,49 @@
         <div><dt>Cómo colocarte</dt><dd>${esc(lesson.setup.posture)}</dd></div></dl>
         <small class="stance-3d-note">Las distancias en centímetros salen de la figura (estatura media, 1,73 m): úsalas como orden de magnitud.</small></figcaption></figure>${sources}`;
     }
-    const focus={az:selection.left?330:30,el:16,zoom:3.1,focus:'G'};
-    const img=still3D(selection,focus,0,api=>SwingMeasures.grip(api),`${club.name}, ${scene.name}: agarre visto de cerca`);
-    const gripRows=specRowsFor(spec,'Agarre');
-    return `<figure class="stance-3d">${img}<figcaption><strong>Agarre para este golpe</strong>
-      <dl class="stance-3d-list"><div><dt>Agarre</dt><dd>${esc(lesson.setup.grip)}</dd></div>
-      ${gripRows.length?`<div><dt>En esta situación</dt><dd>${stanceCaption(spec,gripRows)}</dd></div>`:''}
-      ${specRowsFor(spec,'Manos y varilla').length?`<div><dt>Manos</dt><dd>${stanceCaption(spec,specRowsFor(spec,'Manos y varilla'))}</dd></div>`:''}</dl></figcaption></figure>${sources}`;
+    return gripPhotosMarkup(selection,spec)+sources;
+  }
+  // Fotos reales de agarre con licencia libre (Wikimedia Commons), elegidas según el golpe.
+  const GRIP_PHOTOS={
+    superpuesto:{src:'assets/grips/superpuesto.jpg',title:'Agarre superpuesto (Vardon)',text:'El meñique de la mano de abajo descansa sobre el nudillo del índice de la mano de arriba; las dos manos trabajan como una.',credit:'Harry Vardon, How to Play Golf (1912). Dominio público.',url:'https://commons.wikimedia.org/wiki/File:How_to_play_golf_(Vardon_grip)_(page_111_crop).jpg'},
+    diezDedos:{src:'assets/grips/diez-dedos.jpg',title:'Agarre de diez dedos',text:'Las manos se tocan pero no se cruzan: los diez dedos van sobre el mango.',credit:'Harry Vardon, How to Play Golf (1912). Dominio público.',url:'https://commons.wikimedia.org/wiki/File:How_to_play_golf_(Vardon_grip)_(page_107_crop).jpg'},
+    pulgar:{src:'assets/grips/pulgar-evans.jpg',title:'Pulgar de la mano de arriba',text:'Pulgar e índice de cada mano forman una V sobre el mango; la posición del pulgar de la mano de arriba es clave.',credit:'Chick Evans, Chick Evans\u2019 Golf Book (1921). Dominio público.',url:"https://commons.wikimedia.org/wiki/File:Chick_Evans'_golf_book_(1921)_(14576613438).jpg"},
+    dedos:{src:'assets/grips/dedos-izquierda.jpg',title:'Mango en los dedos',text:'Cómo se cierran los dedos de la mano de arriba sobre el mango.',credit:'Bobjgalindo (2010), Wikimedia Commons. CC BY 4.0.',url:'https://commons.wikimedia.org/wiki/File:Illustration_of_golf_grip_and_fingers.jpg'},
+    putt:{src:'assets/grips/putt-evans.jpg',title:'Agarre de putt',text:'El putt lleva un agarre propio, distinto al de los demás golpes (agarre de putt de Chick Evans, 1921).',credit:'Chick Evans, Chick Evans\u2019 Golf Book (1921). Dominio público.',url:"https://commons.wikimedia.org/wiki/File:Chick_Evans'_golf_book_(1921)_(14576613438).jpg"}
+  };
+  function gripChokeCm(selection){
+    try{const m=SwingAnim.model(selection.club.id,selection.scene.id,selection.left?'left':'right');
+      return Math.max(0,Math.round(((m.choke??0)-(selection.club.id==='putter'?.06:.10))*100));}catch{return 0;}
+  }
+  function gripCard(photo,extra='',mirror=false){
+    return `<figure class="grip-photo"><div class="grip-photo-img"><img src="${photo.src}" alt="${esc(photo.title)}" loading="lazy"${mirror?' style="transform:scaleX(-1)"':''}>${extra}</div>
+      <figcaption><strong>${esc(photo.title)}</strong><span>${esc(photo.text)}</span><small><a href="${photo.url}" target="_blank" rel="noopener">${esc(photo.credit)}</a></small></figcaption></figure>`;
+  }
+  function gripPhotosMarkup(selection,spec){
+    const {club,scene,lesson}=selection;
+    const gripRows=specRowsFor(spec,'Agarre'), faceRows=specRowsFor(spec,'Cara del palo');
+    const putt=club.id==='putter';
+    const choke=putt?0:gripChokeCm(selection);
+    const chokeMark=choke?`<svg class="grip-mark" viewBox="0 0 347 488" aria-hidden="true"><defs><marker id="gmA" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="#e8f45a"/></marker></defs><line x1="118" y1="212" x2="30" y2="212" stroke="#e8f45a" stroke-width="7" marker-end="url(#gmA)"/><rect x="18" y="150" width="232" height="40" rx="9" fill="#173c2b" opacity=".92"/><text x="134" y="177" text-anchor="middle" fill="#fff" font-size="21" font-weight="700">Manos ≈ ${choke} cm más abajo</text></svg>`:'';
+    const notes=[];
+    if(gripRows.length)notes.push(`<div><dt>En esta situación</dt><dd>${stanceCaption(spec,gripRows)}</dd></div>`);
+    if(choke&&!gripRows.length)notes.push(`<div><dt>Altura en el mango</dt><dd><span>Baja las manos unos ${choke} cm para acortar el palo y ganar control ${basisTag('modelo')}</span></dd></div>`);
+    if(faceRows.length)notes.push(`<div><dt>Cara del palo</dt><dd>${stanceCaption(spec,faceRows)}<span> Abre primero la cara y después toma el agarre.</span></dd></div>`);
+    let cards, intro;
+    if(putt){
+      intro='Agarre de putt';
+      cards=gripCard(GRIP_PHOTOS.putt,'',selection.left);
+      notes.push(`<div><dt>Variantes</dt><dd><span>Superposición invertida (el índice de la mano de arriba descansa sobre los dedos de la de abajo; es la más usada), mano izquierda abajo y garra (los dedos de la mano de abajo sobre el mango y el pulgar debajo) ${basisTag('convención')}<sup class="cite"><a href="https://www.golfmonthly.com/videos/putting-tips/putting-technique-drills" target="_blank" rel="noopener">GM</a></sup></span></dd></div>`);
+    }else{
+      intro=scene.id==='bunker'?'Agarre en el búnker':choke?'Agarre más abajo en el mango':'Agarre para el swing completo';
+      const bunker=scene.id==='bunker'?`<figure class="grip-photo grip-schema"><div class="grip-photo-img"><svg viewBox="0 0 320 220" role="img" aria-label="Esquema: cara del palo cuadrada y abierta vistas desde arriba"><rect width="320" height="220" fill="#efe3c4"/><line x1="10" y1="40" x2="310" y2="40" stroke="#173c2b" stroke-dasharray="6 5" stroke-width="2"/><text x="300" y="30" text-anchor="end" font-size="13" fill="#173c2b">Línea al objetivo →</text><g transform="translate(90,120)"><rect x="-40" y="-9" width="80" height="18" rx="9" fill="#9aa3a8"/><line x1="-40" y1="-9" x2="40" y2="-9" stroke="#173c2b" stroke-width="4"/><text y="62" text-anchor="middle" font-size="14" fill="#173c2b">Cuadrada</text></g><g transform="translate(230,120) rotate(-28)"><rect x="-40" y="-9" width="80" height="18" rx="9" fill="#9aa3a8"/><line x1="-40" y1="-9" x2="40" y2="-9" stroke="#b54708" stroke-width="4"/></g><text x="230" y="182" text-anchor="middle" font-size="14" font-weight="700" fill="#b54708">Abierta</text></svg></div><figcaption><strong>Cara abierta, luego el agarre</strong><span>Esquema visto desde arriba: gira la cara hacia el cielo y a la derecha (diestros) antes de colocar las manos.</span><small>Esquema de Green79.</small></figcaption></figure>`:'';
+      cards=bunker+gripCard(GRIP_PHOTOS.superpuesto,chokeMark,selection.left)+gripCard(GRIP_PHOTOS.diezDedos,'',selection.left)+gripCard(GRIP_PHOTOS.pulgar,'',selection.left)+gripCard(GRIP_PHOTOS.dedos,'',selection.left);
+      notes.push(`<div><dt>Tipos de agarre</dt><dd><span>Superpuesto (Vardon), entrelazado (el meñique de la mano de abajo se entrelaza con el índice de la de arriba) y diez dedos; elige el que te resulte cómodo ${basisTag('convención')}<sup class="cite"><a href="https://golf.com/instruction/how-to-hold-a-golf-club-the-proper-golf-grip/" target="_blank" rel="noopener">GOLF</a></sup></span></dd></div>`);
+    }
+    return `<section class="grip-photos" aria-label="${esc(intro)}"><h4>${esc(intro)}</h4>
+      <div class="grip-strip">${cards}</div>
+      <dl class="stance-3d-list"><div><dt>Agarre</dt><dd>${esc(lesson.setup.grip)}</dd></div>${notes.join('')}</dl>
+      <small class="stance-3d-note">Fotos reales con licencia libre (Wikimedia Commons). ${selection.left?'Se muestran en espejo para zurdos. ':''}No encontré fotos libres del agarre entrelazado ni de la garra en el putt.</small></section>`;
   }
   function gapFigure(selection){
     if(!globalThis.SwingMeasures||selection.club.id==='putter')return '';
